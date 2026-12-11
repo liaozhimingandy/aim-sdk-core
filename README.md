@@ -1,144 +1,64 @@
-<h1 align="center" style="border-bottom: none">
-    <b>
-        <a href="https://doc.rentsoft.cn/sdks/introduction">openim-sdk-core</a><br>
-    </b>
-</h1>
-<h3 align="center" style="border-bottom: none">
-      ⭐️  Used in IOS, Android, PC and other platforms  ⭐️ <br>
-<h3>
+# AIM Core SDK
 
-<p align=center>
-<a href="https://goreportcard.com/report/github.com/openimsdk/openim-sdk-core"><img src="https://goreportcard.com/badge/github.com/openimsdk/openim-sdk-core" alt="A+"></a>
-<a href="https://github.com/openimsdk/openim-sdk-core/issues?q=is%3Aissue+is%3Aopen+sort%3Aupdated-desc+label%3A%22good+first+issue%22"><img src="https://img.shields.io/github/issues/OpenIMSDK/Open-IM-Server/good%20first%20issue?logo=%22github%22" alt="good first"></a>
-<a href="https://github.com/openimsdk/openim-sdk-core"><img src="https://img.shields.io/github/stars/OpenIMSDK/openim-sdk-core.svg?style=flat&logo=github&colorB=deeppink&label=stars"></a>
-<a href="https://join.slack.com/t/openimsdk/shared_invite/zt-1tmoj26uf-_FDy3dowVHBiGvLk9e5Xkg"><img src="https://img.shields.io/badge/Slack-100%2B-blueviolet?logo=slack&amp;logoColor=white"></a>
-<a href="https://github.com/openimsdk/openim-sdk-core/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-green"></a>
-<a href="https://golang.org/"><img src="https://img.shields.io/badge/Language-Go-blue.svg"></a>
-</p>
+AIM Core SDK 是 AIM 即时通讯系统的客户端核心库（Go 实现，可经 gomobile 绑定到 Android/iOS）。本仓库以 OpenIM SDK Core 3.8.3 基线代码为初始技术基础，自此由 AIM 独立维护。
 
-</p>
+- 当前版本：`v0.1.0`（独立项目基线，非正式发布版本）
+- 基线 Commit：`d6e0b549`（对应上游 tag `v3.8.3-patch.15`）
+- Go：1.23（`go.mod`），验证使用 go1.24.6
+- 许可证：AGPL-3.0（继承，详见 `docs/LEGAL_AND_LICENSES.md`）
 
-<p align="center">
-    <a href="./README.md"><b>English</b></a> •
-    <a href="./README_zh-CN.md"><b>中文</b></a>
-</p>
+## 能力现状（截至本基线）
 
-</p>
+| 能力 | 状态 |
+| --- | --- |
+| WebSocket 长连接、心跳、断线重连 | 已实现（源码在 `internal/`，连接层可编译） |
+| 登录/注册/Token 管理 | 已实现 |
+| 单聊/群聊消息发送与接收 | 已实现 |
+| 消息同步与 Seq 增量同步 | 已实现（`internal/conversation_msg/`） |
+| 本地存储（SQLite）与消息去重 | 已实现 |
+| 图片/文件消息（经服务端 third-rpc + MinIO） | 已实现 |
+| WASM 构建入口 | 代码存在（`wasm/`），本基线未验证 |
+| Android / iOS gomobile 产物 | Makefile 目标存在，本基线未验证 |
+| 多平台（Linux/macOS/Windows）命令行构建 | Windows 已实测，其余未实测 |
 
-----
+> 本仓库不含 AIM 自研的额外协议改造；SDK 行为与基线一致，兼容性以 `docs/AIM_V1_COMPATIBILITY_MATRIX.md` 为准。
 
-## 🧩 Awesome features
+## 目录结构
 
-OpenIM-SDK-core is a core SDK of OpenIM. 
-
-1. Manage WebSocket long connections, responsible for creating, closing and reconnecting connections. 
-2. Encoding and decoding. Encode and decode messages in binary format to achieve cross-language compatibility.
-3. Implement basic protocols of OpenIM, such as login, push, etc. 
-4. Provide an event handling mechanism to convert received messages into corresponding events and pass them to upper layer applications for processing.
-5. Cache management. Manage user, group, blacklists, and other cache information. 
-6. Provide basic IM function APIs such as sending messages, creating groups, etc. Hide the underlying implementation details from the upper layer application.
-
-
-## Quickstart
-
-> **Note**: You can get started quickly with openim-sdk-core.
-
-<details>
-  <summary>Work with Makefile</summary>
-
-```bash
-❯ make help    # show help
-❯ make build   # build binary
+```
+open_im_sdk/            对外 API（gomobile 绑定入口）
+open_im_sdk_callback/   回调接口定义
+sdk_struct/             对外数据结构
+internal/               业务实现（login、conversation_msg、relation、group、user、third…）
+pkg/                    公共库（db、network、s3、callback、common）
+wasm/                   WebAssembly 入口与封装
+integration_test/       集成测试入口
+test/                   测试用例（依赖运行中的服务端）
+msgtest/                消息测试工具
+tools/                  辅助工具
+version/                版本号（AIM 版本见根目录 VERSION）
+docs/                   AIM 项目文档
+reports/                迁移清单与基线测试报告
 ```
 
-</details>
-<details>
-  <summary>Work with actions</summary>
+## 构建
 
-Actions provide handling of PR and issue.
-We used the bot @kubbot, It can detect issues in Chinese and translate them to English, and you can interact with it using the command `/comment`.
-
-Comment in an issue:
-
-```bash
-❯ /intive
+```powershell
+$env:GOFLAGS='-mod=mod'; $env:GOPROXY='off'; $env:GOSUMDB='off'
+go build ./...
+go vet ./...
 ```
 
-</details>
-<details>
-  <summary>Work with Tools</summary>
+Android/iOS 需 gomobile 与 NDK/Xcode 工具链，见 `docs/BUILD.md`、`docs/PLATFORM_SUPPORT.md`。
 
-```bash
-❯ make tools
-```
+## 文档
 
-</details>
-<details>
-  <summary>Work with Docker</summary>
-
-```bash
-$ make deploy
-```
-
-</details>
-
-
-## Contributing & Development
-
-OpenIM Our goal is to build a top-level open source community. We have a set of standards, in the [Community repository](https://github.com/openimsdk/community).
-
-If you'd like to contribute to this openim-sdk-core repository, please read our [contributor documentation](https://github.com/openimsdk/openim-sdk-core/blob/main/CONTRIBUTING.md).
-
-## community meeting
-
-We welcome everyone to join us and contribute to openim-sdk-core, whether you are new to open source or professional. We are committed to promoting an open source culture, so we offer community members neighborhood prizes and reward money in recognition of their contributions. We believe that by working together, we can build a strong community and make valuable open source tools and resources available to more people. So if you are interested in openim-sdk-core, please join our community and start contributing your ideas and skills!
-
-We take notes of each [biweekly meeting](https://github.com/openimsdk/Open-IM-Server/issues/381) in [GitHub discussions](https://github.com/openimsdk/Open-IM-Server/discussions/categories/meeting), and our minutes are written in [Google Docs](https://docs.google.com/document/d/1nx8MDpuG74NASx081JcCpxPgDITNTpIIos0DS6Vr9GU/edit?usp=sharing).
-
-openim-sdk-core maintains a [public roadmap](https://github.com/openimsdk/community/tree/main/roadmaps). It gives a a high-level view of the main priorities for the project, the maturity of different features and projects, and how to influence the project direction.
-
-## about OpenIM
-
-### common
-
-+ https://github.com/openimsdk/automation: OpenIM Automation, cicd, and actions, Robotics.
-+ https://github.com/openimsdk/community: Community Management for OpenIM
-
-### OpenIM **Links**
-
-Contains some common parts of the OpenIM community.
-
-+ https://github.com/openimsdk/automation: OpenIM Automation, cicd, and actions, Robotics.
-+ https://github.com/openimsdk/openim-sdk-core: The IMSDK implemented by golang can be used in IOS, Android, PC and other platforms.
-+ https://github.com/openimsdk/openim-sdk-core: Instant messaging IM server.
-+ https://github.com/openimsdk/community: Community Management for OpenIM.
-
-### SDKs
-
-+ [openim-sdk-core](https://github.com/openimsdk/openim-sdk-core): A cross-platform SDK implemented in golang that can be used in IOS, Android, PC, and other platforms.
-+ [Open-IM-SDK-iOS](https://github.com/openimsdk/Open-IM-SDK-iOS): An iOS SDK generated based on openim-sdk-core, available for developers to reference.
-+ [Open-IM-SDK-Android](https://github.com/openimsdk/Open-IM-SDK-Android): An Android SDK generated based on openim-sdk-core, available for developers to reference.
-+ [Open-IM-SDK-Flutter](https://github.com/openimsdk/Open-IM-SDK-Flutter): A Flutter SDK generated based on Open-IM-SDK-iOS and Open-IM-SDK-Android, available for developers to reference.
-+ [Open-IM-SDK-Uniapp](https://github.com/openimsdk/Open-IM-SDK-Uniapp): A uni-app SDK generated based on Open-IM-SDK-iOS and Open-IM-SDK-Android, available for developers to reference.
-
-### Demos
-
-+ [Open-IM-iOS-Demo](https://github.com/openimsdk/Open-IM-iOS-Demo): An iOS demo based on Open-IM-SDK-iOS, available for developers to reference.
-+ [Open-IM-Android-Demo](https://github.com/openimsdk/Open-IM-Android-Demo): An Android demo based on Open-IM-SDK-Android, available for developers to reference.
-+ [Open-IM-Flutter-Demo](https://github.com/openimsdk/Open-IM-Flutter-Demo): A Flutter demo based on Open-IM-SDK-Flutter, available for developers to reference.
-
-## Used By
-
-OpenIM is used by the following companies ,let's write it down in [ADOPTER](https://github.com/openimsdk/community/blob/main/ADOPTERS.md).
-
-Please leave your use cases in the comments [here](https://github.com/openimsdk/Open-IM-Server/issues/379).
-
-## License
-
-[openim-sdk-core](https://github.com/openimsdk/openim-sdk-core) is licensed under the Apache License, Version 2.0. See [LICENSE](https://github.com/openimsdk/openim-sdk-core/tree/main/LICENSE) for the full license text.
-
-## Thanks to our contributors!
-
-<a href="https://github.com/openimsdk/openim-sdk-core/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=OpenIMSDK/openim-sdk-core" />
-</a>
+- `docs/ARCHITECTURE.md` — 模块结构与数据流
+- `docs/BUILD.md` — 各平台构建方法
+- `docs/PLATFORM_SUPPORT.md` — 平台能力与验证状态
+- `docs/PROTOCOL_COMPATIBILITY.md` — 与服务端的协议兼容约束
+- `docs/TESTING.md` — 测试方法
+- `docs/PROJECT_INDEPENDENCE.md` — 项目独立性
+- `docs/LEGAL_AND_LICENSES.md` — 许可证与 AGPL 风险
+- `docs/UPSTREAM_PROVENANCE.md` — 代码来源
+- `docs/AIM_V1_COMPATIBILITY_MATRIX.md` — 兼容基线
