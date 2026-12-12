@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk"
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/ccontext"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/utils"
 	"github.com/aim-im/aim-core-sdk/v3/sdk_struct"
@@ -35,7 +35,7 @@ func GetRelativeServerTime() int64 {
 }
 
 func InitSDKAndLogin(userID, token string) error {
-	userForSDK := open_im_sdk.NewLoginMgr()
+	userForSDK := aim_sdk.NewLoginMgr()
 	var cf sdk_struct.IMConfig
 	cf.ApiAddr = APIADDR
 	cf.PlatformID = int32(PLATFORMID)
@@ -47,7 +47,7 @@ func InitSDKAndLogin(userID, token string) error {
 	cf.LogFilePath = ""
 	var testConnListener testConnListener
 	userForSDK.InitSDK(cf, &testConnListener)
-	if err := log.InitLoggerFromConfig(userID+"_open-im-sdk-core", "", cf.SystemType, constant.PlatformID2Name[int(cf.PlatformID)], int(LogLevel), true, false, cf.DataDir, 0, 24, version.Version, false); err != nil {
+	if err := log.InitLoggerFromConfig(userID+"_aim-sdk-core", "", cf.SystemType, constant.PlatformID2Name[int(cf.PlatformID)], int(LogLevel), true, false, cf.DataDir, 0, 24, version.Version, false); err != nil {
 		return err
 	}
 	ctx := ccontext.WithOperationID(userForSDK.Context(), utils.OperationIDGenerator())
@@ -60,7 +60,7 @@ func InitSDKAndLogin(userID, token string) error {
 	return nil
 }
 
-func SetListener(userForSDK *open_im_sdk.LoginMgr, userID string) {
+func SetListener(userForSDK *aim_sdk.LoginMgr, userID string) {
 	var testConversation conversationCallBack
 	userForSDK.SetConversationListener(&testConversation)
 

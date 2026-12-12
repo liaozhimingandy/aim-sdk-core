@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk"
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/cache"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/sdk_params_callback"
 	"github.com/aim-im/aim-core-sdk/v3/sdk_struct"
@@ -30,7 +30,7 @@ import (
 )
 
 func Test_GetAllConversationList(t *testing.T) {
-	conversations, err := open_im_sdk.UserForSDK.Conversation().GetAllConversationList(ctx)
+	conversations, err := aim_sdk.UserForSDK.Conversation().GetAllConversationList(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +42,7 @@ func Test_GetAllConversationList(t *testing.T) {
 }
 
 func Test_GetConversationListSplit(t *testing.T) {
-	conversations, err := open_im_sdk.UserForSDK.Conversation().GetConversationListSplit(ctx, 0, 20)
+	conversations, err := aim_sdk.UserForSDK.Conversation().GetConversationListSplit(ctx, 0, 20)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,14 +52,14 @@ func Test_GetConversationListSplit(t *testing.T) {
 }
 
 func Test_HideConversation(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Conversation().HideConversation(ctx, "asdasd")
+	err := aim_sdk.UserForSDK.Conversation().HideConversation(ctx, "asdasd")
 	if err != nil {
 		t.Fatal(err)
 	}
 }
 
 //func Test_GetConversationRecvMessageOpt(t *testing.T) {
-//	opts, err := open_im_sdk.UserForSDK.Conversation().GetConversationRecvMessageOpt(ctx, []string{"asdasd"})
+//	opts, err := aim_sdk.UserForSDK.Conversation().GetConversationRecvMessageOpt(ctx, []string{"asdasd"})
 //	if err != nil {
 //		t.Fatal(err)
 //	}
@@ -69,7 +69,7 @@ func Test_HideConversation(t *testing.T) {
 //}
 
 func Test_GetGlobalRecvMessageOpt(t *testing.T) {
-	opt, err := open_im_sdk.UserForSDK.Conversation().GetOneConversation(ctx, 2, "1772958501")
+	opt, err := aim_sdk.UserForSDK.Conversation().GetOneConversation(ctx, 2, "1772958501")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func Test_GetGlobalRecvMessageOpt(t *testing.T) {
 }
 
 func Test_GetGetMultipleConversation(t *testing.T) {
-	conversations, err := open_im_sdk.UserForSDK.Conversation().GetMultipleConversation(ctx, []string{"asdasd"})
+	conversations, err := aim_sdk.UserForSDK.Conversation().GetMultipleConversation(ctx, []string{"asdasd"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,21 +87,21 @@ func Test_GetGetMultipleConversation(t *testing.T) {
 }
 
 func Test_SetConversationDraft(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Conversation().SetConversationDraft(ctx, "group_17729585012", "draft")
+	err := aim_sdk.UserForSDK.Conversation().SetConversationDraft(ctx, "group_17729585012", "draft")
 	if err != nil {
 		t.Fatal(err)
 	}
 }
 
 func Test_SetConversation(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Conversation().SetConversation(ctx, "group_17729585012", &conversation.ConversationReq{})
+	err := aim_sdk.UserForSDK.Conversation().SetConversation(ctx, "group_17729585012", &conversation.ConversationReq{})
 	if err != nil {
 		t.Fatal(err)
 	}
 }
 
 func Test_GetTotalUnreadMsgCount(t *testing.T) {
-	count, err := open_im_sdk.UserForSDK.Conversation().GetTotalUnreadMsgCount(ctx)
+	count, err := aim_sdk.UserForSDK.Conversation().GetTotalUnreadMsgCount(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,8 +110,8 @@ func Test_GetTotalUnreadMsgCount(t *testing.T) {
 
 func Test_SendMessage(t *testing.T) {
 	ctx = context.WithValue(ctx, "callback", TestSendMsg{})
-	msg, _ := open_im_sdk.UserForSDK.Conversation().CreateTextMessage(ctx, "textMsg")
-	_, err := open_im_sdk.UserForSDK.Conversation().SendMessage(ctx, msg, "3411008330", "", nil, false)
+	msg, _ := aim_sdk.UserForSDK.Conversation().CreateTextMessage(ctx, "textMsg")
+	_, err := aim_sdk.UserForSDK.Conversation().SendMessage(ctx, msg, "3411008330", "", nil, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,15 +119,15 @@ func Test_SendMessage(t *testing.T) {
 
 func Test_SendMessageNotOss(t *testing.T) {
 	ctx = context.WithValue(ctx, "callback", TestSendMsg{})
-	msg, _ := open_im_sdk.UserForSDK.Conversation().CreateTextMessage(ctx, "textMsg")
-	_, err := open_im_sdk.UserForSDK.Conversation().SendMessageNotOss(ctx, msg, "3411008330", "", nil, false)
+	msg, _ := aim_sdk.UserForSDK.Conversation().CreateTextMessage(ctx, "textMsg")
+	_, err := aim_sdk.UserForSDK.Conversation().SendMessageNotOss(ctx, msg, "3411008330", "", nil, false)
 	if err != nil {
 		t.Fatal(err)
 	}
 }
 
 func Test_FindMessageList(t *testing.T) {
-	msgs, err := open_im_sdk.UserForSDK.Conversation().FindMessageList(ctx, []*sdk_params_callback.ConversationArgs{})
+	msgs, err := aim_sdk.UserForSDK.Conversation().FindMessageList(ctx, []*sdk_params_callback.ConversationArgs{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +138,7 @@ func Test_FindMessageList(t *testing.T) {
 }
 
 func Test_GetAdvancedHistoryMessageList(t *testing.T) {
-	msgs, err := open_im_sdk.UserForSDK.Conversation().GetAdvancedHistoryMessageList(ctx, sdk_params_callback.GetAdvancedHistoryMessageListParams{
+	msgs, err := aim_sdk.UserForSDK.Conversation().GetAdvancedHistoryMessageList(ctx, sdk_params_callback.GetAdvancedHistoryMessageListParams{
 		ConversationID:   "si_5318543822_9511766539",
 		StartClientMsgID: "",
 		Count:            40,
@@ -153,7 +153,7 @@ func Test_GetAdvancedHistoryMessageList(t *testing.T) {
 }
 
 func Test_GetAdvancedHistoryMessageListReverse(t *testing.T) {
-	msgs, err := open_im_sdk.UserForSDK.Conversation().GetAdvancedHistoryMessageListReverse(ctx, sdk_params_callback.GetAdvancedHistoryMessageListParams{
+	msgs, err := aim_sdk.UserForSDK.Conversation().GetAdvancedHistoryMessageListReverse(ctx, sdk_params_callback.GetAdvancedHistoryMessageListParams{
 		ConversationID:   "si_3325086438_5054969402",
 		StartClientMsgID: "91e40552a05a60494a56e86d36c497ce",
 		Count:            20,
@@ -169,14 +169,14 @@ func Test_GetAdvancedHistoryMessageListReverse(t *testing.T) {
 }
 
 func Test_InsertSingleMessageToLocalStorage(t *testing.T) {
-	_, err := open_im_sdk.UserForSDK.Conversation().InsertSingleMessageToLocalStorage(ctx, &sdk_struct.MsgStruct{}, "3411008330", "")
+	_, err := aim_sdk.UserForSDK.Conversation().InsertSingleMessageToLocalStorage(ctx, &sdk_struct.MsgStruct{}, "3411008330", "")
 	if err != nil {
 		t.Fatal(err)
 	}
 }
 
 func Test_InsertGroupMessageToLocalStorage(t *testing.T) {
-	_, err := open_im_sdk.UserForSDK.Conversation().InsertGroupMessageToLocalStorage(ctx, &sdk_struct.MsgStruct{}, "group_17729585012", "")
+	_, err := aim_sdk.UserForSDK.Conversation().InsertGroupMessageToLocalStorage(ctx, &sdk_struct.MsgStruct{}, "group_17729585012", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,7 +190,7 @@ func Test_SearchLocalMessages(t *testing.T) {
 		PageIndex:        1,
 		SenderUserIDList: []string{},
 	}
-	msgs, err := open_im_sdk.UserForSDK.Conversation().SearchLocalMessages(ctx, req)
+	msgs, err := aim_sdk.UserForSDK.Conversation().SearchLocalMessages(ctx, req)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -200,42 +200,42 @@ func Test_SearchLocalMessages(t *testing.T) {
 }
 
 func Test_SetMessageLocalEx(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Conversation().SetMessageLocalEx(ctx, "si_2975755104_6386894923", "53ca4b3be29f7ea231a5e82e7af8a43f", "{key,value}")
+	err := aim_sdk.UserForSDK.Conversation().SetMessageLocalEx(ctx, "si_2975755104_6386894923", "53ca4b3be29f7ea231a5e82e7af8a43f", "{key,value}")
 	if err != nil {
 		t.Fatal(err)
 	}
 }
 
 func Test_DeleteAllMsgFromLocalAndSvr(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Conversation().DeleteAllMsgFromLocalAndServer(ctx)
+	err := aim_sdk.UserForSDK.Conversation().DeleteAllMsgFromLocalAndServer(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
 }
 
 func Test_DeleteAllMessageFromLocalStorage(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Conversation().DeleteAllMessageFromLocalStorage(ctx)
+	err := aim_sdk.UserForSDK.Conversation().DeleteAllMessageFromLocalStorage(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
 }
 
 func Test_DeleteMessage(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Conversation().DeleteMessage(ctx, "si_1695766238_5099153716", "8b67803979bce9c6daf82fb64dbffc5f")
+	err := aim_sdk.UserForSDK.Conversation().DeleteMessage(ctx, "si_1695766238_5099153716", "8b67803979bce9c6daf82fb64dbffc5f")
 	if err != nil {
 		t.Fatal(err)
 	}
 }
 
 func Test_ClearConversationAndDeleteAllMsg(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Conversation().ClearConversationAndDeleteAllMsg(ctx, "si_3271407977_7152307910")
+	err := aim_sdk.UserForSDK.Conversation().ClearConversationAndDeleteAllMsg(ctx, "si_3271407977_7152307910")
 	if err != nil {
 		t.Fatal(err)
 	}
 }
 
 // func Test_RevokeMessage(t *testing.T) {
-// 	err := open_im_sdk.UserForSDK.Conversation().RevokeMessage(ctx, &sdk_struct.MsgStruct{SessionType: 1, ContentType: 101,
+// 	err := aim_sdk.UserForSDK.Conversation().RevokeMessage(ctx, &sdk_struct.MsgStruct{SessionType: 1, ContentType: 101,
 // 		ClientMsgID: "380e2eb1709875340d769880982ebb21", Seq: 57, SendID: "9169012630", RecvID: "2456093263"})
 // 	if err != nil {
 // 		t.Fatal(err)
@@ -244,21 +244,21 @@ func Test_ClearConversationAndDeleteAllMsg(t *testing.T) {
 // }
 
 func Test_MarkConversationMessageAsRead(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Conversation().MarkConversationMessageAsRead(ctx, "si_2688118337_7249315132")
+	err := aim_sdk.UserForSDK.Conversation().MarkConversationMessageAsRead(ctx, "si_2688118337_7249315132")
 	if err != nil {
 		t.Fatal(err)
 	}
 }
 
 func Test_MarkAllConversationMessageAsRead(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Conversation().MarkAllConversationMessageAsRead(ctx)
+	err := aim_sdk.UserForSDK.Conversation().MarkAllConversationMessageAsRead(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
 }
 
 func Test_MarkMsgsAsRead(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Conversation().MarkMessagesAsReadByMsgID(ctx, "si_2688118337_7249315132",
+	err := aim_sdk.UserForSDK.Conversation().MarkMessagesAsReadByMsgID(ctx, "si_2688118337_7249315132",
 		[]string{"fb56ed151b675e0837ed3af79dbf66b1",
 			"635715c539be2e7812a0fc802f0cdc54", "1aba3fae3dc3f61c17e8eb09519cf8e1"})
 	if err != nil {
@@ -268,11 +268,11 @@ func Test_MarkMsgsAsRead(t *testing.T) {
 
 func Test_SendImgMsg(t *testing.T) {
 	ctx = context.WithValue(ctx, "callback", TestSendMsg{})
-	msg, err := open_im_sdk.UserForSDK.Conversation().CreateImageMessage(ctx, "C:\\Users\\Admin\\Desktop\\test.png")
+	msg, err := aim_sdk.UserForSDK.Conversation().CreateImageMessage(ctx, "C:\\Users\\Admin\\Desktop\\test.png")
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := open_im_sdk.UserForSDK.Conversation().SendMessage(ctx, msg, "1919501984", "", nil, false)
+	res, err := aim_sdk.UserForSDK.Conversation().SendMessage(ctx, msg, "1919501984", "", nil, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -280,7 +280,7 @@ func Test_SendImgMsg(t *testing.T) {
 }
 
 func Test_SearchConversation(t *testing.T) {
-	result, err := open_im_sdk.UserForSDK.Conversation().SearchConversation(ctx, "a")
+	result, err := aim_sdk.UserForSDK.Conversation().SearchConversation(ctx, "a")
 	if err != nil {
 		t.Fatal(err)
 	}

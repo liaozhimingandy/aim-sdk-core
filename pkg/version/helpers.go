@@ -15,11 +15,11 @@ const (
 	versionTypeGA
 )
 
-var OpenIMVersionRegex = regexp.MustCompile("^v([\\d]+)(?:(alpha|beta)([\\d]+))?$")
+var AIMVersionRegex = regexp.MustCompile("^v([\\d]+)(?:(alpha|beta)([\\d]+))?$")
 
-func parseOpenIMVersion(v string) (majorVersion int, vType versionType, minorVersion int, ok bool) {
+func parseAIMVersion(v string) (majorVersion int, vType versionType, minorVersion int, ok bool) {
 	var err error
-	submatches := OpenIMVersionRegex.FindStringSubmatch(v)
+	submatches := AIMVersionRegex.FindStringSubmatch(v)
 	if len(submatches) != 4 {
 		return 0, 0, 0, false
 	}
@@ -44,16 +44,16 @@ func parseOpenIMVersion(v string) (majorVersion int, vType versionType, minorVer
 	return majorVersion, vType, minorVersion, true
 }
 
-// CompareOpenIMAwareVersionStrings compares two OpenIM-like version strings.
-// OpenIM-like version strings are starting with a v, followed by a major version, optional "alpha" or "beta" strings
+// CompareAIMAwareVersionStrings compares two AIM-like version strings.
+// AIM-like version strings are starting with a v, followed by a major version, optional "alpha" or "beta" strings
 // followed by a minor version (e.g. v1, v2beta1). Versions will be sorted based on GA/alpha/beta first and then major
 // and minor versions. e.g. v2, v1, v1beta2, v1beta1, v1alpha1.
-func CompareOpenIMAwareVersionStrings(v1, v2 string) int {
+func CompareAIMAwareVersionStrings(v1, v2 string) int {
 	if v1 == v2 {
 		return 0
 	}
-	v1major, v1type, v1minor, ok1 := parseOpenIMVersion(v1)
-	v2major, v2type, v2minor, ok2 := parseOpenIMVersion(v2)
+	v1major, v1type, v1minor, ok1 := parseAIMVersion(v1)
+	v2major, v2type, v2minor, ok2 := parseAIMVersion(v2)
 	switch {
 	case !ok1 && !ok2:
 		return strings.Compare(v2, v1)

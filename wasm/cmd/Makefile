@@ -1,6 +1,6 @@
 .PHONY: ios build install mac windows static/wasm_exec.js
 
-WASM_BIN_NAME=openIM.wasm
+WASM_BIN_NAME=aim.wasm
 
 
 # When adding a new target, remember to align the following command line with a tab at the beginning for proper indentation.

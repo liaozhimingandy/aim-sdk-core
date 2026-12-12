@@ -12,41 +12,41 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package open_im_sdk
+package aim_sdk
 
 import (
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk_callback"
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk_callback"
 )
 
-func SetGroupListener(listener open_im_sdk_callback.OnGroupListener) {
+func SetGroupListener(listener aim_sdk_callback.OnGroupListener) {
 	listenerCall(UserForSDK.SetGroupListener, listener)
 }
 
-func SetConversationListener(listener open_im_sdk_callback.OnConversationListener) {
+func SetConversationListener(listener aim_sdk_callback.OnConversationListener) {
 	listenerCall(UserForSDK.SetConversationListener, listener)
 }
 
-func SetAdvancedMsgListener(listener open_im_sdk_callback.OnAdvancedMsgListener) {
+func SetAdvancedMsgListener(listener aim_sdk_callback.OnAdvancedMsgListener) {
 	listenerCall(UserForSDK.SetAdvancedMsgListener, listener)
 }
 
-func SetBatchMsgListener(listener open_im_sdk_callback.OnBatchMsgListener) {
+func SetBatchMsgListener(listener aim_sdk_callback.OnBatchMsgListener) {
 	listenerCall(UserForSDK.SetBatchMsgListener, listener)
 }
 
-func SetUserListener(listener open_im_sdk_callback.OnUserListener) {
+func SetUserListener(listener aim_sdk_callback.OnUserListener) {
 	listenerCall(UserForSDK.SetUserListener, listener)
 
 }
 
-func SetFriendListener(listener open_im_sdk_callback.OnFriendshipListener) {
+func SetFriendListener(listener aim_sdk_callback.OnFriendshipListener) {
 	listenerCall(UserForSDK.SetFriendshipListener, listener)
 }
 
-func SetCustomBusinessListener(listener open_im_sdk_callback.OnCustomBusinessListener) {
+func SetCustomBusinessListener(listener aim_sdk_callback.OnCustomBusinessListener) {
 	listenerCall(UserForSDK.SetCustomBusinessListener, listener)
 }
 
-func SetMessageKvInfoListener(listener open_im_sdk_callback.OnMessageKvInfoListener) {
+func SetMessageKvInfoListener(listener aim_sdk_callback.OnMessageKvInfoListener) {
 	listenerCall(UserForSDK.SetMessageKvInfoListener, listener)
 }

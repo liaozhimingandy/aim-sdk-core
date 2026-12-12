@@ -5,7 +5,7 @@
 | 项 | 建议值 |
 | --- | --- |
 | Go | 1.27+（本基线验证 go1.27.5） |
-| CGO | 本地存储依赖 CGO（SQLite）；纯 Go 校验可使用 `CGO_ENABLED=0` 观察限制 |
+| CGO | 本地存储依赖 CGO（SQLite）；Windows 需 64 位 MinGW-w64，32 位 MinGW 无法链接 amd64 |
 | 离线编译 | `GOFLAGS=-mod=mod`、`GOPROXY=off`、`GOSUMDB=off`、`GOMODCACHE`/`GOCACHE` 指向已有缓存 |
 
 ## 2. Go 库构建
@@ -17,7 +17,7 @@ go vet ./...
 go test ./... -count=1
 ```
 
-产物形式：Go 库（无独立可执行文件）。`Makefile` 的 `build` 目标使用 `CGO_ENABLED=1` 生成 `openim-sdk-core-<os>-<arch>`。
+产物形式：Go 库（无独立可执行文件）。`Makefile` 的 `build` 目标只做 `CGO_ENABLED=1` 的库编译检查，不再生成桌面可执行文件。
 
 ## 3. Android
 
@@ -28,7 +28,7 @@ make android
 # 等价：
 GOARCH=amd64 gomobile bind -androidapi 21 -trimpath \
   -ldflags='-s -w -extldflags "-Wl,--gc-sections,--as-needed,-z,max-page-size=16384"' \
-  -o ./open_im_sdk.aar -target=android ./open_im_sdk/ ./open_im_sdk_callback/
+  -o ./aim_sdk.aar -target=android ./aim_sdk/ ./aim_sdk_callback/
 ```
 
 ## 4. iOS
@@ -37,14 +37,14 @@ GOARCH=amd64 gomobile bind -androidapi 21 -trimpath \
 
 ```bash
 make ios
-# GOARCH=arm64 gomobile bind -trimpath -o build/OpenIMCore.xcframework -target=ios ./open_im_sdk/ ./open_im_sdk_callback/
+# GOARCH=arm64 gomobile bind -trimpath -o build/AIMCore.xcframework -target=ios ./aim_sdk/ ./aim_sdk_callback/
 ```
 
 ## 5. WASM
 
 ```bash
 make build-wasm
-# GOOS=js GOARCH=wasm go build -trimpath -ldflags "-s -w" -o bin/openIM.wasm wasm/cmd/main.go
+# GOOS=js GOARCH=wasm go build -trimpath -ldflags "-s -w" -o bin/aim.wasm wasm/cmd/main.go
 ```
 
 ## 6. 桌面平台

@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package open_im_sdk
+package aim_sdk
 
 import (
 	"context"
@@ -20,7 +20,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk_callback"
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk_callback"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/ccontext"
 	pbConstant "github.com/aim-im/aim-protocol/constant"
 
@@ -41,7 +41,7 @@ const (
 	rotationTime uint = 24
 )
 
-func InitSDK(listener open_im_sdk_callback.OnConnListener, operationID string, config string) bool {
+func InitSDK(listener aim_sdk_callback.OnConnListener, operationID string, config string) bool {
 	if UserForSDK != nil {
 		fmt.Println(operationID, "Initialize multiple times, use the existing ", UserForSDK, " Previous configuration ", UserForSDK.ImConfig(), " now configuration: ", config)
 		return true
@@ -54,7 +54,7 @@ func InitSDK(listener open_im_sdk_callback.OnConnListener, operationID string, c
 	if configArgs.PlatformID == 0 {
 		return false
 	}
-	if err := log.InitLoggerFromConfig("open-im-sdk-core", "", configArgs.SystemType, pbConstant.PlatformID2Name[int(configArgs.PlatformID)], int(configArgs.LogLevel), configArgs.IsLogStandardOutput, false, configArgs.LogFilePath, rotateCount, rotationTime, version.Version, true); err != nil {
+	if err := log.InitLoggerFromConfig("aim-sdk-core", "", configArgs.SystemType, pbConstant.PlatformID2Name[int(configArgs.PlatformID)], int(configArgs.LogLevel), configArgs.IsLogStandardOutput, false, configArgs.LogFilePath, rotateCount, rotationTime, version.Version, true); err != nil {
 		fmt.Println(operationID, "log init failed ", err.Error())
 	}
 	fmt.Println("init log success")
@@ -87,18 +87,18 @@ func UnInitSDK(operationID string) {
 
 }
 
-func Login(callback open_im_sdk_callback.Base, operationID string, userID, token string) {
+func Login(callback aim_sdk_callback.Base, operationID string, userID, token string) {
 	call(callback, operationID, UserForSDK.Login, userID, token)
 }
 
-func Logout(callback open_im_sdk_callback.Base, operationID string) {
+func Logout(callback aim_sdk_callback.Base, operationID string) {
 	call(callback, operationID, UserForSDK.Logout)
 }
 
-func SetAppBackgroundStatus(callback open_im_sdk_callback.Base, operationID string, isBackground bool) {
+func SetAppBackgroundStatus(callback aim_sdk_callback.Base, operationID string, isBackground bool) {
 	call(callback, operationID, UserForSDK.SetAppBackgroundStatus, isBackground)
 }
-func NetworkStatusChanged(callback open_im_sdk_callback.Base, operationID string) {
+func NetworkStatusChanged(callback aim_sdk_callback.Base, operationID string) {
 	call(callback, operationID, UserForSDK.NetworkStatusChanged)
 }
 

@@ -34,9 +34,9 @@ git:
 report_sizes: true
 
 builds:
-  - id: openIM.wasm
+  - id: aim.wasm
     main: wasm/cmd/main.go  # Specify the path to the main WASM file
-    binary: openIM
+    binary: aim
     ldflags: "-s -w"
     goos:
       - js
@@ -125,11 +125,11 @@ archives:
 # nfpms:
 #   - id: packages
 #     builds:
-#       - openim-sdk-core
-#       - openIM.wasm
+#       - aim-sdk-core
+#       - aim.wasm
 #     # Your app's vendor.
-#     vendor: OpenIMSDK
-#     homepage: https://github.com/openimsdk/openim-sdk-core
+#     vendor: AIM
+#     homepage: https://github.com/aim-im/aim-core-sdk
 #     license: Apache-2.0
 #     dependencies:
 #       - git

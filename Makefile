@@ -2,12 +2,11 @@
 # define the default goal
 #
 
-ROOT_PACKAGE=github.com/openimsdk/Open-IM-SDK-Core
+ROOT_PACKAGE=github.com/aim-im/aim-core-sdk/v3
 
 ###################################=> common commands <=#############################################
 # ========================== Capture Environment ===============================
 # get the repo root and output path
-ROOT_PACKAGE=github.com/OpenIM/chat
 OUT_DIR=$(REPO_ROOT)/_output
 # ==============================================================================
 
@@ -59,7 +58,7 @@ ifeq (, $(shell git status --porcelain 2>/dev/null))
 endif
 GIT_COMMIT:=$(shell git rev-parse HEAD)
 
-IMG ?= openim_chat:latest
+IMG ?= aim_chat:latest
 
 BUILDFILE = "./main.go"
 BUILDAPP = "$(OUTPUT_DIR)/"
@@ -126,7 +125,7 @@ ifeq ($(origin GOBIN), undefined)
 	GOBIN := $(GOPATH)/bin
 endif
 
-EXCLUDE_TESTS=github.com/openimsdk/openim-sdk-core/test
+EXCLUDE_TESTS=github.com/aim-im/aim-core-sdk/v3/test
 
 # ==============================================================================
 # Build
@@ -148,13 +147,12 @@ endif
 OS ?= $(shell go env GOOS)
 ARCH ?= $(shell go env GOARCH)
 BIN_DIR ?= ./_output/bin
-TARGET ?= ./cmd/main.go
 
-## build: Build for current platform by default
+## build: Compile the SDK library for the current platform
 .PHONY: build
 build:
-	@echo "===========> Building for $(OS)/$(ARCH)"
-	@CGO_ENABLED=1 GOOS=$(OS) GOARCH=$(ARCH) go build -o $(BIN_DIR)/openim-sdk-core-$(OS)-$(ARCH) $(TARGET)
+	@echo "===========> Compiling AIM SDK library for $(OS)/$(ARCH)"
+	@CGO_ENABLED=1 GOOS=$(OS) GOARCH=$(ARCH) go build ./...
 
 # sudo apt-get install gcc-aarch64-linux-gnu
 ## build-multiple: Build for all supported platforms
@@ -169,12 +167,7 @@ build-multiple:
 
 .PHONY: build-wasm
 build-wasm:
-	GOOS=js GOARCH=wasm go build -trimpath -ldflags "-s -w" -o ${BIN_DIR}/openIM.wasm wasm/cmd/main.go
-
-## install: Install the binary to the BIN_DIR
-.PHONY: install
-install: build
-	mv ${BINARY_NAME} ${BIN_DIR}
+	GOOS=js GOARCH=wasm go build -trimpath -ldflags "-s -w" -o ${BIN_DIR}/aim.wasm wasm/cmd/main.go
 
 ## reset_remote_branch: Reset the remote branch
 .PHONY: reset_remote_branch
@@ -187,15 +180,15 @@ reset_remote_branch:
 .PHONY: ios
 ios:
 	go get golang.org/x/mobile
-	rm -rf build/ open_im_sdk/t_friend_sdk.go open_im_sdk/t_group_sdk.go  open_im_sdk/ws_wrapper/
-	GOARCH=arm64 gomobile bind -v -trimpath -ldflags "-s -w" -o build/OpenIMCore.xcframework -target=ios ./open_im_sdk/ ./open_im_sdk_callback/
+	rm -rf build/ aim_sdk/t_friend_sdk.go aim_sdk/t_group_sdk.go  aim_sdk/ws_wrapper/
+	GOARCH=arm64 gomobile bind -v -trimpath -ldflags "-s -w" -o build/AIMCore.xcframework -target=ios ./aim_sdk/ ./aim_sdk_callback/
 
 ## android: Build the Android library
 # Note: to build an AAR on Windows, gomobile, Android Studio, and the NDK must be installed.
 .PHONY: android
 android:
 	go get golang.org/x/mobile/bind
-	GOARCH=amd64 gomobile bind -androidapi 21 -v -trimpath -ldflags='-s -w -extldflags "-Wl,--gc-sections,--as-needed,-z,max-page-size=16384"' -o ./open_im_sdk.aar -target=android ./open_im_sdk/ ./open_im_sdk_callback/
+	GOARCH=amd64 gomobile bind -androidapi 21 -v -trimpath -ldflags='-s -w -extldflags "-Wl,--gc-sections,--as-needed,-z,max-page-size=16384"' -o ./aim_sdk.aar -target=android ./aim_sdk/ ./aim_sdk_callback/
 
 # Targets
 .PHONY: release
@@ -415,12 +408,7 @@ install.gotests:
 ## install.protoc-gen-go: Install protoc-gen-go, used to generate go source files from protobuf files
 .PHONY: install.protoc-gen-go
 install.protoc-gen-go:
-	@$(GO) install github.com/golang/protobuf/protoc-gen-go@latest
-
-## install.cfssl: Install cfssl, used to generate certificates
-.PHONY: install.cfssl
-install.cfssl:
-	@$(ROOT_DIR)/scripts/install/install.sh OpenIM::install::install_cfssl
+	@$(GO) install google.golang.org/protobuf/cmd/protoc-gen-go@latest
 
 ## install.depth: Install depth, used to check dependency tree
 .PHONY: install.depth

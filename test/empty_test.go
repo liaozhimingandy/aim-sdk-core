@@ -17,7 +17,7 @@
 package test
 
 import (
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk"
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk"
 	"github.com/aim-im/aim-tools/log"
 	"testing"
 	"time"
@@ -31,7 +31,7 @@ func Test_Empty(t *testing.T) {
 
 func Test_ChangeInputState(t *testing.T) {
 	for {
-		err := open_im_sdk.UserForSDK.Conversation().ChangeInputStates(ctx, "sg_2309860938", true)
+		err := aim_sdk.UserForSDK.Conversation().ChangeInputStates(ctx, "sg_2309860938", true)
 		if err != nil {
 			log.ZError(ctx, "ChangeInputStates", err)
 		}
@@ -51,8 +51,8 @@ func Test_OnlineState(t *testing.T) {
 	}
 	for i := 1; ; i++ {
 		time.Sleep(time.Second)
-		//open_im_sdk.UserForSDK.LongConnMgr().UnsubscribeUserOnlinePlatformIDs(ctx, userIDs)
-		res, err := open_im_sdk.UserForSDK.LongConnMgr().GetUserOnlinePlatformIDs(ctx, userIDs)
+		//aim_sdk.UserForSDK.LongConnMgr().UnsubscribeUserOnlinePlatformIDs(ctx, userIDs)
+		res, err := aim_sdk.UserForSDK.LongConnMgr().GetUserOnlinePlatformIDs(ctx, userIDs)
 		if err != nil {
 			t.Logf("@@@@@@@@@@@@=====> <%d> error %s", i, err)
 			continue

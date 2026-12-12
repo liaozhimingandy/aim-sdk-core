@@ -21,7 +21,7 @@ import (
 	"errors"
 	"syscall/js"
 
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk"
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/utils"
 	"github.com/aim-im/aim-core-sdk/v3/wasm/event_listener"
 )
@@ -41,40 +41,40 @@ func NewSetListener(wrapperCommon *WrapperCommon) *SetListener {
 
 func (s *SetListener) setConversationListener() {
 	callback := event_listener.NewConversationCallback(s.commonFunc)
-	open_im_sdk.SetConversationListener(callback)
+	aim_sdk.SetConversationListener(callback)
 }
 func (s *SetListener) setAdvancedMsgListener() {
 	callback := event_listener.NewAdvancedMsgCallback(s.commonFunc)
-	open_im_sdk.SetAdvancedMsgListener(callback)
+	aim_sdk.SetAdvancedMsgListener(callback)
 }
 
 func (s *SetListener) setBatchMessageListener() {
 	callback := event_listener.NewBatchMessageCallback(s.commonFunc)
-	open_im_sdk.SetBatchMsgListener(callback)
+	aim_sdk.SetBatchMsgListener(callback)
 }
 
 func (s *SetListener) setFriendListener() {
 	callback := event_listener.NewFriendCallback(s.commonFunc)
-	open_im_sdk.SetFriendListener(callback)
+	aim_sdk.SetFriendListener(callback)
 }
 
 func (s *SetListener) setGroupListener() {
 	callback := event_listener.NewGroupCallback(s.commonFunc)
-	open_im_sdk.SetGroupListener(callback)
+	aim_sdk.SetGroupListener(callback)
 }
 
 func (s *SetListener) setUserListener() {
 	callback := event_listener.NewUserCallback(s.commonFunc)
-	open_im_sdk.SetUserListener(callback)
+	aim_sdk.SetUserListener(callback)
 }
 
 func (s *SetListener) setSignalingListener() {
 	//callback := event_listener.NewSignalingCallback(s.commonFunc)
-	//open_im_sdk.SetSignalingListener(callback)
+	//aim_sdk.SetSignalingListener(callback)
 }
 func (s *SetListener) setCustomBusinessListener() {
 	callback := event_listener.NewCustomBusinessCallback(s.commonFunc)
-	open_im_sdk.SetCustomBusinessListener(callback)
+	aim_sdk.SetCustomBusinessListener(callback)
 }
 
 func (s *SetListener) SetAllListener() {
@@ -113,27 +113,27 @@ func NewWrapperInitLogin(wrapperCommon *WrapperCommon) *WrapperInitLogin {
 }
 func (w *WrapperInitLogin) InitSDK(_ js.Value, args []js.Value) interface{} {
 	callback := event_listener.NewConnCallback(utils.FirstLower(utils.GetSelfFuncName()), w.commonFunc)
-	return js.ValueOf(event_listener.NewCaller(open_im_sdk.InitSDK, callback, &args).SyncCall())
+	return js.ValueOf(event_listener.NewCaller(aim_sdk.InitSDK, callback, &args).SyncCall())
 }
 func (w *WrapperInitLogin) Login(_ js.Value, args []js.Value) interface{} {
 	listener := NewSetListener(w.WrapperCommon)
 	listener.SetAllListener()
 	callback := event_listener.NewBaseCallback(utils.FirstLower(utils.GetSelfFuncName()), w.commonFunc)
-	return event_listener.NewCaller(open_im_sdk.Login, callback, &args).AsyncCallWithCallback()
+	return event_listener.NewCaller(aim_sdk.Login, callback, &args).AsyncCallWithCallback()
 }
 func (w *WrapperInitLogin) Logout(_ js.Value, args []js.Value) interface{} {
 	callback := event_listener.NewBaseCallback(utils.FirstLower(utils.GetSelfFuncName()), w.commonFunc)
-	return event_listener.NewCaller(open_im_sdk.Logout, callback, &args).AsyncCallWithCallback()
+	return event_listener.NewCaller(aim_sdk.Logout, callback, &args).AsyncCallWithCallback()
 }
 
 func (w *WrapperInitLogin) NetworkStatusChanged(_ js.Value, args []js.Value) interface{} {
 	callback := event_listener.NewBaseCallback(utils.FirstLower(utils.GetSelfFuncName()), w.commonFunc)
-	return event_listener.NewCaller(open_im_sdk.NetworkStatusChanged, callback, &args).AsyncCallWithCallback()
+	return event_listener.NewCaller(aim_sdk.NetworkStatusChanged, callback, &args).AsyncCallWithCallback()
 }
 func (w *WrapperInitLogin) GetLoginStatus(_ js.Value, args []js.Value) interface{} {
-	return event_listener.NewCaller(open_im_sdk.GetLoginStatus, nil, &args).AsyncCallWithOutCallback()
+	return event_listener.NewCaller(aim_sdk.GetLoginStatus, nil, &args).AsyncCallWithOutCallback()
 }
 func (w *WrapperInitLogin) SetAppBackgroundStatus(_ js.Value, args []js.Value) interface{} {
 	callback := event_listener.NewBaseCallback(utils.FirstLower(utils.GetSelfFuncName()), w.commonFunc)
-	return event_listener.NewCaller(open_im_sdk.SetAppBackgroundStatus, callback, &args).AsyncCallWithCallback()
+	return event_listener.NewCaller(aim_sdk.SetAppBackgroundStatus, callback, &args).AsyncCallWithCallback()
 }

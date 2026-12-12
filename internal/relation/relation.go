@@ -5,7 +5,7 @@ import (
 	"sync"
 
 	"github.com/aim-im/aim-core-sdk/v3/internal/user"
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk_callback"
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk_callback"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/api"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/common"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/constant"
@@ -31,14 +31,14 @@ func NewFriend(loginUserID string, db db_interface.DataBase, user *user.User, co
 }
 
 type Relation struct {
-	friendshipListener open_im_sdk_callback.OnFriendshipListenerSdk
+	friendshipListener aim_sdk_callback.OnFriendshipListenerSdk
 	loginUserID        string
 	db                 db_interface.DataBase
 	user               *user.User
 	friendSyncer       *syncer.Syncer[*model_struct.LocalFriend, relation.GetPaginationFriendsResp, [2]string]
 	blackSyncer        *syncer.Syncer[*model_struct.LocalBlack, syncer.NoResp, [2]string]
 	conversationCh     chan common.Cmd2Value
-	listenerForService open_im_sdk_callback.OnListenerForService
+	listenerForService aim_sdk_callback.OnListenerForService
 	relationSyncMutex  sync.Mutex
 }
 
@@ -154,10 +154,10 @@ func (r *Relation) Db() db_interface.DataBase {
 	return r.db
 }
 
-func (r *Relation) SetListener(listener func() open_im_sdk_callback.OnFriendshipListener) {
-	r.friendshipListener = open_im_sdk_callback.NewOnFriendshipListenerSdk(listener)
+func (r *Relation) SetListener(listener func() aim_sdk_callback.OnFriendshipListener) {
+	r.friendshipListener = aim_sdk_callback.NewOnFriendshipListenerSdk(listener)
 }
 
-func (r *Relation) SetListenerForService(listener open_im_sdk_callback.OnListenerForService) {
+func (r *Relation) SetListenerForService(listener aim_sdk_callback.OnListenerForService) {
 	r.listenerForService = listener
 }

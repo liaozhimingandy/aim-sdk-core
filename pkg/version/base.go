@@ -3,7 +3,7 @@ package version
 // Base version information.
 //
 // This is the fallback data used when version information from git is not
-// provided via go ldflags. It provides an approximation of the OpenIM
+// provided via go ldflags. It provides an approximation of the AIM
 // version for ad-hoc builds (e.g. `go build`) that cannot get the version
 // information from git.
 //
@@ -12,7 +12,7 @@ package version
 // in-tree values are dummy values used for "git archive", which also
 // works for GitHub tar downloads.
 //
-// When releasing a new OpenIM version, this file is updated by
+// When releasing a new AIM version, this file is updated by
 // build/mark_new_version.sh to reflect the new version, and then a
 // git annotated tag (using format vX.Y where X == Major version and Y
 // == Minor version) is created to point to the commit that updates

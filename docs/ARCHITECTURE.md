@@ -5,8 +5,8 @@
 ## 1. 分层
 
 ```
-open_im_sdk/            对外 API：登录、消息、会话、好友、群、用户、第三方
-open_im_sdk_callback/  回调接口（连接、消息、会话、好友…）
+aim_sdk/            对外 API：登录、消息、会话、好友、群、用户、第三方
+aim_sdk_callback/  回调接口（连接、消息、会话、好友…）
 sdk_struct/             对外数据结构（消息、会话、群成员…）
 internal/               业务实现层
   ├── login/            登录、Token、重连
@@ -46,7 +46,7 @@ wasm/                   WebAssembly 入口与 JS 封装
 
 ## 5. 平台绑定
 
-- `open_im_sdk/` 与 `open_im_sdk_callback/` 为 gomobile 绑定目标（AAR/XCFramework）。
+- `aim_sdk/` 与 `aim_sdk_callback/` 为 gomobile 绑定目标（AAR/XCFramework）。
 - `wasm/cmd/main.go` 为 WASM 构建入口（`GOOS=js GOARCH=wasm`）。
 - 平台验证状态见 `PLATFORM_SUPPORT.md`，未实测平台一律标注 NOT_TESTED。
 

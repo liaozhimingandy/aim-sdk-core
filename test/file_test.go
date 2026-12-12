@@ -21,14 +21,14 @@ import (
 	"testing"
 
 	"github.com/aim-im/aim-core-sdk/v3/internal/third/file"
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk"
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk"
 )
 
 func TestUploadFile(t *testing.T) {
 
 	fp := `C:\Users\openIM\Desktop\dist.zip`
 
-	resp, err := open_im_sdk.UserForSDK.File().UploadFile(ctx, &file.UploadFileReq{
+	resp, err := aim_sdk.UserForSDK.File().UploadFile(ctx, &file.UploadFileReq{
 		Filepath: fp,
 		Name:     filepath.Base(fp),
 		Cause:    "test",

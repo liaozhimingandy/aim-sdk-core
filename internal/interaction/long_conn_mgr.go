@@ -32,7 +32,7 @@ import (
 	"github.com/gorilla/websocket"
 	"github.com/aim-im/aim-tools/mcontext"
 
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk_callback"
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk_callback"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/ccontext"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/common"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/constant"
@@ -85,7 +85,7 @@ type LongConnMgr struct {
 	connStatus int
 	// The long connection,can be set tcp or websocket.
 	conn       LongConn
-	listener   open_im_sdk_callback.OnConnListener
+	listener   aim_sdk_callback.OnConnListener
 	userOnline func(map[string][]int32)
 	// Buffered channel of outbound messages.
 	send               chan Message
@@ -132,7 +132,7 @@ func newLaneState(lane ccontext.SendOrderLane) *laneState {
 	}
 }
 
-func NewLongConnMgr(ctx context.Context, listener open_im_sdk_callback.OnConnListener, userOnline func(map[string][]int32), pushMsgAndMaxSeqCh, loginMgrCh chan common.Cmd2Value) *LongConnMgr {
+func NewLongConnMgr(ctx context.Context, listener aim_sdk_callback.OnConnListener, userOnline func(map[string][]int32), pushMsgAndMaxSeqCh, loginMgrCh chan common.Cmd2Value) *LongConnMgr {
 	l := &LongConnMgr{
 		listener:           listener,
 		userOnline:         userOnline,

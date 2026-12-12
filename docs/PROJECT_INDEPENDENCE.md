@@ -14,16 +14,18 @@
 | 上游同步脚本 / CI | 无 |
 | 主分支 | `main`，基线 `d6e0b549` |
 | 自有版本 | `AIM_VERSION` = `0.1.0`，tag `v0.1.0` |
-| 对外 API / 协议 | 未修改，兼容既有客户端 |
+| 对外 API / 协议 | API 形态不变，包名已改；协议描述符保留上游命名空间 |
 
-## 3. 本次未改名（有意保留）
+## 3. 品牌命名
 
 - Go module path `github.com/aim-im/aim-core-sdk/v3`
-- 包名 `open_im_sdk` / `open_im_sdk_callback`
-- 绑定产物名 `open_im_sdk.aar`、`OpenIMCore.xcframework`
-- 内嵌版本字符串（上游基线值），AIM 版本另由 `AIM_VERSION` 承载
+- 包名 `aim_sdk` / `aim_sdk_callback`
+- 绑定产物名 `aim_sdk.aar`、`AIMCore.xcframework`、`aim.wasm`
+- 本地 SQLite 文件名 `AIM_<版本>_<用户ID>.db`，旧 `OpenIM_*.db` 自动迁移
+- 日志前缀 `aim-sdk-core.<日期>`
+- 内嵌版本字符串 `v0.1.0`，与 `AIM_VERSION` 一致
 
-改名会影响客户端工程引用与 gomobile 绑定，需单独评估，不在本次范围。
+仍保留的上游痕迹仅用于来源追溯或协议兼容：源码版权头、`NOTICE`、`docs/upstream/`、protobuf 描述符中的 `openim.*` 命名空间。后者属于协议级命名，改动需与 `aim-server` 同步生成与联调，不在本次外观改名范围。
 
 ## 4. 演进原则
 

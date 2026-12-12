@@ -28,7 +28,7 @@ import (
 	"github.com/aim-im/aim-core-sdk/v3/sdk_struct"
 	"github.com/aim-im/aim-protocol/auth"
 
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk"
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/ccontext"
 )
 
@@ -44,25 +44,25 @@ func init() {
 	if err != nil {
 		panic(err)
 	}
-	isInit := open_im_sdk.InitSDK(listner, "test", string(configData))
+	isInit := aim_sdk.InitSDK(listner, "test", string(configData))
 	if !isInit {
 		panic("init sdk failed")
 	}
-	ctx = open_im_sdk.UserForSDK.Context()
+	ctx = aim_sdk.UserForSDK.Context()
 	ctx = ccontext.WithOperationID(ctx, "initOperationID_"+strconv.Itoa(int(time.Now().UnixMilli())))
 	token, err := GetUserToken(ctx, UserID, PlatformID, Secret, config)
 	if err != nil {
 		panic(err)
 	}
-	if err := open_im_sdk.UserForSDK.Login(ctx, UserID, token); err != nil {
+	if err := aim_sdk.UserForSDK.Login(ctx, UserID, token); err != nil {
 		panic(err)
 	}
 	ch := make(chan error)
-	open_im_sdk.UserForSDK.SetConversationListener(&onConversationListener{ctx: ctx, ch: ch})
-	open_im_sdk.UserForSDK.SetGroupListener(&onGroupListener{ctx: ctx})
-	open_im_sdk.UserForSDK.SetAdvancedMsgListener(&onAdvancedMsgListener{ctx: ctx})
-	open_im_sdk.UserForSDK.SetFriendshipListener(&onFriendshipListener{ctx: ctx})
-	open_im_sdk.UserForSDK.SetUserListener(&onUserListener{ctx: ctx})
+	aim_sdk.UserForSDK.SetConversationListener(&onConversationListener{ctx: ctx, ch: ch})
+	aim_sdk.UserForSDK.SetGroupListener(&onGroupListener{ctx: ctx})
+	aim_sdk.UserForSDK.SetAdvancedMsgListener(&onAdvancedMsgListener{ctx: ctx})
+	aim_sdk.UserForSDK.SetFriendshipListener(&onFriendshipListener{ctx: ctx})
+	aim_sdk.UserForSDK.SetUserListener(&onUserListener{ctx: ctx})
 	if err := <-ch; err != nil {
 		panic(err)
 	}

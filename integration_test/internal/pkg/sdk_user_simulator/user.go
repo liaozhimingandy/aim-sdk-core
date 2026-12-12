@@ -3,7 +3,7 @@ package sdk_user_simulator
 import (
 	"sync"
 
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk"
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/utils"
 	"github.com/aim-im/aim-core-sdk/v3/sdk_struct"
 	"github.com/aim-im/aim-tools/errs"
@@ -19,8 +19,8 @@ func GetRelativeServerTime() int64 {
 	return utils.GetCurrentTimestampByMill() + timeOffset
 }
 
-func InitSDK(userID string, cf sdk_struct.IMConfig) (*open_im_sdk.LoginMgr, error) {
-	userForSDK := open_im_sdk.NewLoginMgr()
+func InitSDK(userID string, cf sdk_struct.IMConfig) (*aim_sdk.LoginMgr, error) {
+	userForSDK := aim_sdk.NewLoginMgr()
 	var testConnListener testConnListener
 	testConnListener.UserID = userID
 	isInit := userForSDK.InitSDK(cf, &testConnListener)
@@ -33,7 +33,7 @@ func InitSDK(userID string, cf sdk_struct.IMConfig) (*open_im_sdk.LoginMgr, erro
 	return userForSDK, nil
 }
 
-func SetListener(userForSDK *open_im_sdk.LoginMgr, userID string) {
+func SetListener(userForSDK *aim_sdk.LoginMgr, userID string) {
 	var testConversation conversationCallBack
 	userForSDK.SetConversationListener(&testConversation)
 	var testUser userCallback

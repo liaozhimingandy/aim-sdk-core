@@ -78,7 +78,7 @@ jobs:
       - name: Create Android archive
         run: |
           archive_name="${PROJECT_NAME}_${TAG_VERSION}_Android_aar.zip"
-          zip $archive_name open_im_sdk.aar
+          zip $archive_name aim_sdk.aar
           echo "Created archive: $archive_name"
 
       - name: Upload Android AAR to Release
@@ -120,15 +120,15 @@ jobs:
       - name: Build iOS xcframework
         run: |
           # gomobile bind -v -trimpath -ldflags="-s -w" \
-          #   -o ./build/OpenIMCore.xcframework -target=ios \
-          #   ./open_im_sdk/ ./open_im_sdk_callback/
+          #   -o ./build/AIMCore.xcframework -target=ios \
+          #   ./aim_sdk/ ./aim_sdk_callback/
           make ios
 
       - name: Create iOS archive
         run: |
           cd build
           archive_name="${PROJECT_NAME}_${TAG_VERSION}_iOS_xcframework.zip"
-          zip -r ../$archive_name OpenIMCore.xcframework
+          zip -r ../$archive_name AIMCore.xcframework
           echo "Created archive: $archive_name"
 
       - name: Upload iOS xcframework to Release
@@ -174,7 +174,7 @@ jobs:
         run: |
           cd wasm/cmd
           archive_name="${PROJECT_NAME}_${TAG_VERSION}_JS_wasm.zip"
-          zip -r $archive_name openIM.wasm static/
+          zip -r $archive_name aim.wasm static/
           echo "Created archive: $archive_name"
 
       - name: Upload WASM files to Release

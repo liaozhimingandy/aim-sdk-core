@@ -1,6 +1,6 @@
-# OpenIM SDK Version Management
+# AIM SDK Version Management
 
-OpenIM SDK uses a unique approach to version management by integrating principles from the Kubernetes project version management design.
+AIM SDK uses a unique approach to version management by integrating principles from the Kubernetes project version management design.
 
 ## Versioning Methodology:
 
@@ -22,10 +22,10 @@ This approach ensures that each build is distinct and can be traced back to the 
 
 ### Utility to Compare Version Strings:
 
-This function compares two version strings that follow the OpenIM versioning pattern.
+This function compares two version strings that follow the AIM versioning pattern.
 
 ```
-goCopy codefunc CompareOpenIMAwareVersionStrings(v1, v2 string) int {
+goCopy codefunc CompareAIMAwareVersionStrings(v1, v2 string) int {
     ...
 }
 ```
@@ -50,7 +50,7 @@ func Get() Info {
 
 ## Conclusion:
 
-Effective version management is crucial for the growth and stability of any SDK. With OpenIM SDK's approach, users can be confident about the build's origin and its compatibility. The code snippets provided above can be utilized to integrate this versioning mechanism into any project seamlessly.
+Effective version management is crucial for the growth and stability of any SDK. With AIM SDK's approach, users can be confident about the build's origin and its compatibility. The code snippets provided above can be utilized to integrate this versioning mechanism into any project seamlessly.
 
 ------
 

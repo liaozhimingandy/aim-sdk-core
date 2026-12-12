@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package open_im_sdk_callback
+package aim_sdk_callback
 
 type Base interface {
 	OnError(errCode int32, errMsg string)

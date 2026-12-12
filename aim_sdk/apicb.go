@@ -1,10 +1,10 @@
-package open_im_sdk
+package aim_sdk
 
 import (
 	"context"
 	"sync/atomic"
 
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk_callback"
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk_callback"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/common"
 	"github.com/aim-im/aim-tools/errs"
 	"github.com/aim-im/aim-tools/log"
@@ -12,7 +12,7 @@ import (
 
 type apiErrCallback struct {
 	loginMgrCh         chan common.Cmd2Value
-	listener           open_im_sdk_callback.OnConnListener
+	listener           aim_sdk_callback.OnConnListener
 	tokenExpiredState  int32
 	kickedOfflineState int32
 	tokenInvalidState  int32

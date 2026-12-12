@@ -22,7 +22,7 @@ import (
 	"github.com/aim-im/aim-core-sdk/v3/pkg/sdkerrs"
 	"github.com/aim-im/aim-tools/log"
 
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk_callback"
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk_callback"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/cache"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/common"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/constant"
@@ -45,7 +45,7 @@ func NewUser(dataBase db_interface.DataBase, loginUserID string, conversationCh 
 type User struct {
 	db_interface.DataBase
 	loginUserID    string
-	listener       func() open_im_sdk_callback.OnUserListener
+	listener       func() aim_sdk_callback.OnUserListener
 	userSyncer     *syncer.Syncer[*model_struct.LocalUser, syncer.NoResp, string]
 	commandSyncer  *syncer.Syncer[*model_struct.LocalUserCommand, syncer.NoResp, string]
 	conversationCh chan common.Cmd2Value
@@ -68,7 +68,7 @@ func (u *User) UserCache() *cache.UserCache[string, *model_struct.LocalUser] {
 }
 
 // SetListener sets the user's listener.
-func (u *User) SetListener(listener func() open_im_sdk_callback.OnUserListener) {
+func (u *User) SetListener(listener func() aim_sdk_callback.OnUserListener) {
 	u.listener = listener
 }
 

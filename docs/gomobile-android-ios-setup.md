@@ -1,4 +1,4 @@
-# Using gomobile to compile openim-sdk-core for Android/iOS
+# Using gomobile to compile aim-sdk-core for Android/iOS
 
 <p align="center">
     <a href="./gomobile-android-ios-setup.md"><b>English</b></a> •
@@ -73,10 +73,10 @@ gomobile init
 
 #### Compiling AAR Package
 
-Navigate to your project root directory, such as `openim-sdk-core`, and run the following command to compile the Android AAR package:
+Navigate to your project root directory, such as `aim-sdk-core`, and run the following command to compile the Android AAR package:
 
 ```bash
-gomobile bind -androidapi 21 -v -trimpath -ldflags='-s -w -extldflags "-Wl,--gc-sections,--as-needed,-z,max-page-size=16384"' -o ./open_im_sdk.aar -target=android ./open_im_sdk/ ./open_im_sdk_callback/
+gomobile bind -androidapi 21 -v -trimpath -ldflags='-s -w -extldflags "-Wl,--gc-sections,--as-needed,-z,max-page-size=16384"' -o ./aim_sdk.aar -target=android ./aim_sdk/ ./aim_sdk_callback/
 ```
 
 ##### **Notes**:
@@ -97,7 +97,7 @@ gomobile bind -androidapi 21 -v -trimpath -ldflags='-s -w -extldflags "-Wl,--gc-
    ...
    ```
 
-​ The `open_im_sdk.aar` file will be generated in the current directory.
+​ The `aim_sdk.aar` file will be generated in the current directory.
 
 4. Import the generated AAR package into your project through Android Studio's local import method to use the exported functions and callback interfaces.
 
@@ -110,7 +110,7 @@ gomobile bind -androidapi 21 -v -trimpath -ldflags='-s -w -extldflags "-Wl,--gc-
 
 #### Compiling Android AAR Package
 
-Navigate to the project root directory (e.g., `openim-sdk-core`) and run:
+Navigate to the project root directory (e.g., `aim-sdk-core`) and run:
 
 ```bash
 make android
@@ -152,4 +152,4 @@ After compilation is complete, import the generated AAR package into your Androi
 
 - If you encounter NDK version compatibility issues, try switching to the recommended version (`20.1.5948944`(`r20b`) or `20.0.5594570`) and ensure the path is correct.
 
-Through `gomobile`, you can easily package Go language written openim-sdk-core code into Android AAR packages or iOS xcframework libraries, making it convenient for integration and use on mobile
+Through `gomobile`, you can easily package Go language written aim-sdk-core code into Android AAR packages or iOS xcframework libraries, making it convenient for integration and use on mobile

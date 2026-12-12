@@ -19,7 +19,7 @@ package test
 import (
 	"testing"
 
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk"
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/constant"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/sdk_params_callback"
 	"github.com/aim-im/aim-protocol/group"
@@ -37,7 +37,7 @@ func Test_CreateGroupV2(t *testing.T) {
 			GroupType: 2,
 		},
 	}
-	info, err := open_im_sdk.UserForSDK.Group().CreateGroup(ctx, req)
+	info, err := aim_sdk.UserForSDK.Group().CreateGroup(ctx, req)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +45,7 @@ func Test_CreateGroupV2(t *testing.T) {
 }
 
 func Test_JoinGroup(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Group().JoinGroup(ctx, "3889561099", "1234", 3, "ex")
+	err := aim_sdk.UserForSDK.Group().JoinGroup(ctx, "3889561099", "1234", 3, "ex")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,7 @@ func Test_JoinGroup(t *testing.T) {
 }
 
 func Test_QuitGroup(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Group().QuitGroup(ctx, "xadxwr24")
+	err := aim_sdk.UserForSDK.Group().QuitGroup(ctx, "xadxwr24")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +61,7 @@ func Test_QuitGroup(t *testing.T) {
 }
 
 func Test_DismissGroup(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Group().DismissGroup(ctx, "1728503199")
+	err := aim_sdk.UserForSDK.Group().DismissGroup(ctx, "1728503199")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,7 @@ func Test_DismissGroup(t *testing.T) {
 }
 
 func Test_ChangeGroupMute(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Group().ChangeGroupMute(ctx, "3459296007", true)
+	err := aim_sdk.UserForSDK.Group().ChangeGroupMute(ctx, "3459296007", true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func Test_ChangeGroupMute(t *testing.T) {
 }
 
 func Test_CancelMuteGroup(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Group().ChangeGroupMute(ctx, "3459296007", false)
+	err := aim_sdk.UserForSDK.Group().ChangeGroupMute(ctx, "3459296007", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func Test_CancelMuteGroup(t *testing.T) {
 }
 
 func Test_ChangeGroupMemberMute(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Group().ChangeGroupMemberMute(ctx, "3459296007", UserID, 10000)
+	err := aim_sdk.UserForSDK.Group().ChangeGroupMemberMute(ctx, "3459296007", UserID, 10000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func Test_ChangeGroupMemberMute(t *testing.T) {
 }
 
 func Test_CancelChangeGroupMemberMute(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Group().ChangeGroupMemberMute(ctx, "3459296007", UserID, 0)
+	err := aim_sdk.UserForSDK.Group().ChangeGroupMemberMute(ctx, "3459296007", UserID, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +101,7 @@ func Test_CancelChangeGroupMemberMute(t *testing.T) {
 }
 
 func Test_SetGroupMemberInfo(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Group().SetGroupMemberInfo(ctx, &group.SetGroupMemberInfo{
+	err := aim_sdk.UserForSDK.Group().SetGroupMemberInfo(ctx, &group.SetGroupMemberInfo{
 		GroupID:  "3889561099",
 		UserID:   UserID,
 		FaceURL:  wrapperspb.String("https://doc.rentsoft.cn/images/logo.png"),
@@ -115,7 +115,7 @@ func Test_SetGroupMemberInfo(t *testing.T) {
 }
 
 func Test_GetJoinedGroupList(t *testing.T) {
-	info, err := open_im_sdk.UserForSDK.Group().GetJoinedGroupList(ctx)
+	info, err := aim_sdk.UserForSDK.Group().GetJoinedGroupList(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +126,7 @@ func Test_GetJoinedGroupList(t *testing.T) {
 }
 
 func Test_GetSpecifiedGroupsInfo(t *testing.T) {
-	info, err := open_im_sdk.UserForSDK.Group().GetSpecifiedGroupsInfo(ctx, []string{"test"})
+	info, err := aim_sdk.UserForSDK.Group().GetSpecifiedGroupsInfo(ctx, []string{"test"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +137,7 @@ func Test_GetSpecifiedGroupsInfo(t *testing.T) {
 }
 
 //func Test_GetGroupApplicationListAsRecipient(t *testing.T) {
-//	info, err := open_im_sdk.UserForSDK.Group().GetGroupApplicationListAsRecipient(ctx)
+//	info, err := aim_sdk.UserForSDK.Group().GetGroupApplicationListAsRecipient(ctx)
 //	if err != nil {
 //		t.Fatal(err)
 //	}
@@ -148,7 +148,7 @@ func Test_GetSpecifiedGroupsInfo(t *testing.T) {
 //}
 //
 //func Test_GetGroupApplicationListAsApplicant(t *testing.T) {
-//	info, err := open_im_sdk.UserForSDK.Group().GetGroupApplicationListAsApplicant(ctx)
+//	info, err := aim_sdk.UserForSDK.Group().GetGroupApplicationListAsApplicant(ctx)
 //	if err != nil {
 //		t.Fatal(err)
 //	}
@@ -159,7 +159,7 @@ func Test_GetSpecifiedGroupsInfo(t *testing.T) {
 //}
 
 func Test_AcceptGroupApplication(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Group().AcceptGroupApplication(ctx, "3459296007", "863454357", "test accept")
+	err := aim_sdk.UserForSDK.Group().AcceptGroupApplication(ctx, "3459296007", "863454357", "test accept")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +168,7 @@ func Test_AcceptGroupApplication(t *testing.T) {
 
 func Test_RefuseGroupApplication(t *testing.T) {
 	t.Log("operationID:", ctx.Value("operationID"))
-	err := open_im_sdk.UserForSDK.Group().RefuseGroupApplication(ctx, "3459296007", "863454357", "test refuse")
+	err := aim_sdk.UserForSDK.Group().RefuseGroupApplication(ctx, "3459296007", "863454357", "test refuse")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -176,7 +176,7 @@ func Test_RefuseGroupApplication(t *testing.T) {
 }
 
 func Test_HandlerGroupApplication(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Group().HandlerGroupApplication(ctx, nil)
+	err := aim_sdk.UserForSDK.Group().HandlerGroupApplication(ctx, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +184,7 @@ func Test_HandlerGroupApplication(t *testing.T) {
 }
 
 func Test_SearchGroupMembers(t *testing.T) {
-	info, err := open_im_sdk.UserForSDK.Group().SearchGroupMembers(ctx, &sdk_params_callback.SearchGroupMembersParam{
+	info, err := aim_sdk.UserForSDK.Group().SearchGroupMembers(ctx, &sdk_params_callback.SearchGroupMembersParam{
 		GroupID:                "3459296007",
 		KeywordList:            []string{""},
 		IsSearchUserID:         false,
@@ -202,7 +202,7 @@ func Test_SearchGroupMembers(t *testing.T) {
 }
 
 func Test_KickGroupMember(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Group().KickGroupMember(ctx, "3459296007", "test", []string{"863454357"})
+	err := aim_sdk.UserForSDK.Group().KickGroupMember(ctx, "3459296007", "test", []string{"863454357"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -210,7 +210,7 @@ func Test_KickGroupMember(t *testing.T) {
 }
 
 func Test_TransferGroupOwner(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Group().TransferGroupOwner(ctx, "1728503199", "5226390099")
+	err := aim_sdk.UserForSDK.Group().TransferGroupOwner(ctx, "1728503199", "5226390099")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -218,7 +218,7 @@ func Test_TransferGroupOwner(t *testing.T) {
 }
 
 func Test_InviteUserToGroup(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Group().InviteUserToGroup(ctx, "3459296007", "test", []string{"45644221123"})
+	err := aim_sdk.UserForSDK.Group().InviteUserToGroup(ctx, "3459296007", "test", []string{"45644221123"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -227,7 +227,7 @@ func Test_InviteUserToGroup(t *testing.T) {
 
 func Test_GetGroup(t *testing.T) {
 	t.Log("--------------------------")
-	infos, err := open_im_sdk.UserForSDK.Group().GetSpecifiedGroupsInfo(ctx, []string{"3179997540"})
+	infos, err := aim_sdk.UserForSDK.Group().GetSpecifiedGroupsInfo(ctx, []string{"3179997540"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -239,7 +239,7 @@ func Test_GetGroup(t *testing.T) {
 
 //	func Test_GetGroupApplicantsList(t *testing.T) {
 //		t.Log("--------------------------")
-//		infos, err := open_im_sdk.UserForSDK.Group().GetGroupApplicationListAsRecipient(ctx)
+//		infos, err := aim_sdk.UserForSDK.Group().GetGroupApplicationListAsRecipient(ctx)
 //		if err != nil {
 //			t.Fatal(err)
 //		}
@@ -250,7 +250,7 @@ func Test_GetGroup(t *testing.T) {
 //	}
 func Test_IsJoinGroup(t *testing.T) {
 	t.Log("--------------------------")
-	join, err := open_im_sdk.UserForSDK.Group().IsJoinGroup(ctx, "3889561099")
+	join, err := aim_sdk.UserForSDK.Group().IsJoinGroup(ctx, "3889561099")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -265,7 +265,7 @@ func Test_GetGroupMemberList(t *testing.T) {
 		constant.GroupOrdinaryUsers: "Members",
 	}
 
-	members, err := open_im_sdk.UserForSDK.Group().GetGroupMemberList(ctx, "3889561099", 0, 0, 9999999)
+	members, err := aim_sdk.UserForSDK.Group().GetGroupMemberList(ctx, "3889561099", 0, 0, 9999999)
 	if err != nil {
 		panic(err)
 	}
@@ -278,7 +278,7 @@ func Test_GetGroupMemberList(t *testing.T) {
 }
 
 func Test_SetGroupInfo(t *testing.T) {
-	err := open_im_sdk.UserForSDK.Group().SetGroupInfo(ctx, &group.SetGroupInfoExReq{
+	err := aim_sdk.UserForSDK.Group().SetGroupInfo(ctx, &group.SetGroupInfoExReq{
 		GroupID: "3889561099",
 		Ex:      &wrapperspb.StringValue{Value: "groupex"},
 	})
@@ -289,7 +289,7 @@ func Test_SetGroupInfo(t *testing.T) {
 
 func Test_GetJoinedGroupListPage(t *testing.T) {
 	t.Log("-----------------------")
-	info, err := open_im_sdk.UserForSDK.Group().GetJoinedGroupListPage(ctx, 0, 10)
+	info, err := aim_sdk.UserForSDK.Group().GetJoinedGroupListPage(ctx, 0, 10)
 	t.Log("-----------------------")
 	if err != nil {
 		t.Fatal(err)

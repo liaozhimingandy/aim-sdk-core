@@ -19,7 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk_callback"
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk_callback"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/api"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/cache"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/common"
@@ -59,14 +59,14 @@ func NewGroup(loginUserID string, db db_interface.DataBase,
 }
 
 type Group struct {
-	listener           func() open_im_sdk_callback.OnGroupListener
+	listener           func() aim_sdk_callback.OnGroupListener
 	loginUserID        string
 	db                 db_interface.DataBase
 	groupSyncer        *syncer.Syncer[*model_struct.LocalGroup, group.GetJoinedGroupListResp, string]
 	groupMemberSyncer  *syncer.Syncer[*model_struct.LocalGroupMember, group.GetGroupMemberListResp, [2]string]
 	conversationCh     chan common.Cmd2Value
 	groupSyncMutex     sync.Mutex
-	listenerForService open_im_sdk_callback.OnListenerForService
+	listenerForService aim_sdk_callback.OnListenerForService
 	groupMemberCache   *cache.Cache[string, *model_struct.LocalGroupMember]
 	groupInfoCache     *cache.Cache[string, *model_struct.LocalGroup]
 	filter             *NotificationFilter
@@ -229,11 +229,11 @@ func (g *Group) initSyncer() {
 
 }
 
-func (g *Group) SetGroupListener(listener func() open_im_sdk_callback.OnGroupListener) {
+func (g *Group) SetGroupListener(listener func() aim_sdk_callback.OnGroupListener) {
 	g.listener = listener
 }
 
-func (g *Group) SetListenerForService(listener open_im_sdk_callback.OnListenerForService) {
+func (g *Group) SetListenerForService(listener aim_sdk_callback.OnListenerForService) {
 	g.listenerForService = listener
 }
 

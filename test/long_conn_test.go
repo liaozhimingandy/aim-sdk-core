@@ -3,14 +3,14 @@
 package test
 
 import (
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk"
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk"
 	"testing"
 	"time"
 )
 
 func Test_SubscribeUsersStatus(t *testing.T) {
 	time.Sleep(time.Second)
-	message, err := open_im_sdk.UserForSDK.LongConnMgr().SubscribeUsersStatus(ctx, []string{"5975996883"})
+	message, err := aim_sdk.UserForSDK.LongConnMgr().SubscribeUsersStatus(ctx, []string{"5975996883"})
 	if err != nil {
 		t.Error(err)
 	}

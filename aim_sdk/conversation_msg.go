@@ -12,43 +12,43 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package open_im_sdk
+package aim_sdk
 
 import (
 	"context"
 
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk_callback"
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk_callback"
 )
 
-func GetAllConversationList(callback open_im_sdk_callback.Base, operationID string) {
+func GetAllConversationList(callback aim_sdk_callback.Base, operationID string) {
 	call(callback, operationID, UserForSDK.Conversation().GetAllConversationList)
 }
 
-func GetConversationListSplit(callback open_im_sdk_callback.Base, operationID string, offset int, count int) {
+func GetConversationListSplit(callback aim_sdk_callback.Base, operationID string, offset int, count int) {
 	call(callback, operationID, UserForSDK.Conversation().GetConversationListSplit, offset, count)
 }
 
-func GetOneConversation(callback open_im_sdk_callback.Base, operationID string, sessionType int32, sourceID string) {
+func GetOneConversation(callback aim_sdk_callback.Base, operationID string, sessionType int32, sourceID string) {
 	call(callback, operationID, UserForSDK.Conversation().GetOneConversation, sessionType, sourceID)
 }
 
-func GetMultipleConversation(callback open_im_sdk_callback.Base, operationID string, conversationIDList string) {
+func GetMultipleConversation(callback aim_sdk_callback.Base, operationID string, conversationIDList string) {
 	call(callback, operationID, UserForSDK.Conversation().GetMultipleConversation, conversationIDList)
 }
 
-func SetConversation(callback open_im_sdk_callback.Base, operationID string, conversationID string, req string) {
+func SetConversation(callback aim_sdk_callback.Base, operationID string, conversationID string, req string) {
 	call(callback, operationID, UserForSDK.Conversation().SetConversation, conversationID, req)
 }
 
-func HideConversation(callback open_im_sdk_callback.Base, operationID string, conversationID string) {
+func HideConversation(callback aim_sdk_callback.Base, operationID string, conversationID string) {
 	call(callback, operationID, UserForSDK.Conversation().HideConversation, conversationID)
 }
 
-func SetConversationDraft(callback open_im_sdk_callback.Base, operationID string, conversationID string, draftText string) {
+func SetConversationDraft(callback aim_sdk_callback.Base, operationID string, conversationID string, draftText string) {
 	call(callback, operationID, UserForSDK.Conversation().SetConversationDraft, conversationID, draftText)
 }
 
-func GetTotalUnreadMsgCount(callback open_im_sdk_callback.Base, operationID string) {
+func GetTotalUnreadMsgCount(callback aim_sdk_callback.Base, operationID string) {
 	call(callback, operationID, UserForSDK.Conversation().GetTotalUnreadMsgCount)
 }
 func GetAtAllTag(operationID string) string {
@@ -130,97 +130,97 @@ func CreateForwardMessage(operationID string, m string) string {
 func GetConversationIDBySessionType(operationID string, sourceID string, sessionType int) string {
 	return UserForSDK.Conversation().GetConversationIDBySessionType(context.Background(), sourceID, sessionType)
 }
-func SendMessage(callback open_im_sdk_callback.SendMsgCallBack, operationID, message, recvID, groupID, offlinePushInfo string, isOnlineOnly bool) {
+func SendMessage(callback aim_sdk_callback.SendMsgCallBack, operationID, message, recvID, groupID, offlinePushInfo string, isOnlineOnly bool) {
 	messageCall(callback, operationID, UserForSDK.Conversation().SendMessage, message, recvID, groupID, offlinePushInfo, isOnlineOnly)
 }
-func SendMessageNotOss(callback open_im_sdk_callback.SendMsgCallBack, operationID string, message, recvID, groupID string, offlinePushInfo string, isOnlineOnly bool) {
+func SendMessageNotOss(callback aim_sdk_callback.SendMsgCallBack, operationID string, message, recvID, groupID string, offlinePushInfo string, isOnlineOnly bool) {
 	messageCall(callback, operationID, UserForSDK.Conversation().SendMessageNotOss, message, recvID, groupID, offlinePushInfo, isOnlineOnly)
 }
 
-func FindMessageList(callback open_im_sdk_callback.Base, operationID string, findMessageOptions string) {
+func FindMessageList(callback aim_sdk_callback.Base, operationID string, findMessageOptions string) {
 	call(callback, operationID, UserForSDK.Conversation().FindMessageList, findMessageOptions)
 }
 
-func GetAdvancedHistoryMessageList(callback open_im_sdk_callback.Base, operationID string, getMessageOptions string) {
+func GetAdvancedHistoryMessageList(callback aim_sdk_callback.Base, operationID string, getMessageOptions string) {
 	call(callback, operationID, UserForSDK.Conversation().GetAdvancedHistoryMessageList, getMessageOptions)
 }
 
-func GetAdvancedHistoryMessageListReverse(callback open_im_sdk_callback.Base, operationID string, getMessageOptions string) {
+func GetAdvancedHistoryMessageListReverse(callback aim_sdk_callback.Base, operationID string, getMessageOptions string) {
 	call(callback, operationID, UserForSDK.Conversation().GetAdvancedHistoryMessageListReverse, getMessageOptions)
 }
 
-func RevokeMessage(callback open_im_sdk_callback.Base, operationID string, conversationID, clientMsgID string) {
+func RevokeMessage(callback aim_sdk_callback.Base, operationID string, conversationID, clientMsgID string) {
 	call(callback, operationID, UserForSDK.Conversation().RevokeMessage, conversationID, clientMsgID)
 }
 
-func TypingStatusUpdate(callback open_im_sdk_callback.Base, operationID string, recvID string, msgTip string) {
+func TypingStatusUpdate(callback aim_sdk_callback.Base, operationID string, recvID string, msgTip string) {
 	call(callback, operationID, UserForSDK.Conversation().TypingStatusUpdate, recvID, msgTip)
 }
 
 // mark as read
-func MarkConversationMessageAsRead(callback open_im_sdk_callback.Base, operationID string, conversationID string) {
+func MarkConversationMessageAsRead(callback aim_sdk_callback.Base, operationID string, conversationID string) {
 	call(callback, operationID, UserForSDK.Conversation().MarkConversationMessageAsRead, conversationID)
 }
 
-func MarkAllConversationMessageAsRead(callback open_im_sdk_callback.Base, operationID string) {
+func MarkAllConversationMessageAsRead(callback aim_sdk_callback.Base, operationID string) {
 	call(callback, operationID, UserForSDK.Conversation().MarkAllConversationMessageAsRead)
 }
 
-func MarkMessagesAsReadByMsgID(callback open_im_sdk_callback.Base, operationID string, conversationID string, clientMsgIDs string) {
+func MarkMessagesAsReadByMsgID(callback aim_sdk_callback.Base, operationID string, conversationID string, clientMsgIDs string) {
 	call(callback, operationID, UserForSDK.Conversation().MarkMessagesAsReadByMsgID, conversationID, clientMsgIDs)
 }
 
-func DeleteMessageFromLocalStorage(callback open_im_sdk_callback.Base, operationID string, conversationID string, clientMsgID string) {
+func DeleteMessageFromLocalStorage(callback aim_sdk_callback.Base, operationID string, conversationID string, clientMsgID string) {
 	call(callback, operationID, UserForSDK.Conversation().DeleteMessageFromLocalStorage, conversationID, clientMsgID)
 }
 
-func DeleteMessage(callback open_im_sdk_callback.Base, operationID string, conversationID string, clientMsgID string) {
+func DeleteMessage(callback aim_sdk_callback.Base, operationID string, conversationID string, clientMsgID string) {
 	call(callback, operationID, UserForSDK.Conversation().DeleteMessage, conversationID, clientMsgID)
 }
 
-func HideAllConversations(callback open_im_sdk_callback.Base, operationID string) {
+func HideAllConversations(callback aim_sdk_callback.Base, operationID string) {
 	call(callback, operationID, UserForSDK.Conversation().HideAllConversations)
 }
 
-func DeleteAllMsgFromLocalAndSvr(callback open_im_sdk_callback.Base, operationID string) {
+func DeleteAllMsgFromLocalAndSvr(callback aim_sdk_callback.Base, operationID string) {
 	call(callback, operationID, UserForSDK.Conversation().DeleteAllMsgFromLocalAndServer)
 }
 
-func DeleteAllMsgFromLocal(callback open_im_sdk_callback.Base, operationID string) {
+func DeleteAllMsgFromLocal(callback aim_sdk_callback.Base, operationID string) {
 	call(callback, operationID, UserForSDK.Conversation().DeleteAllMessageFromLocalStorage)
 }
 
-func ClearConversationAndDeleteAllMsg(callback open_im_sdk_callback.Base, operationID string, conversationID string) {
+func ClearConversationAndDeleteAllMsg(callback aim_sdk_callback.Base, operationID string, conversationID string) {
 	call(callback, operationID, UserForSDK.Conversation().ClearConversationAndDeleteAllMsg, conversationID)
 }
 
-func DeleteConversationAndDeleteAllMsg(callback open_im_sdk_callback.Base, operationID string, conversationID string) {
+func DeleteConversationAndDeleteAllMsg(callback aim_sdk_callback.Base, operationID string, conversationID string) {
 	call(callback, operationID, UserForSDK.Conversation().DeleteConversationAndDeleteAllMsg, conversationID)
 }
 
-func InsertSingleMessageToLocalStorage(callback open_im_sdk_callback.Base, operationID string, message string, recvID string, sendID string) {
+func InsertSingleMessageToLocalStorage(callback aim_sdk_callback.Base, operationID string, message string, recvID string, sendID string) {
 	call(callback, operationID, UserForSDK.Conversation().InsertSingleMessageToLocalStorage, message, recvID, sendID)
 }
 
-func InsertGroupMessageToLocalStorage(callback open_im_sdk_callback.Base, operationID string, message string, groupID string, sendID string) {
+func InsertGroupMessageToLocalStorage(callback aim_sdk_callback.Base, operationID string, message string, groupID string, sendID string) {
 	call(callback, operationID, UserForSDK.Conversation().InsertGroupMessageToLocalStorage, message, groupID, sendID)
 }
 
-func SearchLocalMessages(callback open_im_sdk_callback.Base, operationID string, searchParam string) {
+func SearchLocalMessages(callback aim_sdk_callback.Base, operationID string, searchParam string) {
 	call(callback, operationID, UserForSDK.Conversation().SearchLocalMessages, searchParam)
 }
-func SetMessageLocalEx(callback open_im_sdk_callback.Base, operationID string, conversationID, clientMsgID, localEx string) {
+func SetMessageLocalEx(callback aim_sdk_callback.Base, operationID string, conversationID, clientMsgID, localEx string) {
 	call(callback, operationID, UserForSDK.Conversation().SetMessageLocalEx, conversationID, clientMsgID, localEx)
 }
 
-func SearchConversation(callback open_im_sdk_callback.Base, operationID string, searchParam string) {
+func SearchConversation(callback aim_sdk_callback.Base, operationID string, searchParam string) {
 	call(callback, operationID, UserForSDK.Conversation().SearchConversation, searchParam)
 }
 
-func ChangeInputStates(callback open_im_sdk_callback.Base, operationID string, conversationID string, focus bool) {
+func ChangeInputStates(callback aim_sdk_callback.Base, operationID string, conversationID string, focus bool) {
 	call(callback, operationID, UserForSDK.Conversation().ChangeInputStates, conversationID, focus)
 }
 
-func GetInputStates(callback open_im_sdk_callback.Base, operationID string, conversationID string, userID string) {
+func GetInputStates(callback aim_sdk_callback.Base, operationID string, conversationID string, userID string) {
 	call(callback, operationID, UserForSDK.Conversation().GetInputStates, conversationID, userID)
 }

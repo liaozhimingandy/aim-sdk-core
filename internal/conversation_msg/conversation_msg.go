@@ -14,7 +14,7 @@ import (
 	"github.com/aim-im/aim-core-sdk/v3/internal/relation"
 	"github.com/aim-im/aim-core-sdk/v3/internal/third/file"
 	"github.com/aim-im/aim-core-sdk/v3/internal/user"
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk_callback"
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk_callback"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/api"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/cache"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/ccontext"
@@ -46,11 +46,11 @@ type Conversation struct {
 	*interaction.LongConnMgr
 	conversationSyncer          *syncer.Syncer[*model_struct.LocalConversation, pbConversation.GetOwnerConversationResp, string]
 	db                          db_interface.DataBase
-	ConversationListener        func() open_im_sdk_callback.OnConversationListener
-	msgListener                 func() open_im_sdk_callback.OnAdvancedMsgListener
-	msgKvListener               func() open_im_sdk_callback.OnMessageKvInfoListener
-	batchMsgListener            func() open_im_sdk_callback.OnBatchMsgListener
-	businessListener            func() open_im_sdk_callback.OnCustomBusinessListener
+	ConversationListener        func() aim_sdk_callback.OnConversationListener
+	msgListener                 func() aim_sdk_callback.OnAdvancedMsgListener
+	msgKvListener               func() aim_sdk_callback.OnMessageKvInfoListener
+	batchMsgListener            func() aim_sdk_callback.OnBatchMsgListener
+	businessListener            func() aim_sdk_callback.OnCustomBusinessListener
 	msgSyncerCh                 chan common.Cmd2Value
 	conversationEventQueue      chan common.Cmd2Value
 	loginUserID                 string
@@ -82,19 +82,19 @@ func (c *Conversation) ConversationEventQueue() chan common.Cmd2Value {
 	return c.conversationEventQueue
 }
 
-func (c *Conversation) SetMsgListener(msgListener func() open_im_sdk_callback.OnAdvancedMsgListener) {
+func (c *Conversation) SetMsgListener(msgListener func() aim_sdk_callback.OnAdvancedMsgListener) {
 	c.msgListener = msgListener
 }
 
-func (c *Conversation) SetMsgKvListener(msgKvListener func() open_im_sdk_callback.OnMessageKvInfoListener) {
+func (c *Conversation) SetMsgKvListener(msgKvListener func() aim_sdk_callback.OnMessageKvInfoListener) {
 	c.msgKvListener = msgKvListener
 }
 
-func (c *Conversation) SetBatchMsgListener(batchMsgListener func() open_im_sdk_callback.OnBatchMsgListener) {
+func (c *Conversation) SetBatchMsgListener(batchMsgListener func() aim_sdk_callback.OnBatchMsgListener) {
 	c.batchMsgListener = batchMsgListener
 }
 
-func (c *Conversation) SetBusinessListener(businessListener func() open_im_sdk_callback.OnCustomBusinessListener) {
+func (c *Conversation) SetBusinessListener(businessListener func() aim_sdk_callback.OnCustomBusinessListener) {
 	c.businessListener = businessListener
 }
 

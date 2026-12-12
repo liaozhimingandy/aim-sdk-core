@@ -12,13 +12,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package open_im_sdk
+package aim_sdk
 
 import (
 	"context"
 	"errors"
 
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk_callback"
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk_callback"
 	"github.com/aim-im/aim-tools/log"
 )
 
@@ -28,7 +28,7 @@ type emptyGroupListener struct {
 	ctx context.Context
 }
 
-func newEmptyGroupListener(ctx context.Context) open_im_sdk_callback.OnGroupListener {
+func newEmptyGroupListener(ctx context.Context) aim_sdk_callback.OnGroupListener {
 	return &emptyGroupListener{ctx}
 }
 
@@ -86,7 +86,7 @@ type emptyFriendshipListener struct {
 	ctx context.Context
 }
 
-func newEmptyFriendshipListener(ctx context.Context) open_im_sdk_callback.OnFriendshipListener {
+func newEmptyFriendshipListener(ctx context.Context) aim_sdk_callback.OnFriendshipListener {
 	return &emptyFriendshipListener{ctx}
 }
 
@@ -139,7 +139,7 @@ type emptyConversationListener struct {
 	ctx context.Context
 }
 
-func newEmptyConversationListener(ctx context.Context) open_im_sdk_callback.OnConversationListener {
+func newEmptyConversationListener(ctx context.Context) aim_sdk_callback.OnConversationListener {
 	return &emptyConversationListener{ctx: ctx}
 }
 
@@ -187,7 +187,7 @@ type emptyAdvancedMsgListener struct {
 	ctx context.Context
 }
 
-func newEmptyAdvancedMsgListener(ctx context.Context) open_im_sdk_callback.OnAdvancedMsgListener {
+func newEmptyAdvancedMsgListener(ctx context.Context) aim_sdk_callback.OnAdvancedMsgListener {
 	return &emptyAdvancedMsgListener{ctx}
 }
 
@@ -267,7 +267,7 @@ func (e *emptyUserListener) OnUserCommandUpdate(userCommand string) {
 	log.ZWarn(e.ctx, "UserListener is not implemented", nil, "userCommand", userCommand)
 }
 
-func newEmptyUserListener(ctx context.Context) open_im_sdk_callback.OnUserListener {
+func newEmptyUserListener(ctx context.Context) aim_sdk_callback.OnUserListener {
 	return &emptyUserListener{ctx: ctx}
 }
 
@@ -283,7 +283,7 @@ type emptyCustomBusinessListener struct {
 	ctx context.Context
 }
 
-func newEmptyCustomBusinessListener(ctx context.Context) open_im_sdk_callback.OnCustomBusinessListener {
+func newEmptyCustomBusinessListener(ctx context.Context) aim_sdk_callback.OnCustomBusinessListener {
 	return &emptyCustomBusinessListener{ctx: ctx}
 }
 

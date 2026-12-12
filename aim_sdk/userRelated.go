@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package open_im_sdk
+package aim_sdk
 
 import (
 	"context"
@@ -29,12 +29,12 @@ import (
 
 	"github.com/aim-im/aim-core-sdk/v3/internal/relation"
 
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk_callback"
 	conv "github.com/aim-im/aim-core-sdk/v3/internal/conversation_msg"
 	"github.com/aim-im/aim-core-sdk/v3/internal/group"
 	"github.com/aim-im/aim-core-sdk/v3/internal/interaction"
 	"github.com/aim-im/aim-core-sdk/v3/internal/third"
 	"github.com/aim-im/aim-core-sdk/v3/internal/user"
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk_callback"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/ccontext"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/common"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/constant"
@@ -101,22 +101,22 @@ type LoginMgr struct {
 	third        *third.Third
 	token        string
 	loginUserID  string
-	connListener open_im_sdk_callback.OnConnListener
+	connListener aim_sdk_callback.OnConnListener
 
 	justOnceFlag bool
 
 	w           sync.Mutex
 	loginStatus int
 
-	groupListener        open_im_sdk_callback.OnGroupListener
-	friendshipListener   open_im_sdk_callback.OnFriendshipListener
-	conversationListener open_im_sdk_callback.OnConversationListener
-	advancedMsgListener  open_im_sdk_callback.OnAdvancedMsgListener
-	batchMsgListener     open_im_sdk_callback.OnBatchMsgListener
-	userListener         open_im_sdk_callback.OnUserListener
-	signalingListener    open_im_sdk_callback.OnSignalingListener
-	businessListener     open_im_sdk_callback.OnCustomBusinessListener
-	msgKvListener        open_im_sdk_callback.OnMessageKvInfoListener
+	groupListener        aim_sdk_callback.OnGroupListener
+	friendshipListener   aim_sdk_callback.OnFriendshipListener
+	conversationListener aim_sdk_callback.OnConversationListener
+	advancedMsgListener  aim_sdk_callback.OnAdvancedMsgListener
+	batchMsgListener     aim_sdk_callback.OnBatchMsgListener
+	userListener         aim_sdk_callback.OnUserListener
+	signalingListener    aim_sdk_callback.OnSignalingListener
+	businessListener     aim_sdk_callback.OnCustomBusinessListener
+	msgKvListener        aim_sdk_callback.OnMessageKvInfoListener
 
 	conversationCh chan common.Cmd2Value
 	cmdWsCh        chan common.Cmd2Value
@@ -129,39 +129,39 @@ type LoginMgr struct {
 	id2MinSeq map[string]int64
 }
 
-func (u *LoginMgr) GroupListener() open_im_sdk_callback.OnGroupListener {
+func (u *LoginMgr) GroupListener() aim_sdk_callback.OnGroupListener {
 	return u.groupListener
 }
 
-func (u *LoginMgr) FriendshipListener() open_im_sdk_callback.OnFriendshipListener {
+func (u *LoginMgr) FriendshipListener() aim_sdk_callback.OnFriendshipListener {
 	return u.friendshipListener
 }
 
-func (u *LoginMgr) ConversationListener() open_im_sdk_callback.OnConversationListener {
+func (u *LoginMgr) ConversationListener() aim_sdk_callback.OnConversationListener {
 	return u.conversationListener
 }
 
-func (u *LoginMgr) AdvancedMsgListener() open_im_sdk_callback.OnAdvancedMsgListener {
+func (u *LoginMgr) AdvancedMsgListener() aim_sdk_callback.OnAdvancedMsgListener {
 	return u.advancedMsgListener
 }
 
-func (u *LoginMgr) BatchMsgListener() open_im_sdk_callback.OnBatchMsgListener {
+func (u *LoginMgr) BatchMsgListener() aim_sdk_callback.OnBatchMsgListener {
 	return u.batchMsgListener
 }
 
-func (u *LoginMgr) UserListener() open_im_sdk_callback.OnUserListener {
+func (u *LoginMgr) UserListener() aim_sdk_callback.OnUserListener {
 	return u.userListener
 }
 
-func (u *LoginMgr) SignalingListener() open_im_sdk_callback.OnSignalingListener {
+func (u *LoginMgr) SignalingListener() aim_sdk_callback.OnSignalingListener {
 	return u.signalingListener
 }
 
-func (u *LoginMgr) BusinessListener() open_im_sdk_callback.OnCustomBusinessListener {
+func (u *LoginMgr) BusinessListener() aim_sdk_callback.OnCustomBusinessListener {
 	return u.businessListener
 }
 
-func (u *LoginMgr) MsgKvListener() open_im_sdk_callback.OnMessageKvInfoListener {
+func (u *LoginMgr) MsgKvListener() aim_sdk_callback.OnMessageKvInfoListener {
 	return u.msgKvListener
 }
 
@@ -208,35 +208,35 @@ func (u *LoginMgr) Relation() *relation.Relation {
 	return u.relation
 }
 
-func (u *LoginMgr) SetConversationListener(conversationListener open_im_sdk_callback.OnConversationListener) {
+func (u *LoginMgr) SetConversationListener(conversationListener aim_sdk_callback.OnConversationListener) {
 	u.conversationListener = conversationListener
 }
 
-func (u *LoginMgr) SetAdvancedMsgListener(advancedMsgListener open_im_sdk_callback.OnAdvancedMsgListener) {
+func (u *LoginMgr) SetAdvancedMsgListener(advancedMsgListener aim_sdk_callback.OnAdvancedMsgListener) {
 	u.advancedMsgListener = advancedMsgListener
 }
 
-func (u *LoginMgr) SetMessageKvInfoListener(messageKvInfoListener open_im_sdk_callback.OnMessageKvInfoListener) {
+func (u *LoginMgr) SetMessageKvInfoListener(messageKvInfoListener aim_sdk_callback.OnMessageKvInfoListener) {
 	u.msgKvListener = messageKvInfoListener
 }
 
-func (u *LoginMgr) SetBatchMsgListener(batchMsgListener open_im_sdk_callback.OnBatchMsgListener) {
+func (u *LoginMgr) SetBatchMsgListener(batchMsgListener aim_sdk_callback.OnBatchMsgListener) {
 	u.batchMsgListener = batchMsgListener
 }
 
-func (u *LoginMgr) SetFriendshipListener(friendshipListener open_im_sdk_callback.OnFriendshipListener) {
+func (u *LoginMgr) SetFriendshipListener(friendshipListener aim_sdk_callback.OnFriendshipListener) {
 	u.friendshipListener = friendshipListener
 }
 
-func (u *LoginMgr) SetGroupListener(groupListener open_im_sdk_callback.OnGroupListener) {
+func (u *LoginMgr) SetGroupListener(groupListener aim_sdk_callback.OnGroupListener) {
 	u.groupListener = groupListener
 }
 
-func (u *LoginMgr) SetUserListener(userListener open_im_sdk_callback.OnUserListener) {
+func (u *LoginMgr) SetUserListener(userListener aim_sdk_callback.OnUserListener) {
 	u.userListener = userListener
 }
 
-func (u *LoginMgr) SetCustomBusinessListener(listener open_im_sdk_callback.OnCustomBusinessListener) {
+func (u *LoginMgr) SetCustomBusinessListener(listener aim_sdk_callback.OnCustomBusinessListener) {
 	u.businessListener = listener
 }
 func (u *LoginMgr) GetLoginUserID() string {
@@ -387,7 +387,7 @@ func (u *LoginMgr) run(ctx context.Context) {
 	go u.logoutListener(ctx)
 }
 
-func (u *LoginMgr) InitSDK(config sdk_struct.IMConfig, listener open_im_sdk_callback.OnConnListener) bool {
+func (u *LoginMgr) InitSDK(config sdk_struct.IMConfig, listener aim_sdk_callback.OnConnListener) bool {
 	if listener == nil {
 		return false
 	}

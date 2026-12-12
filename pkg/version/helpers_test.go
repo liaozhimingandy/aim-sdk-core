@@ -4,7 +4,7 @@ import (
 	"testing"
 )
 
-func TestCompareOpenIMAwareVersionStrings(t *testing.T) {
+func TestCompareAIMAwareVersionStrings(t *testing.T) {
 	tests := []*struct {
 		v1, v2          string
 		expectedGreater bool
@@ -20,12 +20,12 @@ func TestCompareOpenIMAwareVersionStrings(t *testing.T) {
 		{"v1beta10", "v1beta2", true},
 		{"foo", "v1beta2", false},
 		{"bar", "foo", true},
-		{"version1", "version2", true},  // Non OpenIM-like versions are sorted alphabetically
-		{"version1", "version10", true}, // Non OpenIM-like versions are sorted alphabetically
+		{"version1", "version2", true},  // Non AIM-like versions are sorted alphabetically
+		{"version1", "version10", true}, // Non AIM-like versions are sorted alphabetically
 	}
 
 	for _, tc := range tests {
-		if e, a := tc.expectedGreater, CompareOpenIMAwareVersionStrings(tc.v1, tc.v2) > 0; e != a {
+		if e, a := tc.expectedGreater, CompareAIMAwareVersionStrings(tc.v1, tc.v2) > 0; e != a {
 			if e {
 				t.Errorf("expected %s to be greater than %s", tc.v1, tc.v2)
 			} else {
@@ -35,7 +35,7 @@ func TestCompareOpenIMAwareVersionStrings(t *testing.T) {
 	}
 }
 
-func Test_parseOpenIMVersion(t *testing.T) {
+func Test_parseAIMVersion(t *testing.T) {
 	tests := []struct {
 		name             string
 		v                string
@@ -87,18 +87,18 @@ func Test_parseOpenIMVersion(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			gotMajorVersion, gotVType, gotMinorVersion, gotOk := parseOpenIMVersion(tt.v)
+			gotMajorVersion, gotVType, gotMinorVersion, gotOk := parseAIMVersion(tt.v)
 			if gotMajorVersion != tt.wantMajorVersion {
-				t.Errorf("parseOpenIMVersion() gotMajorVersion = %v, want %v", gotMajorVersion, tt.wantMajorVersion)
+				t.Errorf("parseAIMVersion() gotMajorVersion = %v, want %v", gotMajorVersion, tt.wantMajorVersion)
 			}
 			if gotVType != tt.wantVType {
-				t.Errorf("parseOpenIMVersion() gotVType = %v, want %v", gotVType, tt.wantVType)
+				t.Errorf("parseAIMVersion() gotVType = %v, want %v", gotVType, tt.wantVType)
 			}
 			if gotMinorVersion != tt.wantMinorVersion {
-				t.Errorf("parseOpenIMVersion() gotMinorVersion = %v, want %v", gotMinorVersion, tt.wantMinorVersion)
+				t.Errorf("parseAIMVersion() gotMinorVersion = %v, want %v", gotMinorVersion, tt.wantMinorVersion)
 			}
 			if gotOk != tt.wantOk {
-				t.Errorf("parseOpenIMVersion() gotOk = %v, want %v", gotOk, tt.wantOk)
+				t.Errorf("parseAIMVersion() gotOk = %v, want %v", gotOk, tt.wantOk)
 			}
 		})
 	}

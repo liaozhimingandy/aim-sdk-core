@@ -20,6 +20,8 @@ package db
 import (
 	"context"
 	"errors"
+	"fmt"
+	"os"
 	"path/filepath"
 	"sync"
 	"time"
@@ -110,6 +112,48 @@ func NewDataBase(ctx context.Context, loginUserID string, dbDir string, logLevel
 	return dataBase, nil
 }
 
+func (d *DataBase) databaseFilePath(ctx context.Context) (string, error) {
+	dbDir, err := filepath.Abs(d.dbDir)
+	if err != nil {
+		return "", errs.Wrap(err)
+	}
+	newPath := filepath.Join(dbDir, "AIM_"+constant.BigVersion+"_"+d.loginUserID+".db")
+	legacyPath := filepath.Join(dbDir, "OpenIM_"+constant.BigVersion+"_"+d.loginUserID+".db")
+
+	_, newErr := os.Stat(newPath)
+	if newErr == nil {
+		return newPath, nil
+	}
+	if !errors.Is(newErr, os.ErrNotExist) {
+		return "", errs.WrapMsg(newErr, "stat aim database failed "+newPath)
+	}
+
+	_, legacyErr := os.Stat(legacyPath)
+	if legacyErr == nil {
+		for _, suffix := range []string{"-wal", "-shm"} {
+			legacySidecar := legacyPath + suffix
+			newSidecar := newPath + suffix
+			if _, err := os.Stat(legacySidecar); err == nil {
+				if err := os.Rename(legacySidecar, newSidecar); err != nil {
+					return "", errs.WrapMsg(err, fmt.Sprintf("migrate legacy database sidecar %s to %s failed", legacySidecar, newSidecar))
+				}
+			} else if !errors.Is(err, os.ErrNotExist) {
+				return "", errs.WrapMsg(err, "stat legacy database sidecar failed "+legacySidecar)
+			}
+		}
+		if err := os.Rename(legacyPath, newPath); err != nil {
+			return "", errs.WrapMsg(err, fmt.Sprintf("migrate legacy database %s to %s failed", legacyPath, newPath))
+		}
+		log.ZInfo(ctx, "sqlite", "migrated legacy database", legacyPath, "to", newPath)
+		return newPath, nil
+	}
+	if !errors.Is(legacyErr, os.ErrNotExist) {
+		return "", errs.WrapMsg(legacyErr, "stat legacy database failed "+legacyPath)
+	}
+
+	return newPath, nil
+}
+
 func (d *DataBase) initDB(ctx context.Context, logLevel int) error {
 	var zLogLevel logger.LogLevel
 	if d.loginUserID == "" {
@@ -118,8 +162,7 @@ func (d *DataBase) initDB(ctx context.Context, logLevel int) error {
 	d.mRWMutex.Lock()
 	defer d.mRWMutex.Unlock()
 
-	path := d.dbDir + "/OpenIM_" + constant.BigVersion + "_" + d.loginUserID + ".db"
-	dbFileName, err := filepath.Abs(path)
+	dbFileName, err := d.databaseFilePath(ctx)
 	if err != nil {
 		return err
 	}

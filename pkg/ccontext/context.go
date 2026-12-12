@@ -18,7 +18,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk_callback"
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk_callback"
 	"github.com/aim-im/aim-core-sdk/v3/sdk_struct"
 
 	"github.com/aim-im/aim-tools/mcontext"
@@ -62,7 +62,7 @@ func WithInfo(ctx context.Context, conf *GlobalConfig) context.Context {
 func WithOperationID(ctx context.Context, operationID string) context.Context {
 	return mcontext.SetOperationID(ctx, operationID)
 }
-func WithSendMessageCallback(ctx context.Context, callback open_im_sdk_callback.SendMsgCallBack) context.Context {
+func WithSendMessageCallback(ctx context.Context, callback aim_sdk_callback.SendMsgCallBack) context.Context {
 	return context.WithValue(ctx, Callback, callback)
 }
 

@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package open_im_sdk
+package aim_sdk
 
 import (
 	"context"
@@ -25,7 +25,7 @@ import (
 
 	"github.com/pkg/errors"
 
-	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk_callback"
+	"github.com/aim-im/aim-core-sdk/v3/aim_sdk_callback"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/ccontext"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/sdkerrs"
 
@@ -213,7 +213,7 @@ func call_(operationID string, fn any, args ...any) (res any, err error) {
 	return val, nil
 }
 
-func call(callback open_im_sdk_callback.Base, operationID string, fn any, args ...any) {
+func call(callback aim_sdk_callback.Base, operationID string, fn any, args ...any) {
 	if callback == nil {
 		log.ZWarn(context.Background(), "callback is nil", nil)
 		return
@@ -357,14 +357,14 @@ func syncCall(operationID string, fn any, args ...any) (res string) {
 	}
 	return string(jsonData)
 }
-func messageCall(callback open_im_sdk_callback.SendMsgCallBack, operationID string, fn any, args ...any) {
+func messageCall(callback aim_sdk_callback.SendMsgCallBack, operationID string, fn any, args ...any) {
 	if callback == nil {
 		log.ZWarn(context.Background(), "callback is nil", nil)
 		return
 	}
 	messageCall_(callback, operationID, fn, args...)
 }
-func messageCall_(callback open_im_sdk_callback.SendMsgCallBack, operationID string, fn any, args ...any) {
+func messageCall_(callback aim_sdk_callback.SendMsgCallBack, operationID string, fn any, args ...any) {
 	defer func() {
 		if r := recover(); r != nil {
 			fmt.Println(" panic err:", r, string(debug.Stack()))
@@ -401,7 +401,7 @@ func messageCall_(callback open_im_sdk_callback.SendMsgCallBack, operationID str
 	log.ZInfo(ctx, "input req", "function name", funcName, "args", args)
 
 	ins = append(ins, reflect.ValueOf(ctx))
-	for i := 0; i < len(args); i++ { // callback open_im_sdk_callback.Base, operationID string, ...
+	for i := 0; i < len(args); i++ { // callback aim_sdk_callback.Base, operationID string, ...
 		tag := fnt.In(i + 1) // ctx context.Context, ...
 		arg := reflect.TypeOf(args[i])
 		if arg.String() == tag.String() || tag.Kind() == reflect.Interface {
