@@ -26,6 +26,35 @@ const (
 	ManagerUserID = "openIMAdmin"
 )
 
+// sensitiveFields 是需要从调试日志中脱敏的字段名。
+var sensitiveFields = []string{"secret", "token", "password"}
+
+// redactJSON 返回脱敏后的 JSON 文本，避免密钥/令牌进入 Debug 日志。
+// 解析失败时返回固定占位，绝不回退到原始内容。
+func redactJSON(body []byte) string {
+	var m map[string]any
+	if err := json.Unmarshal(body, &m); err != nil {
+		return "<redacted>"
+	}
+	for _, k := range sensitiveFields {
+		if _, ok := m[k]; ok {
+			m[k] = "***"
+		}
+	}
+	if data, ok := m["data"].(map[string]any); ok {
+		for _, k := range sensitiveFields {
+			if _, ok := data[k]; ok {
+				data[k] = "***"
+			}
+		}
+	}
+	redacted, err := json.Marshal(m)
+	if err != nil {
+		return "<redacted>"
+	}
+	return string(redacted)
+}
+
 type MetaManager struct {
 	managerUserID string
 	apiAddr       string
@@ -73,7 +102,7 @@ func (m *MetaManager) apiPost(ctx context.Context, route string, req, resp any) 
 		return errs.ErrArgs.WrapMsg("sdk http.NewRequestWithContext failed " + err.Error())
 	}
 	start := time.Now()
-	log.ZDebug(ctx, "ApiRequest", "url", reqUrl, "body", string(reqBody))
+	log.ZDebug(ctx, "ApiRequest", "url", reqUrl, "body", redactJSON(reqBody))
 	request.ContentLength = int64(len(reqBody))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("operationID", operationID)
@@ -91,7 +120,7 @@ func (m *MetaManager) apiPost(ctx context.Context, route string, req, resp any) 
 		return errs.ErrArgs.WrapMsg("io.ReadAll(ApiResponse) failed " + err.Error())
 	}
 	log.ZDebug(ctx, "ApiResponse", "url", reqUrl, "status", response.Status,
-		"body", string(respBody), "time", time.Since(start).String())
+		"body", redactJSON(respBody), "time", time.Since(start).String())
 	var baseApi network.ApiResponse
 	if err := json.Unmarshal(respBody, &baseApi); err != nil {
 		return sdkerrs.ErrSdkInternal.WrapMsg(fmt.Sprintf("api %s json.Unmarshal(%q, %T) failed %s", m.apiAddr, string(respBody), &baseApi, err.Error()))
