@@ -21,6 +21,10 @@ func TestGetLatestValidateServerMessage(t *testing.T) {
 		return
 	}
 
+	if err := db.initChatLog(ctx, "sg_93606743"); err != nil {
+		t.Fatalf("init chat log: %v", err)
+	}
+
 	message, err := db.GetLatestValidServerMessage(ctx, "sg_93606743", 1710774468519, true)
 
 	if err != nil {

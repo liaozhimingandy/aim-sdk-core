@@ -20,6 +20,7 @@ AIM Core SDK 是 AIM 即时通讯系统的客户端核心库（Go 实现，可�
 | WASM 构建入口 | 代码存在（`wasm/`），本基线未验证 |
 | Android / iOS gomobile 产物 | Makefile 目标存在，本基线未验证 |
 | 多平台（Linux/macOS/Windows）命令行构建 | Windows 已实测，其余未实测 |
+| C ABI 动态库（C/C++/C#/Python/Java/Node.js/Qt） | 已实现，Linux `.so` 已实测 |
 
 > 本仓库不含 AIM 自研的额外协议改造；SDK 行为与基线一致，兼容性以 `docs/AIM_V1_COMPATIBILITY_MATRIX.md` 为准。
 
@@ -51,6 +52,15 @@ go vet ./...
 
 Android/iOS 需 gomobile 与 NDK/Xcode 工具链，见 `docs/BUILD.md`、`docs/PLATFORM_SUPPORT.md`、`docs/BINDINGS.md`。
 
+桌面原生语言使用 C ABI 动态库：
+
+```bash
+make build-capi
+# build/libaim_sdk.so + build/aim_sdk.h
+```
+
+Windows 使用 `scripts\build-capi.ps1` 生成 `aim_sdk.dll`。
+
 ## 产物命名
 
 | 产物 | 名称 |
@@ -58,6 +68,9 @@ Android/iOS 需 gomobile 与 NDK/Xcode 工具链，见 `docs/BUILD.md`、`docs/P
 | Android AAR | `aim_sdk.aar` |
 | iOS XCFramework | `AIMCore.xcframework` |
 | WebAssembly | `aim.wasm` |
+| C ABI（Windows） | `aim_sdk.dll` + `aim_sdk.h` |
+| C ABI（Linux） | `libaim_sdk.so` + `aim_sdk.h` |
+| C ABI（macOS） | `libaim_sdk.dylib` + `aim_sdk.h` |
 | 本地 SQLite | `AIM_<版本>_<用户ID>.db` |
 | 日志 | `aim-sdk-core.<日期>` |
 
@@ -68,7 +81,7 @@ Android/iOS 需 gomobile 与 NDK/Xcode 工具链，见 `docs/BUILD.md`、`docs/P
 - `docs/ARCHITECTURE.md` — 模块结构与数据流
 - `docs/BUILD.md` — 各平台构建方法
 - `docs/PLATFORM_SUPPORT.md` — 平台能力与验证状态
-- `docs/BINDINGS.md` — 各语言绑定现状与集成边界
+- `docs/BINDINGS.md` — C ABI、各语言绑定与集成边界
 - `docs/PROTOCOL_COMPATIBILITY.md` — 与服务端的协议兼容约束
 - `docs/TESTING.md` — 测试方法
 - `docs/PROJECT_INDEPENDENCE.md` — 项目独立性

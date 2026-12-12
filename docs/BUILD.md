@@ -55,6 +55,19 @@ go build ./...            # Windows / Linux / macOS 均可编译库代码
 
 Windows 已实测；Linux/macOS 未在本基线实测。
 
+## 7. C ABI 动态库
+
+```bash
+make build-capi
+# Linux:   build/libaim_sdk.so
+# macOS:   build/libaim_sdk.dylib
+# Windows: scripts\build-capi.ps1 -> build\aim_sdk.dll
+```
+
+要求 64 位 C 编译器。32 位 MinGW 会报 `64-bit mode not compiled in`。
+头文件为 `capi/aim_sdk.h`，接口说明见 `capi/README.md`、`docs/BINDINGS.md`。
+
+
 ## 7. 依赖变更
 
 如需 `go mod tidy`：只在独立副本执行，diff 审查 `go.mod`/`go.sum` 后再合并，禁止直接覆盖依赖状态。

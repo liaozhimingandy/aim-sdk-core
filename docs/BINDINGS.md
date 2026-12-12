@@ -1,83 +1,148 @@
-# 各语言绑定现状与集成边界
+# 各语言绑定与 C ABI
 
-本文回答两个问题：当前能编译成哪些平台的库，以及“各平台引入库即可使用”还缺什么。
+本文说明 AIM SDK 当前能为哪些平台产出“引入即可用”的库，以及各语言的实际集成方式。
 
-## 1. 当前可交付的绑定
+## 1. 产物矩阵
 
-| 目标语言/平台 | 产物 | 是否可直接引入 | 入口 |
+| 目标 | 产物 | 入口 | 状态 |
 | --- | --- | --- | --- |
-| Go（Windows/Linux/macOS） | Go module | 是 | `import "github.com/aim-im/aim-core-sdk/v3/aim_sdk"` |
-| Android（Java/Kotlin） | `aim_sdk.aar` | 是（需实现回调接口） | gomobile 生成的 `aim_sdk` 包 |
-| iOS（Swift/Objective-C） | `AIMCore.xcframework` | 是（需实现回调协议） | gomobile 生成的 framework |
-| Web（JavaScript） | `aim.wasm` | 是（需加载 `wasm_exec.js`） | `globalThis.initSDK` 等函数 |
-| Windows/Linux/macOS 原生 | 无 | 否 | 当前没有 C ABI 动态库 |
+| Go | Go module | `import ".../aim_sdk"` | 已测试 |
+| Android Java/Kotlin | `aim_sdk.aar` | `make android`（gomobile，含 `aim_sdk_callback`） | 需 NDK，未实测 |
+| iOS Swift/ObjC | `build/AIMCore.xcframework` | `make ios`（gomobile） | 需 macOS/Xcode，未实测 |
+| Web JS | `aim.wasm` | `wasm_exec.js` + `initSDK` | 需按 WASM 目标构建 |
+| C / C++ / Qt | `aim_sdk.dll`、`libaim_sdk.so`、`libaim_sdk.dylib` + `aim_sdk.h` | C ABI | Linux 已实测；Windows/macOS 有构建脚本/CI |
+| C# / .NET | 同 C ABI + `AimSdk.cs` | P/Invoke | Linux .NET 8 已实测 |
+| Python | 同 C ABI + `aim_sdk.py` | ctypes | Linux 已实测 |
+| Java 桌面 | 同 C ABI + `AimSdk.java` | JNA | Linux JNA 5.14 已实测 |
+| Node.js / Electron | 同 C ABI + `bindings/nodejs/aim_sdk.js` | koffi FFI | Linux Node 22 已实测 |
+| Rust | 同 C ABI | `libloading` / `bindgen` | 接口可用，未实测 |
 
-Go 宿主、Android、iOS、Web 这四条路径的共同点是：SDK 本体是 Go，绑定层由 Go 工具链生成。它们不是“同一份二进制到处跑”，而是分别构建的产物。
+移动端和 Web 不使用 C ABI；它们继续走 gomobile / WASM，避免把移动端生命周期和桌面线程模型混在一起。
 
-## 2. 为什么 C/C++/C#/Qt/Python 现在不能直接引入
+## 2. C ABI
 
-`aim_sdk` 是 Go 包，不是 C 动态库。仓库当前没有：
-
-- `//export` 的 cgo 导出函数；
-- 稳定的 C 头文件；
-- 跨语言事件回调桥；
-- `-buildmode=c-shared` 的构建目标。
-
-因此不能把 `aim_sdk` 直接编译成 `aim_sdk.dll` / `libaim_sdk.so` 后给 C#、Qt、Python 调用。`go build -buildmode=c-shared` 即使能产出文件，没有导出函数也没有可调用的 API。
-
-## 3. 要做到“各语言引入即用”，需要补什么
-
-推荐分三层，不要试图用一个 Go 模块同时生成所有语言的原生库：
-
-### 第一层：C ABI 核心库
-
-新增 `capi/` 包，使用 cgo 导出稳定的 C 函数，例如：
+头文件：`capi/aim_sdk.h`
 
 ```c
-int  aim_sdk_init(const char *config_json);
-int  aim_sdk_login(const char *operation_id, const char *user_id, const char *token);
-int  aim_sdk_call(const char *method, const char *args_json, char **result_json);
-void aim_sdk_set_event_callback(void (*cb)(const char *event_json));
-void aim_sdk_free(char *p);
+typedef void (*aim_event_cb)(const char *event_json, void *user_data);
+typedef void (*aim_result_cb)(int code, const char *data,
+                              const char *err_msg, void *user_data);
+
+char *aim_sdk_version(void);
+void  aim_sdk_free_string(char *value);
+void  aim_sdk_set_event_callback(aim_event_cb cb, void *user_data);
+int   aim_sdk_init(const char *config_json, const char *operation_id);
+void  aim_sdk_uninit(const char *operation_id);
+int   aim_sdk_login(const char *user_id, const char *token,
+                    const char *operation_id, aim_result_cb cb, void *user_data);
+int   aim_sdk_logout(const char *operation_id, aim_result_cb cb, void *user_data);
+int   aim_sdk_call(const char *method, const char *args_json,
+                   const char *operation_id, aim_result_cb cb, void *user_data);
+int   aim_sdk_get_login_status(const char *operation_id);
+char *aim_sdk_get_login_user_id(void);
 ```
 
-构建为：
+约定：
+
+- 所有字符串 UTF-8；回调里的字符串只在回调期间有效，宿主需要自行复制。
+- `aim_sdk_call` 的 `method` 是 Go 导出函数名，例如 `GetAllConversationList`、`SendMessage`。
+- `args_json` 是 JSON 数组，对应函数在 `callback` / `operationID` 之后的参数，按声明顺序。
+- 回调式 API 通过 `aim_result_cb` 异步返回；同步 API 也通过同一个回调返回，运行在工作 goroutine。
+- `code == 0` 表示成功，负值表示本地参数错误或调用失败。
+- 事件通过 `aim_event_cb` 返回，格式为 `{"event":"OnRecvNewMessage","data":{...}}`。
+
+`method` 覆盖 `aim_sdk` 包全部 124 个导出函数（`InitSDK`、`UnInitSDK`、`Set*Listener` 由专门入口处理）。注册表由 `tools/geninvoke` 从源码自动生成，新增导出函数后执行：
 
 ```bash
-go build -buildmode=c-shared -o libaim_sdk.so ./capi
-go build -buildmode=c-shared -o libaim_sdk.dylib ./capi
-go build -buildmode=c-shared -o aim_sdk.dll ./capi
+go run ./tools/geninvoke
 ```
 
-这一层可被 C/C++、C#（P/Invoke）、Python（ctypes）、Rust（bindgen）、Node（ffi）直接加载。需要在每个目标 OS/架构上分别构建，并随包提供头文件和事件 JSON 协议。
+## 3. 构建
 
-### 第二层：语言薄封装
+Linux：
 
-- C#：`AimSdk.cs` + `aim_sdk.dll`；
-- Python：`aim_sdk.py` + `libaim_sdk.so`；
-- Java 桌面：JNI 或 JNA；
-- Node/Electron：优先用 WASM，原生场景用 ffi。
+```bash
+./scripts/build-capi.sh
+# 输出 build/libaim_sdk.so、build/aim_sdk.h
+```
 
-封装层只负责 JSON 序列化、回调线程切换和错误码映射，不复制业务逻辑。
+Windows：
 
-### 第三层：移动端与 Web 保持现有产物
+```powershell
+.\scripts\build-capi.ps1
+# 输出 build\aim_sdk.dll、build\aim_sdk.h
+```
 
-Android 用 `aim_sdk.aar`，iOS 用 `AIMCore.xcframework`，Web 用 `aim.wasm`。这三条路径已经由 gomobile/WASM 生成，不需要再走 C ABI。
+macOS：
 
-## 4. 当前结论
+```bash
+./scripts/build-capi.sh
+# 输出 build/libaim_sdk.dylib
+```
 
-- **能做到**：Go 宿主、Android、iOS、Web 按各自产物引入。
-- **还做不到**：C/C++/C#/Qt/Python 直接加载一个通用库。
-- **补齐条件**：新增 C ABI 导出层，并在 Windows/Linux/macOS 分别构建、签名、发布；随后为各语言提供薄封装。
-- **不建议**：把 `aim_sdk` 直接改名为 `.dll` 或把 Go 包当 C 库交付，这会得到无法调用的空壳。
+或：
+
+```bash
+make build-capi
+```
+
+要求 `CGO_ENABLED=1` 和 64 位 C 编译器。Windows 不能使用 32 位 MinGW，否则会报 `64-bit mode not compiled in`。
+
+## 4. 各语言封装
+
+### Python
+
+```python
+from aim_sdk import AimSdk
+
+sdk = AimSdk("./libaim_sdk.so")
+sdk.on_event(lambda e: print(e))
+print(sdk.version())
+print(sdk.call_sync("GetSdkVersion"))
+```
+
+文件：`bindings/python/aim_sdk.py`
+
+### C#
+
+```csharp
+var sdk = new AimSdk();
+Console.WriteLine(sdk.Version());
+var r = sdk.CallSync("GetSdkVersion");
+```
+
+文件：`bindings/dotnet/AimSdk/AimSdk.cs`
+
+### Java
+
+```java
+AimSdk sdk = new AimSdk();
+System.out.println(sdk.version());
+AimSdk.CallResult r = sdk.callSync("GetSdkVersion", "[]", "op", 30000);
+```
+
+文件：`bindings/java/AimSdk.java`，依赖 `jna.jar`，运行时加 `-Djna.library.path=<目录>`。
+
+### C/C++/Qt
+
+直接包含 `aim_sdk.h`，链接 `aim_sdk.lib` / `libaim_sdk.so` / `libaim_sdk.dylib`。示例见 `examples/capi/smoke.c`。
+
+Qt 工程把库加入 `LIBS += -L$$PWD/lib -laim_sdk`，头文件加入 `INCLUDEPATH`，回调里把 JSON 转成 Qt 类型即可。
 
 ## 5. 验证状态
 
-| 路径 | 状态 |
+| 项目 | 结果 |
 | --- | --- |
-| Go 宿主 import + 链接 | PASS（Windows amd64，外部宿主工程） |
-| Windows/Linux/macOS Go 库编译 | Windows PASS；Linux/macOS 未在本机运行验证 |
-| Android AAR | NOT_TESTED（缺 NDK/gomobile） |
-| iOS XCFramework | NOT_TESTED（需 macOS/Xcode） |
-| WASM | NOT_TESTED（离线模块缓存缺 `coder/websocket`） |
-| C ABI | 未实现 |
+| `go build ./...`（CGO=0） | PASS |
+| `go vet ./...` | PASS |
+| `go test ./...` | PASS |
+| C ABI `libaim_sdk.so` 构建 | PASS（Linux amd64，gcc 11） |
+| C 冒烟测试 | PASS |
+| Python ctypes 冒烟 | PASS |
+| C# .NET 8 冒烟 | PASS |
+| Java JNA 5.14 冒烟 | PASS |
+| Node.js koffi 冒烟 | PASS（Node 22 / koffi 3.5） |
+| Windows DLL | 需 64 位 MinGW/MSVC，CI 已配置 |
+| Android/iOS/WASM | 未在本轮环境验证 |
+
+C ABI 已验证同步方法、未知方法、未初始化登录错误链路；完整登录、消息收发需要可用的 AIM Server 才能做端到端验证。Node 冒烟还验证了异步登录回调。

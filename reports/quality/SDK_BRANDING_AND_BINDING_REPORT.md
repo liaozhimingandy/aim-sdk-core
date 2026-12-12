@@ -87,37 +87,36 @@ package openim.sdkws;
 
 `openIM123`、`openIMAdmin` 是当前测试服务端的固定账号/密钥，属于测试数据，不是构建产物。改动会导致现有 harness 失效，除非同步修改 Server 测试环境。
 
-## 3. 多语言绑定评估
+## 3. 多语言绑定现状
 
-### 3.1 现在可以做到
+### 3.1 已实现并可加载
 
-| 语言/平台 | 产物 | 引入方式 |
-| --- | --- | --- |
-| Go | Go module | `import .../aim_sdk` |
-| Android Java/Kotlin | `aim_sdk.aar` | 导入 AAR，实现回调接口 |
-| iOS Swift/ObjC | `AIMCore.xcframework` | 导入 framework，实现回调协议 |
-| Web JavaScript | `aim.wasm` | 加载 `wasm_exec.js`，调用全局函数 |
+| 语言/平台 | 产物 | 引入方式 | 验证 |
+| --- | --- | --- | --- |
+| Go | Go module | `import ".../aim_sdk"` | PASS |
+| Android Java/Kotlin | `aim_sdk.aar` | 导入 AAR，实现回调接口 | 需 NDK，未实测 |
+| iOS Swift/ObjC | `build/AIMCore.xcframework` | 导入 framework，实现回调协议 | 需 Xcode，未实测 |
+| Web JavaScript | `aim.wasm` | 加载 `wasm_exec.js` | 未实测 |
+| C / C++ / Qt | `aim_sdk.dll` / `libaim_sdk.so` / `libaim_sdk.dylib` + `aim_sdk.h` | 直接链接 C ABI | Linux PASS |
+| C# / .NET | 同上 + `bindings/dotnet/AimSdk` | P/Invoke | Linux .NET 8 PASS |
+| Python | 同上 + `bindings/python/aim_sdk.py` | ctypes | Linux PASS |
+| Java 桌面 | 同上 + `bindings/java/AimSdk.java` | JNA | Linux JNA 5.14 PASS |
+| Node.js / Electron | 同上 + `bindings/nodejs/aim_sdk.js` | koffi | Linux Node 22 PASS |
+| Rust | 同上 | `libloading` / `bindgen` | 接口可用，未实测 |
 
-### 3.2 现在做不到
+### 3.2 C ABI 层
 
-C、C++、C#、Qt、Python、Rust、Node 原生场景不能直接加载 SDK，原因：
+- `capi/main.go` 用 cgo 导出稳定 C 接口，`capi/aim_sdk.h` 声明函数与回调类型。
+- 导出：`aim_sdk_version`、`aim_sdk_free_string`、`aim_sdk_set_event_callback`、`aim_sdk_init`、`aim_sdk_uninit`、`aim_sdk_login`、`aim_sdk_logout`、`aim_sdk_call`、`aim_sdk_get_login_status`、`aim_sdk_get_login_user_id`。
+- 事件统一为 JSON：`{"event":"OnRecvNewMessage","data":{...}}`。
+- `aim_sdk.Invoke` 按函数名转发到 `aim_sdk` 的公开方法，自动生成的注册表覆盖 124 个导出函数；同步/异步由 `MethodKind` 区分。
+- 构建目标：`make build-capi`、`scripts/build-capi.sh`、`scripts/build-capi.ps1`，CI 覆盖 Ubuntu/Windows/macOS。
 
-- 仓库没有 `//export` 的 cgo 导出函数；
-- 没有稳定 C 头文件；
-- 没有跨语言事件回调桥；
-- 没有 `-buildmode=c-shared` 构建目标；
-- `aim_sdk` 是 Go 包，不是 C ABI 库。
+### 3.3 平台边界
 
-即使执行 `go build -buildmode=c-shared`，没有导出函数也只是一个无法调用的空壳。
-
-### 3.3 要“引入即用”需要补的层
-
-1. 新增 `capi/`，导出 `aim_sdk_init`、`aim_sdk_login`、`aim_sdk_call`、`aim_sdk_set_event_callback` 等 C 函数；
-2. 在 Windows/Linux/macOS 分别构建 `aim_sdk.dll` / `libaim_sdk.so` / `libaim_sdk.dylib`；
-3. 为 C#、Python、Java 桌面、Rust 提供薄封装；
-4. Android/iOS/Web 继续使用 AAR、XCFramework、WASM，不走 C ABI。
-
-详见 `docs/BINDINGS.md`。
+- 桌面原生统一走 C ABI，同一个原生库可被 C/C++/Qt、C#、Python、Java、Node、Rust 加载。
+- Android/iOS 继续用 gomobile AAR/XCFramework，原因是移动端生命周期、JNI/ObjC 桥和 C ABI 线程模型不同。
+- Web 继续用 WASM；浏览器不能加载原生动态库。
 
 ## 4. 验证结果
 
@@ -125,19 +124,22 @@ C、C++、C#、Qt、Python、Rust、Node 原生场景不能直接加载 SDK，�
 | --- | --- |
 | `go build ./...`（CGO_ENABLED=0） | PASS |
 | `go vet ./...` | PASS |
-| `go test ./... -count=1` | PASS（连续 3 次） |
+| `go test ./... -count=1` | PASS |
 | `go test -tags integration ./msgtest/` | PASS |
-| 外部 Go 宿主 import `aim_sdk` 并链接 | PASS（Windows amd64） |
-| 数据库迁移单测 | PASS（含 WAL/SHM） |
-| `CGO_ENABLED=1 go build ./...` | BLOCKED：本机 MinGW 6.3 为 32 位，无法链接 amd64 |
-| Android AAR | NOT_TESTED：缺 NDK/gomobile |
-| iOS XCFramework | NOT_TESTED：需 macOS/Xcode |
-| WASM | NOT_TESTED：离线模块缓存缺 `coder/websocket` |
-| C ABI 动态库 | 未实现 |
+| C ABI `libaim_sdk.so` 构建 | PASS（Linux amd64，gcc 11） |
+| C 冒烟 | PASS |
+| Python ctypes 冒烟 | PASS |
+| C# .NET 8 冒烟 | PASS |
+| Java JNA 5.14 冒烟 | PASS |
+| Node.js koffi 3.5 冒烟 | PASS（Node 22） |
+| 未初始化登录错误链路 | PASS（Python/Node 回调收到 `10004`） |
+| Windows DLL | 脚本与 CI 已就绪；本机缺 64 位 C 编译器，未本机构建 |
+| Android AAR / iOS XCFramework | NOT_TESTED：缺 NDK/gomobile 与 Xcode |
+| WASM | NOT_TESTED |
 
 ## 5. 结论
 
-- 对外可见的包名、构建产物名、日志名、SQLite 文件名已完成 AIM 化。
-- 旧 SQLite 库可无损迁移，且覆盖 WAL/SHM。
-- 二进制中剩余的 `openim` 主要来自 protobuf 描述符，属于协议级命名，不能在外观改名中安全处理。
-- “所有语言引入库即用”目前不成立；Go、Android、iOS、Web 可用，桌面原生语言需要新增 C ABI 层。
+- 对外包名、构建产物名、日志名、SQLite 文件名已完成 AIM 化。
+- 旧 SQLite 库可无损迁移，覆盖 WAL/SHM。
+- 二进制中剩余 `openim` 主要来自 protobuf 描述符，属于协议级命名；协议改名需单独评估兼容性。
+- 桌面原生语言已具备“引入同一个 C ABI 库即可调用”的能力；Go/Android/iOS/Web 保留各自原生路径。

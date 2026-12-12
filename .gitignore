@@ -172,3 +172,10 @@ fabric.properties
 
 # Mac Desktop Services Store
 .DS_Store
+# Native binding build outputs
+bindings/dotnet/**/obj/
+bindings/java/classes/
+bindings/java/*.jar
+bindings/java/*.class
+bindings/nodejs/node_modules/
+bindings/python/__pycache__/

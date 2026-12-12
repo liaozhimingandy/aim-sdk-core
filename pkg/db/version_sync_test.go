@@ -17,12 +17,24 @@ func Test_GetVersionSync(t *testing.T) {
 		return
 	}
 
-	_, err = db.GetVersionSync(ctx, "local_group_entities_version", "1076204769")
+	newVersionSync := &model_struct.LocalVersionSync{
+		Table:      "local_group_entities_version",
+		EntityID:   "1076204769",
+		VersionID:  "667aabe3417b67f0f0d3cdee",
+		Version:    1076204769,
+		CreateTime: 0,
+		UIDList:    []string{"8879166186", "1695766238", "2882899447", "5292156665"},
+	}
+	if err := db.SetVersionSync(ctx, newVersionSync); err != nil {
+		t.Fatalf("seed version sync: %v", err)
+	}
+
+	info, err := db.GetVersionSync(ctx, "local_group_entities_version", "1076204769")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err != nil {
-		t.Fatal(err)
+	if info == nil || info.VersionID != newVersionSync.VersionID {
+		t.Fatalf("unexpected version sync record: %+v", info)
 	}
 	// log.ZDebug(ctx, "info is ", "info", info)
 }

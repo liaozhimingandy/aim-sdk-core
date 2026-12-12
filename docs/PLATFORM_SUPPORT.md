@@ -10,10 +10,13 @@
 | Android (arm64/amd64) | `gomobile bind`（`make android`）→ `aim_sdk.aar` | 是（Makefile + 绑定入口） | NOT_TESTED（无 NDK/gomobile 工具链） | NOT_TESTED |
 | iOS (arm64) | `gomobile bind`（`make ios`）→ `AIMCore.xcframework` | 是 | NOT_TESTED（需 macOS/Xcode） | NOT_TESTED |
 | WebAssembly (js/wasm) | `make build-wasm` → `aim.wasm` | 是（`wasm/`） | 见基线报告 | NOT_TESTED |
+| Windows/Linux/macOS C ABI | `make build-capi` → `aim_sdk.dll` / `libaim_sdk.so` / `libaim_sdk.dylib` | 是（`capi/`） | Linux PASS；Windows/macOS 需 64 位编译器 | 同步方法 PASS（Linux）；登录/收发需 Server |
+| Node.js / Electron | 同 C ABI + `bindings/nodejs/aim_sdk.js` | 是（koffi） | PASS（Linux Node 22） | 同步方法 PASS |
 
 ## 说明
 
 - 共享库代码在 Windows 上已实际编译通过；跨平台交叉编译（`GOOS=linux`/`darwin`）在本基线中做了纯 Go 编译校验，不含 gomobile 产物。
+- C ABI 动态库已在 Linux amd64 用 gcc 11 构建，并通过 C、Python ctypes、.NET 8、Java JNA、Node.js koffi 冒烟测试；Windows DLL 需 64 位 MinGW-w64 或 MSVC，当前本机只有 32 位 MinGW。
 - Android/iOS 产物需要 gomobile、NDK、Xcode 等外部工具链，当前环境不具备，标记 NOT_TESTED，需在具备工具链的环境单独验证。
 - WASM 入口存在且代码可编译；浏览器端运行验证（连接、收发、索引库）未执行，标记 NOT_TESTED。
 

@@ -4,7 +4,9 @@ package db
 
 import (
 	"context"
+	"fmt"
 	"testing"
+	"time"
 
 	"github.com/aim-im/aim-core-sdk/v3/pkg/db/model_struct"
 )
@@ -16,13 +18,14 @@ func Test_BatchInsertNotificationSeq(t *testing.T) {
 		return
 	}
 	// log.ZError(ctx, "DB err test", nil, "key", "vale")
+	suffix := time.Now().UnixNano()
 	notificationSeqs := []*model_struct.NotificationSeqs{
 		{
-			ConversationID: "n_2882899447_69085919821",
+			ConversationID: fmt.Sprintf("n_2882899447_%d_a", suffix),
 			Seq:            2,
 		},
 		{
-			ConversationID: "n_2882899447_69085919822",
+			ConversationID: fmt.Sprintf("n_2882899447_%d_b", suffix),
 			Seq:            3,
 		},
 	}

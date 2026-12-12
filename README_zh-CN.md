@@ -22,8 +22,9 @@ AIM Core SDK 是 AIM 即时通讯系统的客户端核心库，使用 Go 实现�
 | `aim_sdk.aar` | Android Java/Kotlin | `make android` |
 | `AIMCore.xcframework` | iOS Swift/Objective-C | `make ios` |
 | `aim.wasm` | 浏览器 JavaScript | `make build-wasm` |
+| `libaim_sdk.so` / `aim_sdk.dll` / `libaim_sdk.dylib` + `aim_sdk.h` | C/C++/Qt/C#/Python/Java/Node.js 桌面 | `make build-capi` |
 
-目前没有 C ABI 动态库，C/C++/C#/Qt/Python 等桌面语言不能直接加载 SDK；需要 Go 边车进程或新增 C 绑定层。详见 `docs/BINDINGS.md`。
+C ABI 已实现，覆盖 `aim_sdk` 的 124 个导出函数；仓库附带 Python、.NET、Java、Node.js 封装。详见 `docs/BINDINGS.md`。
 
 ## 构建与测试
 
@@ -32,6 +33,7 @@ $env:GOFLAGS='-mod=mod'; $env:GOPROXY='off'; $env:GOSUMDB='off'
 go build ./...
 go vet ./...
 go test ./... -count=1
+make build-capi
 ```
 
 完整说明见 `docs/BUILD.md`、`docs/PLATFORM_SUPPORT.md`、`docs/BINDINGS.md`。

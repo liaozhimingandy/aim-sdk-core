@@ -1,0 +1,42 @@
+name: Build C ABI
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            lib: libaim_sdk.so
+            artifact: aim-sdk-linux-amd64
+          - os: windows-latest
+            lib: aim_sdk.dll
+            artifact: aim-sdk-windows-amd64
+          - os: macos-latest
+            lib: libaim_sdk.dylib
+            artifact: aim-sdk-macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+      - name: Build shared library
+        shell: bash
+        run: |
+          mkdir -p build
+          CGO_ENABLED=1 go build -buildmode=c-shared -o "build/${{ matrix.lib }}" ./capi
+          cp capi/aim_sdk.h build/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            build/${{ matrix.lib }}
+            build/aim_sdk.h
+            capi/aim_sdk.h

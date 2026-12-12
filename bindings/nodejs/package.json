@@ -1,0 +1,14 @@
+{
+  "name": "@aim-im/aim-sdk",
+  "version": "0.1.0",
+  "description": "AIM SDK Node.js binding for the C ABI shared library",
+  "main": "aim_sdk.js",
+  "types": "aim_sdk.d.ts",
+  "scripts": {
+    "test": "node test_smoke.js"
+  },
+  "dependencies": {
+    "koffi": "^3.5.0"
+  },
+  "license": "Apache-2.0"
+}

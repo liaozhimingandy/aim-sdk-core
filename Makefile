@@ -154,6 +154,11 @@ build:
 	@echo "===========> Compiling AIM SDK library for $(OS)/$(ARCH)"
 	@CGO_ENABLED=1 GOOS=$(OS) GOARCH=$(ARCH) go build ./...
 
+## build-capi: Build the C ABI shared library for the current platform
+.PHONY: build-capi
+build-capi:
+	@./scripts/build-capi.sh $(BIN_DIR)
+
 # sudo apt-get install gcc-aarch64-linux-gnu
 ## build-multiple: Build for all supported platforms
 .PHONY: build-multiple
