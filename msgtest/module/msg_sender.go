@@ -60,7 +60,7 @@ type msgValue struct {
 	RecvID      string `json:"recv_id"`
 	MsgID       string `json:"msg_id"`
 	OperationID string `json:"operation_id"`
-	sendTime    int64  `json:"send_time"`
+	sendTime    int64
 	Latency     int64  `json:"latency"`
 }
 type errorValue struct {

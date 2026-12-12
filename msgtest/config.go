@@ -2,6 +2,7 @@ package msgtest
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/openimsdk/openim-sdk-core/v3/sdk_struct"
 	"github.com/openimsdk/protocol/constant"
@@ -10,16 +11,24 @@ import (
 // config here
 
 // system
+// 测试环境参数支持环境变量覆盖，默认值对齐本地 AIM 部署。
 var (
-	TESTIP        = "127.0.0.1"
+	TESTIP        = envOr("AIM_TEST_HOST", "127.0.0.1")
 	APIADDR       = fmt.Sprintf("http://%v:10002", TESTIP)
 	WSADDR        = fmt.Sprintf("ws://%v:10001", TESTIP)
-	SECRET        = "openIM123"
-	MANAGERUSERID = "openIMAdmin"
+	SECRET        = envOr("AIM_TEST_SECRET", "openIM123")
+	MANAGERUSERID = envOr("AIM_TEST_ADMIN_USER", "imAdmin")
 
 	PLATFORMID = constant.WindowsPlatformID
 	LogLevel   = uint32(5)
 )
+
+func envOr(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
+}
 
 func GetConfig() *sdk_struct.IMConfig {
 	var cf sdk_struct.IMConfig

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/openimsdk/openim-sdk-core/v3/pkg/api"
@@ -30,6 +31,7 @@ type MetaManager struct {
 	apiAddr       string
 	secret        string
 	token         string
+	tokenMu       sync.Mutex
 }
 
 func NewMetaManager(apiAddr, secret, managerUserID string) *MetaManager {
@@ -126,6 +128,9 @@ func (m *MetaManager) getAdminToken(userID string) (string, error) {
 }
 
 func (m *MetaManager) getUserToken(userID string, platform int32) (string, error) {
+	if err := m.ensureToken(); err != nil {
+		return "", err
+	}
 	req := authPB.GetUserTokenReq{UserID: userID, PlatformID: platform}
 	resp := authPB.GetUserTokenResp{}
 	err := m.postWithCtx(api.GetUsersToken.Route(), &req, &resp)
@@ -136,6 +141,11 @@ func (m *MetaManager) getUserToken(userID string, platform int32) (string, error
 }
 
 func (m *MetaManager) initToken() error {
+	m.tokenMu.Lock()
+	defer m.tokenMu.Unlock()
+	if m.token != "" {
+		return nil
+	}
 	token, err := m.getAdminToken(m.managerUserID)
 	if err != nil {
 		return err
@@ -143,7 +153,19 @@ func (m *MetaManager) initToken() error {
 	m.token = token
 	return nil
 }
+
+// ensureToken 保证后续需要鉴权的接口带有管理员 token。
+func (m *MetaManager) ensureToken() error {
+	if m.token != "" {
+		return nil
+	}
+	return m.initToken()
+}
+
 func (m *MetaManager) GetServerTime() (int64, error) {
+	if err := m.ensureToken(); err != nil {
+		return 0, err
+	}
 	req := msg.GetServerTimeReq{}
 	resp := msg.GetServerTimeResp{}
 	err := m.postWithCtx(api.GetServerTime.Route(), &req, &resp)

@@ -1,74 +1,27 @@
 package third
 
 import (
-	"fmt"
-	"os"
-	"path/filepath"
 	"testing"
 )
 
+// checkLogPath 只接受形如 open-im-sdk-core.yyyy-mm-dd 的日志文件名。
 func TestLogMatch(t *testing.T) {
-
-	filenames := []string{
-		"log1.txt",
-		"log2.log",
-		"log3.log.txt",
-		"log4.log.2022-01-01",
-		"log5.log.2022-01-01.txt",
-		"log20230918.log",
-		"OpenIM.CronTask.log.all.2023-09-18", "OpenIM.log.all.2023-09-18",
+	cases := []struct {
+		name string
+		want bool
+	}{
+		{"open-im-sdk-core.2026-12-11", true},
+		{"open-im-sdk-core.2023-09-18", true},
+		{"open-im-sdk-core.2023-13-40", false},
+		{"open-im-sdk-core", false},
+		{"OpenIM.log.all.2023-09-18", false},
+		{"OpenIM.CronTask.log.all.2023-09-18", false},
+		{"log20230918.log", false},
+		{"open-im-sdk-core.2023-09-18.txt", false},
 	}
-
-	expected := []string{
-		"OpenIM.CronTask.log.all.2023-09-18", "OpenIM.log.all.2023-09-18",
-	}
-
-	var actual []string
-	for _, filename := range filenames {
-		if checkLogPath(filename) {
-			actual = append(actual, filename)
+	for _, c := range cases {
+		if got := checkLogPath(c.name); got != c.want {
+			t.Errorf("checkLogPath(%q) = %v, want %v", c.name, got, c.want)
 		}
-	}
-
-	if len(actual) != len(expected) {
-		t.Errorf("Expected %d matches, but got %d", len(expected), len(actual))
-	}
-
-	for i := range expected {
-		if actual[i] != expected[i] {
-			t.Errorf("Expected match %d to be %q, but got %q", i, expected[i], actual[i])
-		}
-	}
-}
-
-func TestName(t *testing.T) {
-	dir := `C:\Users\openIM\Desktop\testlog`
-
-	dirs, err := os.ReadDir(dir)
-	if err != nil {
-		panic(err)
-	}
-	for _, entry := range dirs {
-		if !entry.IsDir() {
-			info, err := entry.Info()
-			if err != nil {
-				panic(err)
-			}
-			fmt.Println(entry.Name(), info.Size(), info.ModTime())
-		}
-	}
-
-	if true {
-		return
-	}
-
-	files := []string{
-		//filepath.Join(dir, "open-im-sdk-core.2023-10-13"),
-		filepath.Join(dir, "open-im-sdk-core.2023-11-15"),
-		//filepath.Join(dir, "open-im-sdk-core.2023-11-17"),
-	}
-
-	if err := zipFiles(filepath.Join(dir, "test1.zip"), files); err != nil {
-		t.Error(err)
 	}
 }
