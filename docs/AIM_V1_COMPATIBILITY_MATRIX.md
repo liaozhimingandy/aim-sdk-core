@@ -13,8 +13,8 @@
 | Server 版本 | `0.1.0`（`AIM_VERSION`，tag `v0.1.0`） |
 | 源码来源 | OpenIM Server `649c1743`（p07/p07c-reliability） |
 | 协议版本 | 沿用 OpenIM v3 protobuf / WebSocket 协议（`github.com/aim-im/aim-protocol`），未改动 |
-| Go 版本（SDK） | go 1.24.6（模块声明 go 1.23.0） |
-| Go 版本（Server） | go 1.24.6（模块声明 go 1.22.7） |
+| Go 版本（SDK） | Go 1.27.5（模块声明 go 1.27.0） |
+| Go 版本（Server） | Go 1.27.5（模块声明 go 1.27.0） |
 | MongoDB 版本 | 7.0（容器 `yourim-p06-mongo`，库 `yourim_p06`） |
 | Redis 版本 | 7-alpine（容器 `yourim-p06-redis`） |
 | Kafka 版本 | apache/kafka:3.9.0（容器 `yourim-p06-kafka`，toRedis 2 分区 / toMongo 1 分区） |

@@ -4,7 +4,7 @@
 
 | 项 | 建议值 |
 | --- | --- |
-| Go | 1.23+（本基线验证 go1.24.6） |
+| Go | 1.27+（本基线验证 go1.27.5） |
 | CGO | 本地存储依赖 CGO（SQLite）；纯 Go 校验可使用 `CGO_ENABLED=0` 观察限制 |
 | 离线编译 | `GOFLAGS=-mod=mod`、`GOPROXY=off`、`GOSUMDB=off`、`GOMODCACHE`/`GOCACHE` 指向已有缓存 |
 
