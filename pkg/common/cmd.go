@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/openimsdk/tools/log"
+	"github.com/aim-im/aim-tools/log"
 )
 
 var packet string

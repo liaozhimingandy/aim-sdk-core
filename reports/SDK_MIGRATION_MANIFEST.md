@@ -34,7 +34,7 @@
 | `wasm/` | 同名 | 是 | 无 | WASM 适配代码 |
 | `tools/`、`scripts/` | 同名 | 是 | 无 | 构建/生成脚本 |
 | `Makefile`、`.goreleaser.yaml`、`.github/` | 同名 | 是 | 无 | 构建与 CI 模板（未建立上游同步工作流） |
-| `go.mod`、`go.sum` | 同名 | 是 | 无 | 模块路径保持 `github.com/openimsdk/openim-sdk-core/v3` |
+| `go.mod`、`go.sum` | 同名 | 是 | 无 | 模块路径保持 `github.com/aim-im/aim-core-sdk/v3` |
 | `LICENSE` | 同名 | 是 | 无 | AGPL-3.0 原文保留 |
 | `NOTICE` | 同名 | 是（新增） | — | 声明衍生自 OpenIM SDK Core，不改变许可证 |
 | `README.md`、`README_zh-CN.md` | 同名 | 保留 | 品牌说明统一到 AIM README，原 README 副本置于 `docs/upstream/` | 保留来源可追溯 |
@@ -55,7 +55,7 @@
 
 1. `identifier.sqlite`、`.DS_Store` 属基线内容，保留原样；是否在后续版本清理需单独立项。
 2. Windows 宿主大小写不敏感导致根 `version/` 目录与 `VERSION` 文件名冲突，版本文件改用 `AIM_VERSION`。
-3. 模块路径、包名仍为 `github.com/openimsdk/openim-sdk-core/v3`，本轮不做改名（避免影响 import 与构建）。
+3. 模块路径、包名仍为 `github.com/aim-im/aim-core-sdk/v3`，本轮不做改名（避免影响 import 与构建）。
 4. 源仓库本身未改动、未删除、未推送。
 
 ## 5. 结论

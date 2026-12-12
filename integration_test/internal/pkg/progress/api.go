@@ -2,8 +2,8 @@ package progress
 
 import (
 	"context"
-	"github.com/openimsdk/openim-sdk-core/v3/integration_test/internal/pkg/reerrgroup"
-	"github.com/openimsdk/tools/utils/stringutil"
+	"github.com/aim-im/aim-core-sdk/v3/integration_test/internal/pkg/reerrgroup"
+	"github.com/aim-im/aim-tools/utils/stringutil"
 )
 
 func FuncNameBarPrint(ctx context.Context, gr *reerrgroup.Group, now, total int) *Progress {

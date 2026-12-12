@@ -3,9 +3,9 @@ package relation
 import (
 	"context"
 
-	"github.com/openimsdk/tools/utils/datautil"
+	"github.com/aim-im/aim-tools/utils/datautil"
 
-	"github.com/openimsdk/tools/log"
+	"github.com/aim-im/aim-tools/log"
 )
 
 func (r *Relation) SyncAllBlackList(ctx context.Context) error {

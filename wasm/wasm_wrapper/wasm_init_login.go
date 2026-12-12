@@ -21,9 +21,9 @@ import (
 	"errors"
 	"syscall/js"
 
-	"github.com/openimsdk/openim-sdk-core/v3/open_im_sdk"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/utils"
-	"github.com/openimsdk/openim-sdk-core/v3/wasm/event_listener"
+	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/utils"
+	"github.com/aim-im/aim-core-sdk/v3/wasm/event_listener"
 )
 
 const COMMONEVENTFUNC = "commonEventFunc"

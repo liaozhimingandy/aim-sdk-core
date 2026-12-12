@@ -4,14 +4,14 @@ import (
 	"context"
 	"sync"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/model_struct"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/syncer"
-	constantpb "github.com/openimsdk/protocol/constant"
-	"github.com/openimsdk/protocol/group"
-	"github.com/openimsdk/protocol/sdkws"
-	"github.com/openimsdk/tools/errs"
-	"github.com/openimsdk/tools/log"
-	"github.com/openimsdk/tools/utils/datautil"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/model_struct"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/syncer"
+	constantpb "github.com/aim-im/aim-protocol/constant"
+	"github.com/aim-im/aim-protocol/group"
+	"github.com/aim-im/aim-protocol/sdkws"
+	"github.com/aim-im/aim-tools/errs"
+	"github.com/aim-im/aim-tools/log"
+	"github.com/aim-im/aim-tools/utils/datautil"
 )
 
 //func (g *Group) GetIncrementalGroupMemberBatch(ctx context.Context, groups []*group.GetIncrementalGroupMemberReq) (map[string]*group.GetIncrementalGroupMemberResp, error) {

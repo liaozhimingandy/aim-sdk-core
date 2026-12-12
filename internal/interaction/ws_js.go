@@ -29,7 +29,7 @@ import (
 
 	"github.com/coder/websocket"
 
-	"github.com/openimsdk/tools/log"
+	"github.com/aim-im/aim-tools/log"
 )
 
 const StatusNetWorkChanged websocket.StatusCode = 3001

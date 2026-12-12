@@ -17,7 +17,7 @@ package interaction
 import (
 	"bytes"
 	"encoding/gob"
-	"github.com/openimsdk/tools/errs"
+	"github.com/aim-im/aim-tools/errs"
 )
 
 type Encoder interface {

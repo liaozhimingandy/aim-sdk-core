@@ -3,9 +3,9 @@ package user
 import (
 	"context"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/api"
-	"github.com/openimsdk/protocol/sdkws"
-	"github.com/openimsdk/protocol/user"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/api"
+	"github.com/aim-im/aim-protocol/sdkws"
+	"github.com/aim-im/aim-protocol/user"
 )
 
 func (u *User) getUsersInfo(ctx context.Context, userIDs []string) ([]*sdkws.UserInfo, error) {

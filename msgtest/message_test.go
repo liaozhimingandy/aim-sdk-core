@@ -4,11 +4,11 @@ package msgtest
 
 import (
 	"context"
-	"github.com/openimsdk/openim-sdk-core/v3/msgtest/module"
-	"github.com/openimsdk/openim-sdk-core/v3/msgtest/sdk_user_simulator"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/ccontext"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/utils"
-	"github.com/openimsdk/tools/log"
+	"github.com/aim-im/aim-core-sdk/v3/msgtest/module"
+	"github.com/aim-im/aim-core-sdk/v3/msgtest/sdk_user_simulator"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/ccontext"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/utils"
+	"github.com/aim-im/aim-tools/log"
 	"testing"
 )
 

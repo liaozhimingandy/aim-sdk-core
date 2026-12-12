@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/openimsdk/openim-sdk-core/v3/sdk_struct"
-	"github.com/openimsdk/protocol/constant"
+	"github.com/aim-im/aim-core-sdk/v3/sdk_struct"
+	"github.com/aim-im/aim-protocol/constant"
 )
 
 // config here

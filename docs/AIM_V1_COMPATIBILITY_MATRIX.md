@@ -12,7 +12,7 @@
 | Server Commit | `8258b8b1918ca9c3c112eee1ad4bba1724010273` |
 | Server 版本 | `0.1.0`（`AIM_VERSION`，tag `v0.1.0`） |
 | 源码来源 | OpenIM Server `649c1743`（p07/p07c-reliability） |
-| 协议版本 | 沿用 OpenIM v3 protobuf / WebSocket 协议（`github.com/openimsdk/protocol`），未改动 |
+| 协议版本 | 沿用 OpenIM v3 protobuf / WebSocket 协议（`github.com/aim-im/aim-protocol`），未改动 |
 | Go 版本（SDK） | go 1.24.6（模块声明 go 1.23.0） |
 | Go 版本（Server） | go 1.24.6（模块声明 go 1.22.7） |
 | MongoDB 版本 | 7.0（容器 `yourim-p06-mongo`，库 `yourim_p06`） |

@@ -3,14 +3,14 @@ package manager
 import (
 	"context"
 
-	"github.com/openimsdk/openim-sdk-core/v3/integration_test/internal/config"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/api"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/ccontext"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/network"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/utils"
-	"github.com/openimsdk/openim-sdk-core/v3/sdk_struct"
-	authPB "github.com/openimsdk/protocol/auth"
-	"github.com/openimsdk/tools/mcontext"
+	"github.com/aim-im/aim-core-sdk/v3/integration_test/internal/config"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/api"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/ccontext"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/network"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/utils"
+	"github.com/aim-im/aim-core-sdk/v3/sdk_struct"
+	authPB "github.com/aim-im/aim-protocol/auth"
+	"github.com/aim-im/aim-tools/mcontext"
 )
 
 type MetaManager struct {

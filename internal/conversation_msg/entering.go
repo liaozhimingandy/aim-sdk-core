@@ -8,15 +8,15 @@ import (
 	"github.com/jinzhu/copier"
 	"github.com/patrickmn/go-cache"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/constant"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/model_struct"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/utils"
-	"github.com/openimsdk/openim-sdk-core/v3/sdk_struct"
-	pconstant "github.com/openimsdk/protocol/constant"
-	"github.com/openimsdk/protocol/sdkws"
-	"github.com/openimsdk/tools/errs"
-	"github.com/openimsdk/tools/log"
-	"github.com/openimsdk/tools/utils/datautil"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/constant"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/model_struct"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/utils"
+	"github.com/aim-im/aim-core-sdk/v3/sdk_struct"
+	pconstant "github.com/aim-im/aim-protocol/constant"
+	"github.com/aim-im/aim-protocol/sdkws"
+	"github.com/aim-im/aim-tools/errs"
+	"github.com/aim-im/aim-tools/log"
+	"github.com/aim-im/aim-tools/utils/datautil"
 )
 
 const (

@@ -5,7 +5,7 @@
   - aim-core-sdk：`5f8f206ff16de81d064d3cc96a47cebd6e427ebc`（v0.1.0）
   - aim-server：`8258b8b1918ca9c3c112eee1ad4bba1724010273`（v0.1.0）
 - Server 运行方式：用新仓库代码重建的 12 个 exe 启动 11 进程（7 RPC + push + msgtransfer + api + gateway，另加 api/gateway 第二实例），配置在 `aim-work\config`，静态服务发现。
-- SDK 运行方式：`aim-work\sdkdrive\` 驱动源码 `replace github.com/openimsdk/openim-sdk-core/v3 => D:/temp/im/workspace/aim-core-sdk`，`GOARCH=386 CGO_ENABLED=1` 编译 `sdkdrive.exe`，仅调用 SDK 公共 API。
+- SDK 运行方式：`aim-work\sdkdrive\` 驱动源码 `replace github.com/aim-im/aim-core-sdk/v3 => D:/temp/im/workspace/aim-core-sdk`，`GOARCH=386 CGO_ENABLED=1` 编译 `sdkdrive.exe`，仅调用 SDK 公共 API。
 - 基础设施：`yourim-p06-mongo`(mongo:7.0, 37117)、`yourim-p06-redis`(redis:7-alpine, 16479)、`yourim-p06-kafka`(apache/kafka:3.9.0, 19194)、`yourim-p06-minio`(aim/minio:local, 10005/10006)，库 `yourim_p06`。
 - 日志证据：`sdk-a.log`、`sdk-b.log`、`srv-test.log`、`logs\*.out.log`、Mongo 查询脚本 `mongo-evidence*.js`、`mongo-pause2.js`。
 

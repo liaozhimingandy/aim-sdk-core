@@ -25,13 +25,13 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/ccontext"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/page"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/sdkerrs"
-	"github.com/openimsdk/tools/errs"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/ccontext"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/page"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/sdkerrs"
+	"github.com/aim-im/aim-tools/errs"
 
-	"github.com/openimsdk/protocol/sdkws"
-	"github.com/openimsdk/tools/log"
+	"github.com/aim-im/aim-protocol/sdkws"
+	"github.com/aim-im/aim-tools/log"
 )
 
 // apiClient is a global HTTP client with a timeout of one minute.

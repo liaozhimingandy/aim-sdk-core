@@ -4,9 +4,9 @@ import (
 	"context"
 	"sort"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/db_interface"
-	"github.com/openimsdk/tools/errs"
-	"github.com/openimsdk/tools/utils/datautil"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/db_interface"
+	"github.com/aim-im/aim-tools/errs"
+	"github.com/aim-im/aim-tools/utils/datautil"
 )
 
 // DataFetcher is a struct that handles data synchronization

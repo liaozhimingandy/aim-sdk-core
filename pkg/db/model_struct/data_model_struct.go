@@ -18,7 +18,7 @@ import (
 	"database/sql/driver"
 	"encoding/json"
 
-	"github.com/openimsdk/tools/errs"
+	"github.com/aim-im/aim-tools/errs"
 )
 
 type LocalFriend struct {

@@ -2,10 +2,10 @@ package utils
 
 import (
 	"context"
-	"github.com/openimsdk/openim-sdk-core/v3/integration_test/internal/vars"
-	"github.com/openimsdk/tools/errs"
-	"github.com/openimsdk/tools/log"
-	"github.com/openimsdk/tools/utils/datautil"
+	"github.com/aim-im/aim-core-sdk/v3/integration_test/internal/vars"
+	"github.com/aim-im/aim-tools/errs"
+	"github.com/aim-im/aim-tools/log"
+	"github.com/aim-im/aim-tools/utils/datautil"
 	"strconv"
 	"strings"
 )

@@ -5,7 +5,7 @@
 - Git：分支 `main`，Commit `5f8f206ff16de81d064d3cc96a47cebd6e427ebc`，tag `v0.1.0`，无 remote
 - Go：`go1.24.6 windows/amd64`（`D:\temp\im\tools\go\bin\go.exe`）
 - 环境变量：`GOFLAGS=-mod=mod GOPROXY=off GOSUMDB=off GOMODCACHE=D:\temp\im\tools\gomodcache GOCACHE=D:\temp\im\tools\gocache`
-- 关键依赖：`google.golang.org/grpc`、`go.mongodb.org/mongo-driver`、`mattn/go-sqlite3`（CGO）、`github.com/openimsdk/protocol`、`github.com/openimsdk/tools`
+- 关键依赖：`google.golang.org/grpc`、`go.mongodb.org/mongo-driver`、`mattn/go-sqlite3`（CGO）、`github.com/aim-im/aim-protocol`、`github.com/aim-im/aim-tools`
 - 日志：`D:\temp\im\workspace\aim-work\sdk-test.log`、`sdk-vet.log`
 
 ## 1. 构建

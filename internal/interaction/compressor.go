@@ -18,7 +18,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"errors"
-	"github.com/openimsdk/tools/errs"
+	"github.com/aim-im/aim-tools/errs"
 	"io"
 	"sync"
 )

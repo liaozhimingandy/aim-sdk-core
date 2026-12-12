@@ -18,7 +18,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/openimsdk/protocol/sdkws"
+	"github.com/aim-im/aim-protocol/sdkws"
 )
 
 func newTestSyncer() *MsgSyncer {

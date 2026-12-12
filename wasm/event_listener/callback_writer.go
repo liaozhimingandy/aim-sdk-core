@@ -20,7 +20,7 @@ package event_listener
 import (
 	"syscall/js"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/utils"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/utils"
 )
 
 type CallbackWriter interface {

@@ -6,8 +6,8 @@ import (
 	"sync"
 	"unsafe"
 
-	"github.com/openimsdk/protocol/sdkws"
-	"github.com/openimsdk/tools/utils/datautil"
+	"github.com/aim-im/aim-protocol/sdkws"
+	"github.com/aim-im/aim-tools/utils/datautil"
 )
 
 type subscriptionStatues struct {

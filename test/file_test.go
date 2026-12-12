@@ -20,8 +20,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/openimsdk/openim-sdk-core/v3/internal/third/file"
-	"github.com/openimsdk/openim-sdk-core/v3/open_im_sdk"
+	"github.com/aim-im/aim-core-sdk/v3/internal/third/file"
+	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk"
 )
 
 func TestUploadFile(t *testing.T) {

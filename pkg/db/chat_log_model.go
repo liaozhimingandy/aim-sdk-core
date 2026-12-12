@@ -27,13 +27,13 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/constant"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/model_struct"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/utils"
-	"github.com/openimsdk/openim-sdk-core/v3/sdk_struct"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/constant"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/model_struct"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/utils"
+	"github.com/aim-im/aim-core-sdk/v3/sdk_struct"
 
-	"github.com/openimsdk/tools/errs"
-	"github.com/openimsdk/tools/log"
+	"github.com/aim-im/aim-tools/errs"
+	"github.com/aim-im/aim-tools/log"
 )
 
 func (d *DataBase) initChatLog(ctx context.Context, conversationID string) error {

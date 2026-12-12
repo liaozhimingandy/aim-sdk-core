@@ -18,7 +18,7 @@
 
 ## 3. 本次未改名（有意保留）
 
-- Go module path `github.com/openimsdk/openim-sdk-core/v3`
+- Go module path `github.com/aim-im/aim-core-sdk/v3`
 - 包名 `open_im_sdk` / `open_im_sdk_callback`
 - 绑定产物名 `open_im_sdk.aar`、`OpenIMCore.xcframework`
 - 内嵌版本字符串（上游基线值），AIM 版本另由 `AIM_VERSION` 承载

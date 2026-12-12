@@ -3,9 +3,9 @@ package third
 import (
 	"context"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/api"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/api"
 
-	"github.com/openimsdk/protocol/third"
+	"github.com/aim-im/aim-protocol/third"
 )
 
 func (c *Third) UpdateFcmToken(ctx context.Context, fcmToken string, expireTime int64) error {

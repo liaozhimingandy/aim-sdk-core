@@ -21,10 +21,10 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/api"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/db_interface"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/model_struct"
-	"github.com/openimsdk/tools/errs"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/api"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/db_interface"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/model_struct"
+	"github.com/aim-im/aim-tools/errs"
 	"io"
 	"net/http"
 	"net/url"
@@ -33,8 +33,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/openimsdk/protocol/third"
-	"github.com/openimsdk/tools/log"
+	"github.com/aim-im/aim-protocol/third"
+	"github.com/aim-im/aim-tools/log"
 )
 
 type UploadFileReq struct {

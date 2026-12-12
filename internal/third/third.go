@@ -15,7 +15,7 @@
 package third
 
 import (
-	"github.com/openimsdk/openim-sdk-core/v3/internal/third/file"
+	"github.com/aim-im/aim-core-sdk/v3/internal/third/file"
 	"sync"
 )
 

@@ -4,20 +4,20 @@ import (
 	"context"
 	"sync"
 
-	"github.com/openimsdk/openim-sdk-core/v3/internal/user"
-	"github.com/openimsdk/openim-sdk-core/v3/open_im_sdk_callback"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/api"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/common"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/constant"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/db_interface"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/model_struct"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/page"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/syncer"
-	"github.com/openimsdk/protocol/relation"
-	"github.com/openimsdk/tools/utils/datautil"
+	"github.com/aim-im/aim-core-sdk/v3/internal/user"
+	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk_callback"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/api"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/common"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/constant"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/db_interface"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/model_struct"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/page"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/syncer"
+	"github.com/aim-im/aim-protocol/relation"
+	"github.com/aim-im/aim-tools/utils/datautil"
 
-	"github.com/openimsdk/protocol/sdkws"
-	"github.com/openimsdk/tools/log"
+	"github.com/aim-im/aim-protocol/sdkws"
+	"github.com/aim-im/aim-tools/log"
 )
 
 const (

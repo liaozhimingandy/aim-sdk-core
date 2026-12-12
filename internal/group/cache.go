@@ -3,10 +3,10 @@ package group
 import (
 	"context"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/datafetcher"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/model_struct"
-	"github.com/openimsdk/tools/log"
-	"github.com/openimsdk/tools/utils/datautil"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/datafetcher"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/model_struct"
+	"github.com/aim-im/aim-tools/log"
+	"github.com/aim-im/aim-tools/utils/datautil"
 )
 
 func (g *Group) buildGroupMemberKey(groupID string, userID string) string {

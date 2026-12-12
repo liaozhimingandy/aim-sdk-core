@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/sdkerrs"
-	"github.com/openimsdk/tools/log"
-	"github.com/openimsdk/tools/utils/datautil"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/sdkerrs"
+	"github.com/aim-im/aim-tools/log"
+	"github.com/aim-im/aim-tools/utils/datautil"
 )
 
 const (

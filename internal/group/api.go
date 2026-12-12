@@ -19,21 +19,21 @@ import (
 	"errors"
 	"time"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/utils"
-	"github.com/openimsdk/tools/errs"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/utils"
+	"github.com/aim-im/aim-tools/errs"
 	"gorm.io/gorm"
 
-	"github.com/openimsdk/tools/utils/datautil"
+	"github.com/aim-im/aim-tools/utils/datautil"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/datafetcher"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/datafetcher"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/constant"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/model_struct"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/sdk_params_callback"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/sdkerrs"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/constant"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/model_struct"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/sdk_params_callback"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/sdkerrs"
 
-	"github.com/openimsdk/protocol/group"
-	"github.com/openimsdk/protocol/sdkws"
+	"github.com/aim-im/aim-protocol/group"
+	"github.com/aim-im/aim-protocol/sdkws"
 )
 
 func (g *Group) CreateGroup(ctx context.Context, req *group.CreateGroupReq) (*sdkws.GroupInfo, error) {

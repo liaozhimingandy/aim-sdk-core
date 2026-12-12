@@ -1,8 +1,8 @@
 package module
 
 import (
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/api"
-	"github.com/openimsdk/protocol/relation"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/api"
+	"github.com/aim-im/aim-protocol/relation"
 )
 
 type TestFriendManager struct {

@@ -18,8 +18,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/openimsdk/openim-sdk-core/v3/wasm/exec"
-	"github.com/openimsdk/openim-sdk-core/v3/wasm/indexdb"
+	"github.com/aim-im/aim-core-sdk/v3/wasm/exec"
+	"github.com/aim-im/aim-core-sdk/v3/wasm/indexdb"
 )
 
 var ErrType = errors.New("from javascript data type err")

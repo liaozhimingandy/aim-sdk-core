@@ -16,10 +16,10 @@ package open_im_sdk_callback
 
 import (
 	"context"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/model_struct"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/utils"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/model_struct"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/utils"
 
-	"github.com/openimsdk/tools/log"
+	"github.com/aim-im/aim-tools/log"
 )
 
 type OnFriendshipListenerSdk interface {

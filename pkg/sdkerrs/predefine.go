@@ -14,7 +14,7 @@
 
 package sdkerrs
 
-import "github.com/openimsdk/tools/errs"
+import "github.com/aim-im/aim-tools/errs"
 
 var (
 	// Common errors

@@ -20,7 +20,7 @@ package file
 import (
 	"bufio"
 	"errors"
-	"github.com/openimsdk/openim-sdk-core/v3/wasm/exec"
+	"github.com/aim-im/aim-core-sdk/v3/wasm/exec"
 	"io"
 	"syscall/js"
 )

@@ -15,9 +15,9 @@
 package group
 
 import (
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/model_struct"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/model_struct"
 
-	"github.com/openimsdk/protocol/sdkws"
+	"github.com/aim-im/aim-protocol/sdkws"
 )
 
 func ServerGroupToLocalGroup(info *sdkws.GroupInfo) *model_struct.LocalGroup {

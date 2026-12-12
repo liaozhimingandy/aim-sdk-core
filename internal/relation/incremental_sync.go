@@ -3,10 +3,10 @@ package relation
 import (
 	"context"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/model_struct"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/syncer"
-	"github.com/openimsdk/protocol/relation"
-	"github.com/openimsdk/tools/utils/datautil"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/model_struct"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/syncer"
+	"github.com/aim-im/aim-protocol/relation"
+	"github.com/aim-im/aim-tools/utils/datautil"
 )
 
 func (r *Relation) IncrSyncFriends(ctx context.Context) error {

@@ -20,8 +20,8 @@ import (
 	"encoding/json"
 	"sort"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/constant"
-	"github.com/openimsdk/openim-sdk-core/v3/sdk_struct"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/constant"
+	"github.com/aim-im/aim-core-sdk/v3/sdk_struct"
 
 	"reflect"
 

@@ -13,10 +13,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/openimsdk/openim-sdk-core/v3/version"
+	"github.com/aim-im/aim-core-sdk/v3/version"
 
-	"github.com/openimsdk/openim-sdk-core/v3/msgtest/module"
-	"github.com/openimsdk/tools/log"
+	"github.com/aim-im/aim-core-sdk/v3/msgtest/module"
+	"github.com/aim-im/aim-tools/log"
 )
 
 func init() {

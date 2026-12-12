@@ -61,8 +61,8 @@
 ## 3. 未解决 / 需决策
 
 1. **模块路径与依赖未独立化（架构级）**
-   - `go.mod` 仍为 `module github.com/openimsdk/openim-sdk-core/v3`；
-   - 依赖 `github.com/openimsdk/protocol v0.0.73-alpha.12`、`github.com/openimsdk/tools v0.0.50-alpha.80`；
+   - `go.mod` 仍为 `module github.com/aim-im/aim-core-sdk/v3`；
+   - 依赖 `github.com/aim-im/aim-protocol v0.0.73-alpha.12`、`github.com/aim-im/aim-tools v0.0.50-alpha.80`；
    - Server 已使用 `third_party/aim-protocol`、`aim-tools` 与 `github.com/aim-im/*`。
    - 影响：品牌与供应链上仍依赖 OpenIM 上游；协议版本可能与 Server 本地副本漂移。
    - 未实施原因：改动覆盖全仓库 import 与依赖树，属任务书要求“先记录、等人工确认”的架构变更。

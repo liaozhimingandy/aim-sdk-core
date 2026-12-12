@@ -20,12 +20,12 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/network"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/page"
-	"github.com/openimsdk/tools/errs"
-	"github.com/openimsdk/tools/utils/datautil"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/network"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/page"
+	"github.com/aim-im/aim-tools/errs"
+	"github.com/aim-im/aim-tools/utils/datautil"
 
-	"github.com/openimsdk/tools/log"
+	"github.com/aim-im/aim-tools/log"
 )
 
 // New creates a new Syncer instance with the provided synchronization functions.

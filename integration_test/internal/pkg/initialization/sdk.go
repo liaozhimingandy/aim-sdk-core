@@ -1,7 +1,7 @@
 package initialization
 
 import (
-	"github.com/openimsdk/openim-sdk-core/v3/integration_test/internal/manager"
+	"github.com/aim-im/aim-core-sdk/v3/integration_test/internal/manager"
 )
 
 func GenUserIDs() {

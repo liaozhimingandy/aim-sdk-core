@@ -10,16 +10,16 @@ import (
 	"sync"
 	"time"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/api"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/api"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/network"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/sdkerrs"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/utils"
-	authPB "github.com/openimsdk/protocol/auth"
-	"github.com/openimsdk/protocol/msg"
-	"github.com/openimsdk/tools/errs"
-	"github.com/openimsdk/tools/log"
-	"github.com/openimsdk/tools/mcontext"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/network"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/sdkerrs"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/utils"
+	authPB "github.com/aim-im/aim-protocol/auth"
+	"github.com/aim-im/aim-protocol/msg"
+	"github.com/aim-im/aim-tools/errs"
+	"github.com/aim-im/aim-tools/log"
+	"github.com/aim-im/aim-tools/mcontext"
 )
 
 const (

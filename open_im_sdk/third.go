@@ -15,9 +15,9 @@
 package open_im_sdk
 
 import (
-	"github.com/openimsdk/openim-sdk-core/v3/internal/third/file"
-	"github.com/openimsdk/openim-sdk-core/v3/open_im_sdk_callback"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/sdkerrs"
+	"github.com/aim-im/aim-core-sdk/v3/internal/third/file"
+	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk_callback"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/sdkerrs"
 )
 
 func UpdateFcmToken(callback open_im_sdk_callback.Base, operationID, fcmToken string, expireTime int64) {

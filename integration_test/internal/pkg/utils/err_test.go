@@ -2,7 +2,7 @@ package utils
 
 import (
 	"fmt"
-	"github.com/openimsdk/tools/errs"
+	"github.com/aim-im/aim-tools/errs"
 	"testing"
 )
 

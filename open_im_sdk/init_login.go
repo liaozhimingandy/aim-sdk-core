@@ -20,16 +20,16 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/openimsdk/openim-sdk-core/v3/open_im_sdk_callback"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/ccontext"
-	pbConstant "github.com/openimsdk/protocol/constant"
+	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk_callback"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/ccontext"
+	pbConstant "github.com/aim-im/aim-protocol/constant"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/constant"
-	"github.com/openimsdk/openim-sdk-core/v3/sdk_struct"
-	"github.com/openimsdk/openim-sdk-core/v3/version"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/constant"
+	"github.com/aim-im/aim-core-sdk/v3/sdk_struct"
+	"github.com/aim-im/aim-core-sdk/v3/version"
 
-	"github.com/openimsdk/tools/log"
-	"github.com/openimsdk/tools/mcontext"
+	"github.com/aim-im/aim-tools/log"
+	"github.com/aim-im/aim-tools/mcontext"
 )
 
 func GetSdkVersion() string {

@@ -3,12 +3,12 @@ package module
 import (
 	"fmt"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/api"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/utils"
-	"github.com/openimsdk/openim-sdk-core/v3/sdk_struct"
-	"github.com/openimsdk/protocol/constant"
-	"github.com/openimsdk/protocol/msg"
-	"github.com/openimsdk/protocol/sdkws"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/api"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/utils"
+	"github.com/aim-im/aim-core-sdk/v3/sdk_struct"
+	"github.com/aim-im/aim-protocol/constant"
+	"github.com/aim-im/aim-protocol/msg"
+	"github.com/aim-im/aim-protocol/sdkws"
 )
 
 type ApiMsgSender struct {

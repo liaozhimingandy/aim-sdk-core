@@ -18,11 +18,11 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/openimsdk/openim-sdk-core/v3/internal/third/file"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/db_interface"
-	"github.com/openimsdk/openim-sdk-core/v3/sdk_struct"
+	"github.com/aim-im/aim-core-sdk/v3/internal/third/file"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/db_interface"
+	"github.com/aim-im/aim-core-sdk/v3/sdk_struct"
 
-	"github.com/openimsdk/tools/log"
+	"github.com/aim-im/aim-tools/log"
 )
 
 func NewUploadFileCallback(ctx context.Context, progress func(progress int), msg *sdk_struct.MsgStruct, conversationID string, db db_interface.DataBase) file.UploadFileCallback {

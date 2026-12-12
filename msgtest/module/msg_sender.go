@@ -6,19 +6,19 @@ import (
 
 	"sync"
 
-	"github.com/openimsdk/openim-sdk-core/v3/internal/interaction"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/ccontext"
+	"github.com/aim-im/aim-core-sdk/v3/internal/interaction"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/ccontext"
 
 	"time"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/common"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/constant"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/utils"
-	"github.com/openimsdk/openim-sdk-core/v3/sdk_struct"
-	pbconstant "github.com/openimsdk/protocol/constant"
-	"github.com/openimsdk/protocol/sdkws"
-	"github.com/openimsdk/tools/log"
-	"github.com/openimsdk/tools/mcontext"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/common"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/constant"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/utils"
+	"github.com/aim-im/aim-core-sdk/v3/sdk_struct"
+	pbconstant "github.com/aim-im/aim-protocol/constant"
+	"github.com/aim-im/aim-protocol/sdkws"
+	"github.com/aim-im/aim-tools/log"
+	"github.com/aim-im/aim-tools/mcontext"
 )
 
 var (

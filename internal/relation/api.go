@@ -4,20 +4,20 @@ import (
 	"context"
 	"errors"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/utils"
-	"github.com/openimsdk/protocol/relation"
-	"github.com/openimsdk/tools/errs"
-	"github.com/openimsdk/tools/utils/datautil"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/utils"
+	"github.com/aim-im/aim-protocol/relation"
+	"github.com/aim-im/aim-tools/errs"
+	"github.com/aim-im/aim-tools/utils/datautil"
 	"gorm.io/gorm"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/constant"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/datafetcher"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/model_struct"
-	sdk "github.com/openimsdk/openim-sdk-core/v3/pkg/sdk_params_callback"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/sdkerrs"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/server_api_params"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/constant"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/datafetcher"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/model_struct"
+	sdk "github.com/aim-im/aim-core-sdk/v3/pkg/sdk_params_callback"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/sdkerrs"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/server_api_params"
 
-	"github.com/openimsdk/tools/log"
+	"github.com/aim-im/aim-tools/log"
 )
 
 func (r *Relation) GetSpecifiedFriendsInfo(ctx context.Context, friendUserIDList []string, filterBlack bool) ([]*model_struct.LocalFriend, error) {

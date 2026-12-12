@@ -20,7 +20,7 @@ package indexdb
 import (
 	"context"
 
-	"github.com/openimsdk/openim-sdk-core/v3/wasm/exec"
+	"github.com/aim-im/aim-core-sdk/v3/wasm/exec"
 )
 
 // 1. Using the native wasm method, TinyGo is applied to Go's embedded domain,

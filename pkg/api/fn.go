@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/network"
-	"github.com/openimsdk/protocol/sdkws"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/network"
+	"github.com/aim-im/aim-protocol/sdkws"
 )
 
 func newApi[Req, Resp any](api string) Api[Req, Resp] {

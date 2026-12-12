@@ -17,7 +17,7 @@ package interaction
 import (
 	"time"
 
-	"github.com/openimsdk/protocol/constant"
+	"github.com/aim-im/aim-protocol/constant"
 )
 
 type ConnContext struct {

@@ -2,7 +2,7 @@ package checker
 
 import (
 	"context"
-	"github.com/openimsdk/tools/log"
+	"github.com/aim-im/aim-tools/log"
 )
 
 const (

@@ -1,13 +1,13 @@
 package api
 
 import (
-	"github.com/openimsdk/protocol/auth"
-	"github.com/openimsdk/protocol/conversation"
-	"github.com/openimsdk/protocol/group"
-	"github.com/openimsdk/protocol/msg"
-	"github.com/openimsdk/protocol/relation"
-	"github.com/openimsdk/protocol/third"
-	"github.com/openimsdk/protocol/user"
+	"github.com/aim-im/aim-protocol/auth"
+	"github.com/aim-im/aim-protocol/conversation"
+	"github.com/aim-im/aim-protocol/group"
+	"github.com/aim-im/aim-protocol/msg"
+	"github.com/aim-im/aim-protocol/relation"
+	"github.com/aim-im/aim-protocol/third"
+	"github.com/aim-im/aim-protocol/user"
 )
 
 var (

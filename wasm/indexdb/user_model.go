@@ -19,13 +19,13 @@ package indexdb
 
 import (
 	"context"
-	"github.com/openimsdk/openim-sdk-core/v3/wasm/exec"
+	"github.com/aim-im/aim-core-sdk/v3/wasm/exec"
 )
 
 import (
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/model_struct"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/utils"
-	"github.com/openimsdk/openim-sdk-core/v3/wasm/indexdb/temp_struct"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/model_struct"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/utils"
+	"github.com/aim-im/aim-core-sdk/v3/wasm/indexdb/temp_struct"
 	"time"
 )
 

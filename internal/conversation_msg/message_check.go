@@ -7,16 +7,16 @@ import (
 	"sort"
 	"time"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/constant"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/model_struct"
-	sdk "github.com/openimsdk/openim-sdk-core/v3/pkg/sdk_params_callback"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/utils"
-	"github.com/openimsdk/protocol/msg"
-	"github.com/openimsdk/tools/utils/datautil"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/constant"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/model_struct"
+	sdk "github.com/aim-im/aim-core-sdk/v3/pkg/sdk_params_callback"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/utils"
+	"github.com/aim-im/aim-protocol/msg"
+	"github.com/aim-im/aim-tools/utils/datautil"
 
-	"github.com/openimsdk/tools/log"
+	"github.com/aim-im/aim-tools/log"
 
-	"github.com/openimsdk/protocol/sdkws"
+	"github.com/aim-im/aim-protocol/sdkws"
 )
 
 // validateAndFillInternalGaps checks for continuity within a block of messages. If gaps are detected, it initiates a fill operation

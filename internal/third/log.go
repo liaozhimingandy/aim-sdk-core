@@ -11,16 +11,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/openimsdk/openim-sdk-core/v3/internal/third/file"
+	"github.com/aim-im/aim-core-sdk/v3/internal/third/file"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/api"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/api"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/ccontext"
-	"github.com/openimsdk/openim-sdk-core/v3/version"
-	"github.com/openimsdk/protocol/constant"
-	"github.com/openimsdk/protocol/third"
-	"github.com/openimsdk/tools/errs"
-	"github.com/openimsdk/tools/log"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/ccontext"
+	"github.com/aim-im/aim-core-sdk/v3/version"
+	"github.com/aim-im/aim-protocol/constant"
+	"github.com/aim-im/aim-protocol/third"
+	"github.com/aim-im/aim-tools/errs"
+	"github.com/aim-im/aim-tools/log"
 )
 
 const (

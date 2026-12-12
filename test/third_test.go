@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/openimsdk/openim-sdk-core/v3/open_im_sdk"
+	"github.com/aim-im/aim-core-sdk/v3/open_im_sdk"
 )
 
 type SProgress struct{}

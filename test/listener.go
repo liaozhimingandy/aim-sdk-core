@@ -18,7 +18,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/openimsdk/tools/log"
+	"github.com/aim-im/aim-tools/log"
 )
 
 type OnConnListener struct{}

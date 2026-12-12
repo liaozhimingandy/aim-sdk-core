@@ -2,9 +2,9 @@ package manager
 
 import (
 	"context"
-	"github.com/openimsdk/openim-sdk-core/v3/integration_test/internal/config"
-	"github.com/openimsdk/openim-sdk-core/v3/integration_test/internal/pkg/decorator"
-	"github.com/openimsdk/tools/errs"
+	"github.com/aim-im/aim-core-sdk/v3/integration_test/internal/config"
+	"github.com/aim-im/aim-core-sdk/v3/integration_test/internal/pkg/decorator"
+	"github.com/aim-im/aim-tools/errs"
 	"os"
 )
 

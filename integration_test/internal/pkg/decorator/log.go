@@ -3,8 +3,8 @@ package decorator
 import (
 	"context"
 	"fmt"
-	"github.com/openimsdk/tools/log"
-	"github.com/openimsdk/tools/utils/stringutil"
+	"github.com/aim-im/aim-tools/log"
+	"github.com/aim-im/aim-tools/utils/stringutil"
 	"time"
 )
 

@@ -3,12 +3,12 @@ package module
 import (
 	"context"
 	"fmt"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/api"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/constant"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/api"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/constant"
 	"time"
 
-	"github.com/openimsdk/protocol/group"
-	"github.com/openimsdk/protocol/sdkws"
+	"github.com/aim-im/aim-protocol/group"
+	"github.com/aim-im/aim-protocol/sdkws"
 )
 
 type TestGroupManager struct {

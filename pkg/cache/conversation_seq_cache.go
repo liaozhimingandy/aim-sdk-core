@@ -3,7 +3,7 @@ package cache
 import (
 	"strings"
 
-	"github.com/openimsdk/tools/utils/stringutil"
+	"github.com/aim-im/aim-tools/utils/stringutil"
 )
 
 const (

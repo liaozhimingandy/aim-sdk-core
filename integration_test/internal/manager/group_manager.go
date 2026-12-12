@@ -3,17 +3,17 @@ package manager
 import (
 	"context"
 
-	"github.com/openimsdk/openim-sdk-core/v3/integration_test/internal/config"
-	"github.com/openimsdk/openim-sdk-core/v3/integration_test/internal/pkg/decorator"
-	"github.com/openimsdk/openim-sdk-core/v3/integration_test/internal/pkg/progress"
-	"github.com/openimsdk/openim-sdk-core/v3/integration_test/internal/pkg/reerrgroup"
-	"github.com/openimsdk/openim-sdk-core/v3/integration_test/internal/pkg/utils"
-	"github.com/openimsdk/openim-sdk-core/v3/integration_test/internal/sdk"
-	"github.com/openimsdk/openim-sdk-core/v3/integration_test/internal/vars"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/ccontext"
-	sdkUtils "github.com/openimsdk/openim-sdk-core/v3/pkg/utils"
-	"github.com/openimsdk/tools/log"
-	"github.com/openimsdk/tools/utils/stringutil"
+	"github.com/aim-im/aim-core-sdk/v3/integration_test/internal/config"
+	"github.com/aim-im/aim-core-sdk/v3/integration_test/internal/pkg/decorator"
+	"github.com/aim-im/aim-core-sdk/v3/integration_test/internal/pkg/progress"
+	"github.com/aim-im/aim-core-sdk/v3/integration_test/internal/pkg/reerrgroup"
+	"github.com/aim-im/aim-core-sdk/v3/integration_test/internal/pkg/utils"
+	"github.com/aim-im/aim-core-sdk/v3/integration_test/internal/sdk"
+	"github.com/aim-im/aim-core-sdk/v3/integration_test/internal/vars"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/ccontext"
+	sdkUtils "github.com/aim-im/aim-core-sdk/v3/pkg/utils"
+	"github.com/aim-im/aim-tools/log"
+	"github.com/aim-im/aim-tools/utils/stringutil"
 )
 
 type TestGroupManager struct {

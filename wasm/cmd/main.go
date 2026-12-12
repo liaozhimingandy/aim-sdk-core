@@ -23,7 +23,7 @@ import (
 	"runtime/debug"
 	"syscall/js"
 
-	"github.com/openimsdk/openim-sdk-core/v3/wasm/wasm_wrapper"
+	"github.com/aim-im/aim-core-sdk/v3/wasm/wasm_wrapper"
 )
 
 func main() {

@@ -6,8 +6,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/model_struct"
-	"github.com/openimsdk/tools/log"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/model_struct"
+	"github.com/aim-im/aim-tools/log"
 )
 
 func Test_GetFriendListCount(t *testing.T) {

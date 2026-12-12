@@ -3,11 +3,11 @@ package user
 import (
 	"context"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/model_struct"
-	userPb "github.com/openimsdk/protocol/user"
-	"github.com/openimsdk/tools/errs"
-	"github.com/openimsdk/tools/log"
-	"github.com/openimsdk/tools/utils/datautil"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/model_struct"
+	userPb "github.com/aim-im/aim-protocol/user"
+	"github.com/aim-im/aim-tools/errs"
+	"github.com/aim-im/aim-tools/log"
+	"github.com/aim-im/aim-tools/utils/datautil"
 )
 
 func (u *User) SyncLoginUserInfo(ctx context.Context) error {

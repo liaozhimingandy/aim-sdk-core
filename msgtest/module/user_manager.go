@@ -3,9 +3,9 @@ package module
 import (
 	"fmt"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/api"
-	"github.com/openimsdk/protocol/sdkws"
-	userPB "github.com/openimsdk/protocol/user"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/api"
+	"github.com/aim-im/aim-protocol/sdkws"
+	userPB "github.com/aim-im/aim-protocol/user"
 )
 
 type TestUserManager struct {

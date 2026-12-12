@@ -3,9 +3,9 @@ package conversation_msg
 import (
 	"context"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/api"
-	pbConversation "github.com/openimsdk/protocol/conversation"
-	pbMsg "github.com/openimsdk/protocol/msg"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/api"
+	pbConversation "github.com/aim-im/aim-protocol/conversation"
+	pbMsg "github.com/aim-im/aim-protocol/msg"
 )
 
 func (c *Conversation) markMsgAsRead2Server(ctx context.Context, conversationID string, seqs []int64) error {

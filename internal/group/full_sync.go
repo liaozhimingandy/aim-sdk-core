@@ -17,7 +17,7 @@ package group
 import (
 	"context"
 
-	"github.com/openimsdk/protocol/sdkws"
+	"github.com/aim-im/aim-protocol/sdkws"
 )
 
 func (g *Group) GetServerJoinGroup(ctx context.Context) ([]*sdkws.GroupInfo, error) {

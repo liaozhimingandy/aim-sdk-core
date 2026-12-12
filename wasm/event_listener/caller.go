@@ -26,11 +26,11 @@ import (
 	"strings"
 	"syscall/js"
 
-	"github.com/openimsdk/tools/errs"
+	"github.com/aim-im/aim-tools/errs"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/utils"
-	"github.com/openimsdk/openim-sdk-core/v3/wasm/exec"
-	"github.com/openimsdk/tools/log"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/utils"
+	"github.com/aim-im/aim-core-sdk/v3/wasm/exec"
+	"github.com/aim-im/aim-tools/log"
 )
 
 type Caller interface {

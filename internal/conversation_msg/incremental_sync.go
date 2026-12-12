@@ -17,10 +17,10 @@ package conversation_msg
 import (
 	"context"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/model_struct"
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/syncer"
-	pbConversation "github.com/openimsdk/protocol/conversation"
-	"github.com/openimsdk/tools/utils/datautil"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/model_struct"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/syncer"
+	pbConversation "github.com/aim-im/aim-protocol/conversation"
+	"github.com/aim-im/aim-tools/utils/datautil"
 )
 
 func (c *Conversation) IncrSyncConversations(ctx context.Context) error {

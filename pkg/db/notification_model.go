@@ -20,8 +20,8 @@ package db
 import (
 	"context"
 
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/model_struct"
-	"github.com/openimsdk/tools/errs"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/model_struct"
+	"github.com/aim-im/aim-tools/errs"
 )
 
 func (d *DataBase) SetNotificationSeq(ctx context.Context, conversationID string, seq int64) error {

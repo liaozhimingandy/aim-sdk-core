@@ -1,11 +1,11 @@
 package user
 
 import (
-	"github.com/openimsdk/openim-sdk-core/v3/pkg/db/model_struct"
-	"github.com/openimsdk/openim-sdk-core/v3/sdk_struct"
-	"github.com/openimsdk/protocol/user"
+	"github.com/aim-im/aim-core-sdk/v3/pkg/db/model_struct"
+	"github.com/aim-im/aim-core-sdk/v3/sdk_struct"
+	"github.com/aim-im/aim-protocol/user"
 
-	"github.com/openimsdk/protocol/sdkws"
+	"github.com/aim-im/aim-protocol/sdkws"
 )
 
 func ServerUserToLocalUser(user *sdkws.UserInfo) *model_struct.LocalUser {
