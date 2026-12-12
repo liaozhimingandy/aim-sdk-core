@@ -1,12 +1,12 @@
 syntax = "proto3";
-package openim.rtc;
+package aim.rtc;
 import "sdkws/sdkws.proto";
 option go_package = "github.com/aim-im/aim-protocol/rtc";
 
 message ParticipantMetaData{
-  openim.sdkws.GroupInfo groupInfo = 1;
-  openim.sdkws.GroupMemberFullInfo groupMemberInfo = 2;
-  openim.sdkws.PublicUserInfo userInfo = 3;
+  aim.sdkws.GroupInfo groupInfo = 1;
+  aim.sdkws.GroupMemberFullInfo groupMemberInfo = 2;
+  aim.sdkws.PublicUserInfo userInfo = 3;
 }
 
 message GetJoinTokenReq{

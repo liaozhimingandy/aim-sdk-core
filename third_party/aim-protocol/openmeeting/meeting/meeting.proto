@@ -209,21 +209,21 @@ message ModifyMeetingParticipantNickNameResp {
 message UpdateMeetingRequest {
   string meetingID = 1;
   string updatingUserID = 2;
-  openim.protobuf.StringValue title = 3;
-  openim.protobuf.Int64Value scheduledTime = 4;
-  openim.protobuf.Int64Value meetingDuration = 5;
-  openim.protobuf.StringValue password = 6;
-  openim.protobuf.StringValue timeZone = 7;
+  aim.protobuf.StringValue title = 3;
+  aim.protobuf.Int64Value scheduledTime = 4;
+  aim.protobuf.Int64Value meetingDuration = 5;
+  aim.protobuf.StringValue password = 6;
+  aim.protobuf.StringValue timeZone = 7;
   MeetingRepeatInfo repeatInfo = 8;
-  openim.protobuf.BoolValue canParticipantsEnableCamera = 9;
-  openim.protobuf.BoolValue canParticipantsUnmuteMicrophone = 10;
-  openim.protobuf.BoolValue canParticipantsShareScreen = 11;
-  openim.protobuf.BoolValue disableCameraOnJoin = 12;
-  openim.protobuf.BoolValue disableMicrophoneOnJoin = 13;
-  openim.protobuf.BoolValue canParticipantJoinMeetingEarly = 14;  // Allow participants to join the meeting early.
-  openim.protobuf.BoolValue lockMeeting = 15; // if the meeting is locked, new comer could not join the meeting.
-  openim.protobuf.BoolValue audioEncouragement = 16; // could turn on the audio encouragement for client.
-  openim.protobuf.BoolValue videoMirroring = 17;  // could turn on the video mirroring for client.
+  aim.protobuf.BoolValue canParticipantsEnableCamera = 9;
+  aim.protobuf.BoolValue canParticipantsUnmuteMicrophone = 10;
+  aim.protobuf.BoolValue canParticipantsShareScreen = 11;
+  aim.protobuf.BoolValue disableCameraOnJoin = 12;
+  aim.protobuf.BoolValue disableMicrophoneOnJoin = 13;
+  aim.protobuf.BoolValue canParticipantJoinMeetingEarly = 14;  // Allow participants to join the meeting early.
+  aim.protobuf.BoolValue lockMeeting = 15; // if the meeting is locked, new comer could not join the meeting.
+  aim.protobuf.BoolValue audioEncouragement = 16; // could turn on the audio encouragement for client.
+  aim.protobuf.BoolValue videoMirroring = 17;  // could turn on the video mirroring for client.
 }
 
 // Response after updating meeting settings.
@@ -251,8 +251,8 @@ message GetPersonalMeetingSettingsResp {
 message SetPersonalMeetingSettingsReq {
   string meetingID = 1;
   string userID = 2;
-  openim.protobuf.BoolValue cameraOnEntry = 3; // Whether the camera should be enabled by default when joining the meeting.
-  openim.protobuf.BoolValue microphoneOnEntry = 4; // Whether the microphone should be enabled by default when joining the meeting.
+  aim.protobuf.BoolValue cameraOnEntry = 3; // Whether the camera should be enabled by default when joining the meeting.
+  aim.protobuf.BoolValue microphoneOnEntry = 4; // Whether the microphone should be enabled by default when joining the meeting.
 }
 
 // Response after setting personal meeting settings.
@@ -276,8 +276,8 @@ message MeetingMetadata {
 message OperateRoomAllStreamReq {
   string meetingID = 1;
   string operatorUserID = 2;
-  openim.protobuf.BoolValue cameraOnEntry = 3; // Whether the camera should be enabled by default when joining the meeting.
-  openim.protobuf.BoolValue microphoneOnEntry = 4; // Whether the microphone should be enabled by default when joining the meeting.
+  aim.protobuf.BoolValue cameraOnEntry = 3; // Whether the camera should be enabled by default when joining the meeting.
+  aim.protobuf.BoolValue microphoneOnEntry = 4; // Whether the microphone should be enabled by default when joining the meeting.
 }
 
 // Response with operate room all stream.
@@ -300,7 +300,7 @@ message RemoveMeetingParticipantsResp {
 message SetMeetingHostInfoReq {
   string meetingID = 1;
   string userID = 2;
-  openim.protobuf.StringValue hostUserID = 3;
+  aim.protobuf.StringValue hostUserID = 3;
   repeated string coHostUserIDs = 4;
 }
 
@@ -330,8 +330,8 @@ message StreamOperateData {
 
 message UserOperationData {
   string userID = 1;
-  openim.protobuf.BoolValue cameraOnEntry = 2; // Whether the camera should be enabled
-  openim.protobuf.BoolValue microphoneOnEntry = 3; // Whether the microphone should be enabled
+  aim.protobuf.BoolValue cameraOnEntry = 2; // Whether the camera should be enabled
+  aim.protobuf.BoolValue microphoneOnEntry = 3; // Whether the microphone should be enabled
 }
 
 message MeetingHostData {

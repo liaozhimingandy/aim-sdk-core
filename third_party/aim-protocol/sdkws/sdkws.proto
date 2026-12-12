@@ -1,19 +1,5 @@
-// Copyright © 2023 OpenIM. All rights reserved.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     http://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
-
 syntax = "proto3";
-package openim.sdkws;
+package aim.sdkws;
 
 import "wrapperspb/wrapperspb.proto";
 
@@ -47,10 +33,10 @@ message GroupInfoForSet {
   string notification = 3;
   string introduction = 4;
   string faceURL = 5;
-  openim.protobuf.StringValue ex = 6;
-  openim.protobuf.Int32Value needVerification = 7;
-  openim.protobuf.Int32Value lookMemberInfo = 8;
-  openim.protobuf.Int32Value applyMemberFriend = 9;
+  aim.protobuf.StringValue ex = 6;
+  aim.protobuf.Int32Value needVerification = 7;
+  aim.protobuf.Int32Value lookMemberInfo = 8;
+  aim.protobuf.Int32Value applyMemberFriend = 9;
 }
 
 message GroupMemberFullInfo {
@@ -87,10 +73,10 @@ message UserInfo {
 
 message UserInfoWithEx {
   string userID = 1;
-  openim.protobuf.StringValue nickname = 2;
-  openim.protobuf.StringValue faceURL = 3;
-  openim.protobuf.StringValue ex = 4;
-  openim.protobuf.Int32Value globalRecvMsgOpt = 7;
+  aim.protobuf.StringValue nickname = 2;
+  aim.protobuf.StringValue faceURL = 3;
+  aim.protobuf.StringValue ex = 4;
+  aim.protobuf.Int32Value globalRecvMsgOpt = 7;
 }
 
 message FriendInfo {
@@ -610,4 +596,9 @@ message StreamMsgTips {
   int64 startIndex = 3;
   repeated string packets = 4;
   bool end = 5;
+}
+
+message ConversationDeleteTips {
+  string userID = 1;
+  repeated string conversationIDs = 2;
 }

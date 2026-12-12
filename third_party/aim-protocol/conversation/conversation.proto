@@ -1,19 +1,5 @@
-// Copyright © 2023 OpenIM. All rights reserved.
-//
-// Licensed under the Apache License, Version 2.0 (the "License");
-// you may not use this file except in compliance with the License.
-// You may obtain a copy of the License at
-//
-//     http://www.apache.org/licenses/LICENSE-2.0
-//
-// Unless required by applicable law or agreed to in writing, software
-// distributed under the License is distributed on an "AS IS" BASIS,
-// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-// See the License for the specific language governing permissions and
-// limitations under the License.
-
 syntax = "proto3";
-package openim.conversation;
+package aim.conversation;
 
 import "sdkws/sdkws.proto";
 import "wrapperspb/wrapperspb.proto";
@@ -45,17 +31,17 @@ message ConversationReq {
   int32 conversationType = 2;
   string userID = 3;
   string groupID = 4;
-  openim.protobuf.Int32Value recvMsgOpt = 5;
-  openim.protobuf.BoolValue isPinned = 6;
-  openim.protobuf.StringValue attachedInfo = 7;
-  openim.protobuf.BoolValue isPrivateChat = 8;
-  openim.protobuf.StringValue ex = 9;
-  openim.protobuf.Int32Value burnDuration = 10;
-  openim.protobuf.Int64Value minSeq = 11;
-  openim.protobuf.Int64Value maxSeq = 12;
-  openim.protobuf.Int32Value groupAtType = 13;
-  openim.protobuf.Int64Value msgDestructTime = 14;
-  openim.protobuf.BoolValue isMsgDestruct = 15;
+  aim.protobuf.Int32Value recvMsgOpt = 5;
+  aim.protobuf.BoolValue isPinned = 6;
+  aim.protobuf.StringValue attachedInfo = 7;
+  aim.protobuf.BoolValue isPrivateChat = 8;
+  aim.protobuf.StringValue ex = 9;
+  aim.protobuf.Int32Value burnDuration = 10;
+  aim.protobuf.Int64Value minSeq = 11;
+  aim.protobuf.Int64Value maxSeq = 12;
+  aim.protobuf.Int32Value groupAtType = 13;
+  aim.protobuf.Int64Value msgDestructTime = 14;
+  aim.protobuf.BoolValue isMsgDestruct = 15;
 }
 
 message SetConversationReq {
@@ -221,18 +207,18 @@ message GetConversationNotReceiveMessageUserIDsResp {
 message UpdateConversationReq {
   string conversationID = 1;
   repeated string userIDs = 2;
-  openim.protobuf.Int32Value recvMsgOpt = 3;
-  openim.protobuf.BoolValue isPinned = 4;
-  openim.protobuf.StringValue attachedInfo = 5;
-  openim.protobuf.BoolValue isPrivateChat = 6;
-  openim.protobuf.StringValue ex = 7;
-  openim.protobuf.Int32Value burnDuration = 8;
-  openim.protobuf.Int64Value minSeq = 9;
-  openim.protobuf.Int64Value maxSeq = 10;
-  openim.protobuf.Int32Value groupAtType = 11;
-  openim.protobuf.Int64Value msgDestructTime = 12;
-  openim.protobuf.BoolValue isMsgDestruct = 13;
-  openim.protobuf.Int64Value latestMsgDestructTime = 14;
+  aim.protobuf.Int32Value recvMsgOpt = 3;
+  aim.protobuf.BoolValue isPinned = 4;
+  aim.protobuf.StringValue attachedInfo = 5;
+  aim.protobuf.BoolValue isPrivateChat = 6;
+  aim.protobuf.StringValue ex = 7;
+  aim.protobuf.Int32Value burnDuration = 8;
+  aim.protobuf.Int64Value minSeq = 9;
+  aim.protobuf.Int64Value maxSeq = 10;
+  aim.protobuf.Int32Value groupAtType = 11;
+  aim.protobuf.Int64Value msgDestructTime = 12;
+  aim.protobuf.BoolValue isMsgDestruct = 13;
+  aim.protobuf.Int64Value latestMsgDestructTime = 14;
 }
 
 message UpdateConversationResp {}
@@ -266,7 +252,7 @@ message GetIncrementalConversationResp {
 
 message GetOwnerConversationReq {
   string userID = 1;
-  openim.sdkws.RequestPagination pagination = 2;
+  aim.sdkws.RequestPagination pagination = 2;
 }
 
 message GetOwnerConversationResp {
@@ -304,12 +290,19 @@ message ClearUserConversationMsgResp {
   int32 count = 1;
 }
 
-message UpdateConversationsByUserReq{
+message UpdateConversationsByUserReq {
   string userID = 1;
-  openim.protobuf.StringValue ex = 2;
+  aim.protobuf.StringValue ex = 2;
 }
 
-message UpdateConversationsByUserResp{}
+message UpdateConversationsByUserResp {}
+
+message DeleteConversationsReq {
+  string ownerUserID = 1;
+  int64 needDeleteTime = 2;
+  repeated string conversationIDs = 3; // optional
+}
+message DeleteConversationsResp {}
 
 service conversation {
   rpc GetConversation(GetConversationReq) returns (GetConversationResp);
@@ -337,4 +330,5 @@ service conversation {
   rpc GetPinnedConversationIDs(GetPinnedConversationIDsReq) returns (GetPinnedConversationIDsResp);
   rpc ClearUserConversationMsg(ClearUserConversationMsgReq) returns (ClearUserConversationMsgResp);
   rpc UpdateConversationsByUser(UpdateConversationsByUserReq) returns (UpdateConversationsByUserResp);
+  rpc DeleteConversations(DeleteConversationsReq) returns (DeleteConversationsResp);
 }

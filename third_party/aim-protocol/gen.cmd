@@ -6,7 +6,7 @@ set "PROTO_NAMES=auth conversation errinfo relation group jssdk msg msggateway p
 
 rem Loop through each element in the array
 for %%i in (%PROTO_NAMES%) do (
-    protoc --go_out=./%%i --go_opt=module=github.com/openimsdk/protocol/%%i %%i/%%i.proto
+    protoc --go_out=./%%i --go_opt=module=github.com/aim-im/aim-protocol/%%i %%i/%%i.proto
     if ERRORLEVEL 1 (
         echo error processing %%i.proto
         exit /b %ERRORLEVEL%
@@ -16,7 +16,7 @@ for %%i in (%PROTO_NAMES%) do (
 rem Generate Go-grpc code
 
 for %%i in (%PROTO_NAMES%) do (
-    protoc --go-grpc_out=./%%i --go-grpc_opt=module=github.com/openimsdk/protocol/%%i %%i/%%i.proto
+    protoc --go-grpc_out=./%%i --go-grpc_opt=module=github.com/aim-im/aim-protocol/%%i %%i/%%i.proto
     if ERRORLEVEL 1 (
         echo error processing %%i.proto
         exit /b %ERRORLEVEL%
@@ -30,3 +30,4 @@ for /r %%f in (*.pb.go) do (
 )
 
 endlocal
+
