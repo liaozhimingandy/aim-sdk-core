@@ -43,6 +43,7 @@ jobs:
           cache: true
       - name: Run govulncheck
         run: |
+          set -o pipefail
           go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
           "$(go env GOPATH)/bin/govulncheck" ./... 2>&1 | tee govulncheck.txt
       - name: Publish report

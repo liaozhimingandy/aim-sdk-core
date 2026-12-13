@@ -50,7 +50,7 @@ jobs:
           GOARCH: ${{ matrix.arch }}
           CC: ${{ matrix.arch == 'arm64' && 'aarch64-linux-gnu-gcc' || 'gcc' }}
         run: |
-          go build ./...
+          go build -tags aim_sdk ./...
           ./scripts/build-capi.sh "artifacts/linux-${{ matrix.arch }}"
       - name: Metadata and checksum
         run: bash scripts/ci/write-build-meta.sh "artifacts/linux-${{ matrix.arch }}" linux "${{ matrix.arch }}"
@@ -81,9 +81,7 @@ jobs:
       - name: Build C ABI DLL
         shell: pwsh
         run: |
-          $cc = "C:\msys64\mingw64\bin\gcc.exe"
-          if (-not (Test-Path $cc)) { $cc = (Get-Command gcc.exe -ErrorAction Stop).Source }
-          ./scripts/build-capi.ps1 -OutDir "artifacts/windows-amd64" -CC $cc
+          ./scripts/build-capi.ps1 -OutDir "artifacts/windows-amd64"
       - name: Metadata and checksum
         shell: pwsh
         run: |
@@ -141,7 +139,7 @@ jobs:
           GOARCH: ${{ matrix.arch }}
           CC: clang
         run: |
-          go build ./...
+          go build -tags aim_sdk ./...
           ./scripts/build-capi.sh "artifacts/darwin-${{ matrix.arch }}"
       - name: Verify Mach-O architecture
         run: |
@@ -179,11 +177,35 @@ jobs:
           CGO_ENABLED: '0'
         run: |
           mkdir -p artifacts/wasm
-          go build -trimpath -ldflags "-s -w" -o artifacts/wasm/aim.wasm ./wasm/cmd/main.go
+          go build -tags aim_sdk -trimpath -ldflags "-s -w" -o artifacts/wasm/aim.wasm ./wasm/cmd/main.go
           cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" artifacts/wasm/
           cp "$(go env GOROOT)/lib/wasm/go_js_wasm_exec" artifacts/wasm/
           test -s artifacts/wasm/aim.wasm
           test -s artifacts/wasm/wasm_exec.js
+      - name: Smoke test WASM exports
+        run: |
+          cat > artifacts/wasm/smoke.js <<'JS'
+          const fs = require('fs');
+          require('./wasm_exec.js');
+          const go = new Go();
+          WebAssembly.instantiate(fs.readFileSync('./aim.wasm'), go.importObject).then((result) => {
+            go.run(result.instance);
+            setTimeout(() => {
+              const required = ['initSDK', 'login', 'sendMessage', 'getAllConversationList'];
+              const missing = required.filter((name) => typeof globalThis[name] !== 'function');
+              if (missing.length) {
+                console.error('missing WASM exports: ' + missing.join(', '));
+                process.exit(1);
+              }
+              console.log('WASM exports OK: ' + required.join(', '));
+              process.exit(0);
+            }, 3000);
+          }).catch((err) => {
+            console.error(err);
+            process.exit(1);
+          });
+          JS
+          (cd artifacts/wasm && node smoke.js)
       - name: Metadata and checksum
         run: bash scripts/ci/write-build-meta.sh artifacts/wasm js wasm
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -219,15 +241,19 @@ jobs:
       - name: Build AAR
         run: |
           mkdir -p artifacts/android
-          gomobile bind -androidapi 21 -v -trimpath \
+          gomobile bind -androidapi 21 -v -trimpath -tags aim_sdk \
             -ldflags='-s -w -extldflags "-Wl,--gc-sections,--as-needed,-z,max-page-size=16384"' \
             -o artifacts/android/aim_sdk.aar \
             -target=android/arm64,android/arm,android/amd64 \
             ./aim_sdk/ ./aim_sdk_callback/
       - name: Validate AAR contents
         run: |
-          unzip -l artifacts/android/aim_sdk.aar > artifacts/android/aar-contents.txt
           test -s artifacts/android/aim_sdk.aar
+          unzip -tq artifacts/android/aim_sdk.aar
+          unzip -l artifacts/android/aim_sdk.aar > artifacts/android/aar-contents.txt
+          for entry in AndroidManifest.xml classes.jar; do
+            grep -q " $entry" artifacts/android/aar-contents.txt || { echo "missing $entry"; exit 1; }
+          done
           for abi in arm64-v8a armeabi-v7a x86_64; do
             grep -q "jni/$abi/libgojni.so" artifacts/android/aar-contents.txt || { echo "missing $abi"; exit 1; }
           done
@@ -259,7 +285,7 @@ jobs:
       - name: Build unsigned XCFramework
         run: |
           mkdir -p artifacts/ios
-          gomobile bind -v -trimpath -ldflags "-s -w" \
+          gomobile bind -v -trimpath -tags aim_sdk -ldflags "-s -w" \
             -o artifacts/ios/AIMCore.xcframework \
             -target=ios \
             ./aim_sdk/ ./aim_sdk_callback/

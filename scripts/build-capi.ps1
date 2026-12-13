@@ -26,6 +26,11 @@ if (-not $CC) {
 if (-not $CC -or -not (Test-Path $CC)) {
     throw "No 64-bit C compiler found. Install LLVM-MinGW or pass -CC <path-to-clang.exe>."
 }
+$target = (& $CC -dumpmachine 2>$null)
+if (-not $target -or $target -notmatch '^(x86_64|amd64)') {
+    throw "Compiler '$CC' is not a 64-bit target (dumpmachine='$target'). Install LLVM-MinGW or MSYS2 mingw64 GCC."
+}
+Write-Host "using C compiler: $CC ($target)"
 $compilerDir = Split-Path -Parent $CC
 $env:PATH = "$compilerDir;$env:PATH"
 $env:CC = $CC
@@ -35,6 +40,7 @@ $env:GOARCH = "amd64"
 
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 go build `
+  -tags aim_sdk `
   -trimpath `
   -ldflags="-s -w" `
   -buildmode=c-shared `

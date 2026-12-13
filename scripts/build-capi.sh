@@ -15,6 +15,7 @@ esac
 
 cd "$ROOT"
 CGO_ENABLED=1 go build \
+  -tags aim_sdk \
   -trimpath \
   -ldflags="-s -w" \
   -buildmode=c-shared \
