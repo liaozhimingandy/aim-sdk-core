@@ -34,9 +34,25 @@ import (
 	"github.com/aim-im/aim-tools/log"
 )
 
-// apiClient is a global HTTP client with a timeout of one minute.
-var apiClient = &http.Client{
-	Timeout: time.Second * 10,
+// apiClient is a global HTTP client tuned for weak networks. The total request
+// budget stays at 10s; connection setup and TLS handshake get their own shorter
+// budgets so a broken network cannot consume the whole request budget before the
+// first byte is sent.
+var apiClient = newAPIClient()
+
+func newAPIClient() *http.Client {
+	transport, ok := http.DefaultTransport.(*http.Transport)
+	if !ok {
+		return &http.Client{Timeout: 10 * time.Second}
+	}
+	cloned := transport.Clone()
+	cloned.MaxIdleConns = 100
+	cloned.MaxIdleConnsPerHost = 20
+	cloned.IdleConnTimeout = 90 * time.Second
+	cloned.TLSHandshakeTimeout = 5 * time.Second
+	cloned.ExpectContinueTimeout = time.Second
+	cloned.ResponseHeaderTimeout = 10 * time.Second
+	return &http.Client{Timeout: 10 * time.Second, Transport: cloned}
 }
 
 // ApiResponse represents the standard structure of an API response.
@@ -93,7 +109,7 @@ func ApiPost(ctx context.Context, api string, req, resp any) (err error) {
 	}
 
 	// Set headers for the request.
-	log.ZDebug(ctx, "ApiRequest", "url", reqUrl, "token", ctxInfo.Token(), "body", string(reqBody))
+	log.ZDebug(ctx, "ApiRequest", "url", reqUrl, "bodyLen", len(reqBody))
 	request.ContentLength = int64(len(reqBody))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("operationID", operationID)
@@ -133,7 +149,7 @@ func ApiPost(ctx context.Context, api string, req, resp any) (err error) {
 	}
 
 	// Log the response for debugging purposes.
-	log.ZDebug(ctx, "ApiResponse", "url", reqUrl, "status", response.Status, "body", string(respBody))
+	log.ZDebug(ctx, "ApiResponse", "url", reqUrl, "status", response.Status, "bodyLen", len(respBody))
 
 	// Unmarshal the response body into the ApiResponse structure.
 	var baseApi ApiResponse

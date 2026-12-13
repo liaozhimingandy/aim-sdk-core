@@ -53,12 +53,13 @@ func TriggerCmdMsgSyncInReinstall(ctx context.Context, msg sdk_struct.CmdMsgSync
 	return sendCmd(conversationCh, c2v, timeout)
 }
 
-func TriggerCmdNotification(ctx context.Context, msg sdk_struct.CmdNewMsgComeToConversation, conversationCh chan Cmd2Value) {
+func TriggerCmdNotification(ctx context.Context, msg sdk_struct.CmdNewMsgComeToConversation, conversationCh chan Cmd2Value) error {
 	c2v := Cmd2Value{Cmd: constant.CmdNotification, Value: msg, Ctx: ctx}
 	err := sendCmd(conversationCh, c2v, timeout)
 	if err != nil {
 		log.ZWarn(ctx, "TriggerCmdNotification error", err, "msg", msg)
 	}
+	return err
 }
 
 func TriggerCmdSyncFlag(ctx context.Context, syncFlag int, conversationCh chan Cmd2Value) {

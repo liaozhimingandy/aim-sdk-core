@@ -37,6 +37,30 @@ import (
 	"github.com/aim-im/aim-tools/log"
 )
 
+const (
+	uploadPartMaxAttempts = 3
+	uploadPartTimeout     = 2 * time.Minute
+	uploadPartRetryBase   = 500 * time.Millisecond
+)
+
+// uploadHTTPClient reuses connections across parts. Per-part deadlines are
+// supplied by the request context, so the client itself has no global timeout.
+var uploadHTTPClient = newUploadHTTPClient()
+
+func newUploadHTTPClient() *http.Client {
+	transport, ok := http.DefaultTransport.(*http.Transport)
+	if !ok {
+		return &http.Client{}
+	}
+	cloned := transport.Clone()
+	cloned.MaxIdleConns = 50
+	cloned.MaxIdleConnsPerHost = 10
+	cloned.IdleConnTimeout = 90 * time.Second
+	cloned.TLSHandshakeTimeout = 5 * time.Second
+	cloned.ExpectContinueTimeout = time.Second
+	return &http.Client{Transport: cloned}
+}
+
 type UploadFileReq struct {
 	Filepath    string `json:"filepath"`
 	Name        string `json:"name"`
@@ -173,14 +197,29 @@ func (f *File) UploadFile(ctx context.Context, req *UploadFileReq, cb UploadFile
 		}
 	}
 	continueUpload := uploadedSize > 0
+	var fileOffset int64
 	for i, currentPartSize := range partSizes {
 		partNumber := int32(i + 1)
-		md5Reader := NewMd5Reader(io.LimitReader(file, currentPartSize))
 		if uploadInfo.Bitmap.Get(i) {
-			if _, err := io.Copy(io.Discard, md5Reader); err != nil {
+			if err := file.StartSeek(fileOffset); err != nil {
 				return nil, err
 			}
-		} else {
+			if _, err := io.Copy(io.Discard, io.LimitReader(file, currentPartSize)); err != nil {
+				return nil, err
+			}
+			fileOffset += currentPartSize
+			continue
+		}
+
+		var (
+			md5val string
+			putErr error
+		)
+		for attempt := 0; attempt < uploadPartMaxAttempts; attempt++ {
+			if err := file.StartSeek(fileOffset); err != nil {
+				return nil, err
+			}
+			md5Reader := NewMd5Reader(io.LimitReader(file, currentPartSize))
 			reader := NewProgressReader(md5Reader, func(current int64) {
 				cb.UploadComplete(fileSize, uploadedSize+current, uploadedSize)
 			})
@@ -188,23 +227,38 @@ func (f *File) UploadFile(ctx context.Context, req *UploadFileReq, cb UploadFile
 			if err != nil {
 				return nil, err
 			}
-			if err := f.doPut(ctx, http.DefaultClient, urlval, header, reader, currentPartSize); err != nil {
-				log.ZError(ctx, "doPut", err, "partMd5Val", partMd5Val, "name", req.Name, "partNumber", partNumber)
-				return nil, err
+			putCtx, cancel := context.WithTimeout(ctx, uploadPartTimeout)
+			putErr = f.doPut(putCtx, uploadHTTPClient, urlval, header, reader, currentPartSize)
+			cancel()
+			md5val = md5Reader.Md5()
+			if putErr == nil && md5val == partMd5s[i] {
+				break
 			}
-			uploadedSize += currentPartSize
-			if uploadInfo.DBInfo != nil && uploadInfo.Bitmap != nil {
-				uploadInfo.Bitmap.Set(i)
-				uploadInfo.DBInfo.UploadInfo = base64.StdEncoding.EncodeToString(uploadInfo.Bitmap.Serialize())
-				if err := f.database.UpdateUpload(ctx, uploadInfo.DBInfo); err != nil {
-					log.ZError(ctx, "SetUploadPartPush", err, "partMd5Val", partMd5Val, "name", req.Name, "partNumber", partNumber)
+			if attempt+1 < uploadPartMaxAttempts {
+				log.ZWarn(ctx, "upload part failed, retrying", putErr, "name", req.Name,
+					"partNumber", partNumber, "attempt", attempt+1, "md5", md5val)
+				select {
+				case <-ctx.Done():
+					return nil, ctx.Err()
+				case <-time.After(uploadPartRetryBase * time.Duration(1<<attempt)):
 				}
 			}
 		}
-		md5val := md5Reader.Md5()
+		if putErr != nil {
+			return nil, putErr
+		}
 		if md5val != partMd5s[i] {
 			return nil, fmt.Errorf("upload part %d failed, md5 not match, expect %s, got %s", i, partMd5s[i], md5val)
 		}
+		uploadedSize += currentPartSize
+		if uploadInfo.DBInfo != nil && uploadInfo.Bitmap != nil {
+			uploadInfo.Bitmap.Set(i)
+			uploadInfo.DBInfo.UploadInfo = base64.StdEncoding.EncodeToString(uploadInfo.Bitmap.Serialize())
+			if err := f.database.UpdateUpload(ctx, uploadInfo.DBInfo); err != nil {
+				log.ZError(ctx, "SetUploadPartPush", err, "partMd5Val", partMd5Val, "name", req.Name, "partNumber", partNumber)
+			}
+		}
+		fileOffset += currentPartSize
 		cb.UploadPartComplete(i, currentPartSize, partMd5s[i])
 		log.ZDebug(ctx, "upload part success", "partMd5Val", md5val, "name", req.Name, "partNumber", partNumber)
 	}
@@ -298,7 +352,7 @@ func (f *File) accessURL(ctx context.Context, req *third.AccessURLReq) (*third.A
 }
 
 func (f *File) doHttpReq(req *http.Request) ([]byte, *http.Response, error) {
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := uploadHTTPClient.Do(req)
 	if err != nil {
 		return nil, nil, err
 	}

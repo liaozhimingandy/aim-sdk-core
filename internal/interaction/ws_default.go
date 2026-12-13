@@ -58,6 +58,9 @@ func NewWebSocket(connType int) *Default {
 	return &Default{ConnType: connType}
 }
 func (d *Default) Close() error {
+	if d.conn == nil {
+		return nil
+	}
 	return d.conn.Close()
 }
 
@@ -70,7 +73,11 @@ func (d *Default) ReadMessage() (int, []byte, error) {
 }
 
 func (d *Default) Dial(urlStr string, requestHeader http.Header) (*http.Response, error) {
-	conn, httpResp, err := websocket.DefaultDialer.Dial(urlStr, requestHeader)
+	dialer := *websocket.DefaultDialer
+	if dialer.HandshakeTimeout <= 0 || dialer.HandshakeTimeout > 10*time.Second {
+		dialer.HandshakeTimeout = 10 * time.Second
+	}
+	conn, httpResp, err := dialer.Dial(urlStr, requestHeader)
 	if err == nil {
 		d.conn = conn
 	}

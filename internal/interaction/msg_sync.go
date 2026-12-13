@@ -21,7 +21,6 @@ import (
 	"runtime/debug"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/aim-im/aim-core-sdk/v3/pkg/common"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/constant"
@@ -36,11 +35,17 @@ import (
 )
 
 const (
-	connectPullNums = 1
+	connectPullNums = 10
 	defaultPullNums = 10
 	SplitPullMsgNum = 100
 
 	pullMsgGoroutineLimit = 10
+
+	// A single sync pass may need several rounds when the server truncates a
+	// conversation range. Bound the loop so a malformed/unstable server response
+	// can never keep the SDK spinning forever.
+	maxSyncRounds       = 100
+	maxSyncConvosPerReq = 50
 )
 
 // MsgSyncer is a central hub for message relay, responsible for sequential message gap pulling,
@@ -57,8 +62,9 @@ type MsgSyncer struct {
 	ctx               context.Context       // context
 	reinstalled       bool                  //true if the app was uninstalled and reinstalled
 	isSyncing         bool                  // indicates whether data is being synced
+	pendingSync       bool                  // a trigger arrived while a sync was running
 	isSyncingLock     sync.Mutex            // lock for syncing state
-
+	pullFn            func(context.Context, map[string][2]int64, int64) (*sdkws.PullMessageBySeqsResp, error)
 }
 
 // NewMsgSyncer creates a new instance of the message synchronizer.
@@ -196,10 +202,14 @@ func (m *MsgSyncer) snapshotSyncedMaxSeqs() map[string]int64 {
 func (m *MsgSyncer) advanceSyncedSeqByPull(reqMap map[string][2]int64, msgs, notificationMsgs map[string]*sdkws.PullMsgs) {
 	for conversationID, rng := range reqMap {
 		lastSeq := int64(0)
+		isEnd := false
 		for _, pulled := range []map[string]*sdkws.PullMsgs{msgs, notificationMsgs} {
 			pullMsgs, ok := pulled[conversationID]
 			if !ok || pullMsgs == nil {
 				continue
+			}
+			if pullMsgs.IsEnd {
+				isEnd = true
 			}
 			for _, msg := range pullMsgs.Msgs {
 				if msg != nil && msg.Seq > lastSeq {
@@ -209,6 +219,10 @@ func (m *MsgSyncer) advanceSyncedSeqByPull(reqMap map[string][2]int64, msgs, not
 		}
 		if lastSeq >= rng[0] {
 			m.setSyncedMaxSeq(conversationID, lastSeq)
+		} else if isEnd {
+			// The server explicitly marked this range as exhausted. There are no
+			// messages to consume, but the range must not be pulled forever.
+			m.setSyncedMaxSeq(conversationID, rng[1])
 		}
 	}
 }
@@ -249,28 +263,41 @@ func (m *MsgSyncer) handlePushMsgAndEvent(cmd common.Cmd2Value) {
 	case constant.CmdConnSuccesss:
 		log.ZInfo(cmd.Ctx, "recv long conn mgr connected", "cmd", cmd.Cmd, "value", cmd.Value)
 		if m.startSync() {
-			m.doConnected(cmd.Ctx)
+			go func() {
+				defer m.finishSync()
+				m.doConnected(m.ctx)
+			}()
 		} else {
 			log.ZWarn(cmd.Ctx, "syncing, ignore connected event", nil, "cmd", cmd.Cmd, "value", cmd.Value)
 		}
 	case constant.CmdWakeUpDataSync:
 		log.ZInfo(cmd.Ctx, "app wake up, start sync msgs", "cmd", cmd.Cmd, "value", cmd.Value)
 		if m.startSync() {
-			m.doWakeupDataSync(cmd.Ctx)
+			go func() {
+				defer m.finishSync()
+				m.doWakeupDataSync(m.ctx)
+			}()
 		} else {
 			log.ZWarn(cmd.Ctx, "syncing, ignore wake up event", nil, "cmd", cmd.Cmd, "value", cmd.Value)
 
 		}
 	case constant.CmdIMMessageSync:
 		log.ZInfo(cmd.Ctx, "manually trigger IM message synchronization", "cmd", cmd.Cmd, "value", cmd.Value)
-		m.doIMMessageSync(cmd.Ctx)
+		if m.startSync() {
+			go func() {
+				defer m.finishSync()
+				m.doIMMessageSync(m.ctx)
+			}()
+		} else {
+			log.ZWarn(cmd.Ctx, "syncing, ignore manual sync event", nil, "cmd", cmd.Cmd, "value", cmd.Value)
+		}
 
 	case constant.CmdPushMsg:
 		m.doPushMsg(cmd.Ctx, cmd.Value.(*sdkws.PushMessages))
 	}
 }
 
-func (m *MsgSyncer) compareSeqsAndBatchSync(ctx context.Context, maxSeqToSync map[string]int64, pullNums int64) {
+func (m *MsgSyncer) compareSeqsAndBatchSync(ctx context.Context, maxSeqToSync map[string]int64, pullNums int64) (syncErr error) {
 	needSyncSeqMap := make(map[string][2]int64)
 	//when app reinstalled do not pull notifications messages.
 	if m.reinstalled {
@@ -312,66 +339,86 @@ func (m *MsgSyncer) compareSeqsAndBatchSync(ctx context.Context, maxSeqToSync ma
 				needSyncSeqMap[conversationID] = [2]int64{0, maxSeq}
 			}
 		}
-		defer func() {
+		syncErr = m.syncAndTriggerReinstallMsgs(m.ctx, needSyncSeqMap, pullNums)
+		if syncErr == nil {
 			if err := m.db.SetAppSDKVersion(ctx, &model_struct.LocalAppSDKVersion{
 				Installed: true,
 			}); err != nil {
 				log.ZError(ctx, "SetAppSDKVersion err", err)
-			}
-			m.reinstalled = false
-		}()
-		_ = m.syncAndTriggerReinstallMsgs(m.ctx, needSyncSeqMap, pullNums)
-	} else {
-		for conversationID, maxSeq := range maxSeqToSync {
-			if syncedMaxSeq, ok := m.getSyncedMaxSeq(conversationID); ok {
-				if maxSeq > syncedMaxSeq {
-					needSyncSeqMap[conversationID] = [2]int64{syncedMaxSeq + 1, maxSeq}
-				}
+				syncErr = err
 			} else {
-				if maxSeq != 0 { // seq is 0, no need to sync
-					needSyncSeqMap[conversationID] = [2]int64{0, maxSeq}
-				}
+				m.reinstalled = false
 			}
 		}
-		_ = m.syncAndTriggerMsgs(m.ctx, needSyncSeqMap, pullNums)
+		return syncErr
 	}
+	for conversationID, maxSeq := range maxSeqToSync {
+		if syncedMaxSeq, ok := m.getSyncedMaxSeq(conversationID); ok {
+			if maxSeq > syncedMaxSeq {
+				needSyncSeqMap[conversationID] = [2]int64{syncedMaxSeq + 1, maxSeq}
+			}
+		} else {
+			if maxSeq != 0 { // seq is 0, no need to sync
+				needSyncSeqMap[conversationID] = [2]int64{0, maxSeq}
+			}
+		}
+	}
+	if err := m.syncAndTriggerMsgs(m.ctx, needSyncSeqMap, pullNums); err != nil {
+		log.ZError(ctx, "syncAndTriggerMsgs failed", err)
+		return err
+	}
+	return nil
 }
 
-// startSync checks if the sync is already in progress.
-// If syncing is in progress, it returns false. Otherwise, it starts syncing and returns true.
+// startSync claims the single sync slot. The caller must call finishSync when
+// the actual work completes; using a fixed 5-second timer allowed overlapping
+// syncs on slow networks and dropped wake-up events on fast ones.
 func (m *MsgSyncer) startSync() bool {
 	m.isSyncingLock.Lock()
 	defer m.isSyncingLock.Unlock()
-
 	if m.isSyncing {
-		// If already syncing, return false
+		// Do not drop a reconnect/wake-up trigger that arrives while a slow sync
+		// is still running. Re-run one connection sync when the current pass ends.
+		m.pendingSync = true
 		return false
 	}
-
-	// Set syncing to true and start the sync
 	m.isSyncing = true
-
-	// Create a goroutine that waits for 5 seconds and then sets isSyncing to false
-	go func() {
-		time.Sleep(5 * time.Second)
-		m.isSyncingLock.Lock()
-		m.isSyncing = false
-		m.isSyncingLock.Unlock()
-	}()
-
 	return true
+}
+
+func (m *MsgSyncer) finishSync() {
+	m.isSyncingLock.Lock()
+	m.isSyncing = false
+	pending := m.pendingSync
+	m.pendingSync = false
+	m.isSyncingLock.Unlock()
+
+	if pending {
+		select {
+		case <-m.ctx.Done():
+			return
+		default:
+		}
+		if err := common.TriggerCmdConnected(m.ctx, m.recvCh); err != nil {
+			log.ZWarn(m.ctx, "re-run pending sync trigger failed", err)
+		}
+	}
 }
 
 func (m *MsgSyncer) doPushMsg(ctx context.Context, push *sdkws.PushMessages) {
 	log.ZDebug(ctx, "push msgs", "push", push, "syncedMaxSeqs", m.snapshotSyncedMaxSeqs())
-	m.pushTriggerAndSync(ctx, push.Msgs, m.triggerConversation)
-	m.pushTriggerAndSync(ctx, push.NotificationMsgs, m.triggerNotification)
+	if err := m.pushTriggerAndSync(ctx, push.Msgs, m.triggerConversation); err != nil {
+		log.ZError(ctx, "push message trigger failed", err)
+	}
+	if err := m.pushTriggerAndSync(ctx, push.NotificationMsgs, m.triggerNotification); err != nil {
+		log.ZError(ctx, "push notification trigger failed", err)
+	}
 }
 
 func (m *MsgSyncer) pushTriggerAndSync(ctx context.Context, pushMessages map[string]*sdkws.PullMsgs,
-	triggerFunc func(ctx context.Context, msgs map[string]*sdkws.PullMsgs) error) {
+	triggerFunc func(ctx context.Context, msgs map[string]*sdkws.PullMsgs) error) error {
 	if len(pushMessages) == 0 {
-		return
+		return nil
 	}
 
 	needSyncSeqMap := make(map[string][2]int64)
@@ -385,9 +432,11 @@ func (m *MsgSyncer) pushTriggerAndSync(ctx context.Context, pushMessages map[str
 
 		for _, msg := range msgs.Msgs {
 			if msg.Seq == 0 {
-				_ = triggerFunc(ctx, map[string]*sdkws.PullMsgs{
+				if err := triggerFunc(ctx, map[string]*sdkws.PullMsgs{
 					conversationID: {Msgs: []*sdkws.MsgData{msg}},
-				})
+				}); err != nil {
+					return err
+				}
 				continue
 			}
 			lastSeq = msg.Seq
@@ -403,7 +452,6 @@ func (m *MsgSyncer) pushTriggerAndSync(ctx context.Context, pushMessages map[str
 		if lastSeq == expectedLast {
 			log.ZDebug(ctx, "trigger msgs", "conversationID", conversationID, "msgs", storageMsgs)
 			res[conversationID] = &sdkws.PullMsgs{Msgs: storageMsgs}
-			m.setSyncedMaxSeq(conversationID, lastSeq)
 		} else if lastSeq > syncedMaxSeq {
 			// must pull message when message type is notification
 			needSyncSeqMap[conversationID] = [2]int64{
@@ -414,9 +462,39 @@ func (m *MsgSyncer) pushTriggerAndSync(ctx context.Context, pushMessages map[str
 	}
 
 	if len(res) > 0 {
-		_ = triggerFunc(ctx, res)
+		if err := triggerFunc(ctx, res); err != nil {
+			// The local consumer did not accept the batch. Do not advance the
+			// watermark; schedule the exact range for the pull path instead.
+			for conversationID, pulls := range res {
+				syncedMaxSeq, _ := m.getSyncedMaxSeq(conversationID)
+				last := lastSeqOfPull(pulls)
+				if last <= syncedMaxSeq {
+					continue
+				}
+				needSyncSeqMap[conversationID] = mergeSeqRange(
+					needSyncSeqMap[conversationID], [2]int64{syncedMaxSeq + 1, last})
+			}
+		} else {
+			for conversationID, pulls := range res {
+				m.setSyncedMaxSeq(conversationID, lastSeqOfPull(pulls))
+			}
+		}
 	}
-	m.syncAndTriggerMsgs(ctx, needSyncSeqMap, defaultPullNums)
+
+	return m.syncAndTriggerMsgs(ctx, needSyncSeqMap, defaultPullNums)
+}
+
+func mergeSeqRange(current [2]int64, next [2]int64) [2]int64 {
+	if current[0] == 0 && current[1] == 0 {
+		return next
+	}
+	if next[0] < current[0] {
+		current[0] = next[0]
+	}
+	if next[1] > current[1] {
+		current[1] = next[1]
+	}
+	return current
 }
 
 // Called after successful reconnection to synchronize the latest message
@@ -435,7 +513,11 @@ func (m *MsgSyncer) doConnected(ctx context.Context) {
 	} else {
 		log.ZDebug(m.ctx, "get max seq success", "resp", resp.MaxSeqs)
 	}
-	m.compareSeqsAndBatchSync(ctx, resp.MaxSeqs, connectPullNums)
+	if err := m.compareSeqsAndBatchSync(ctx, resp.MaxSeqs, connectPullNums); err != nil {
+		log.ZError(m.ctx, "compareSeqsAndBatchSync failed", err)
+		common.TriggerCmdSyncFlag(m.ctx, constant.MsgSyncFailed, m.conversationCh)
+		return
+	}
 	if reinstalled {
 		common.TriggerCmdSyncFlag(m.ctx, constant.AppDataSyncFinish, m.conversationCh)
 	} else {
@@ -452,7 +534,9 @@ func (m *MsgSyncer) doWakeupDataSync(ctx context.Context) {
 	} else {
 		log.ZDebug(m.ctx, "get max seq success", "resp", resp.MaxSeqs)
 	}
-	m.compareSeqsAndBatchSync(ctx, resp.MaxSeqs, defaultPullNums)
+	if err := m.compareSeqsAndBatchSync(ctx, resp.MaxSeqs, defaultPullNums); err != nil {
+		log.ZError(m.ctx, "compareSeqsAndBatchSync failed", err)
+	}
 }
 
 func (m *MsgSyncer) doIMMessageSync(ctx context.Context) {
@@ -463,7 +547,9 @@ func (m *MsgSyncer) doIMMessageSync(ctx context.Context) {
 	} else {
 		log.ZDebug(m.ctx, "get max seq success", "resp", resp.MaxSeqs)
 	}
-	m.compareSeqsAndBatchSync(ctx, resp.MaxSeqs, defaultPullNums)
+	if err := m.compareSeqsAndBatchSync(ctx, resp.MaxSeqs, defaultPullNums); err != nil {
+		log.ZError(m.ctx, "compareSeqsAndBatchSync failed", err)
+	}
 }
 
 func IsNotification(conversationID string) bool {
@@ -475,59 +561,94 @@ func (m *MsgSyncer) syncAndTriggerMsgs(ctx context.Context, seqMap map[string][2
 		log.ZDebug(ctx, "nothing to sync", "syncMsgNum", syncMsgNum)
 		return nil
 	}
-
-	log.ZDebug(ctx, "current sync seqMap", "seqMap", seqMap)
-	var (
-		tempSeqMap = make(map[string][2]int64, 50)
-		msgNum     = 0
-	)
-
-	for k, v := range seqMap {
-		oneConversationSyncNum := v[1] - v[0] + 1
-		tempSeqMap[k] = v
-		// For notification conversations, use oneConversationSyncNum directly
-		if IsNotification(k) {
-			msgNum += int(oneConversationSyncNum)
-		} else {
-			// For regular conversations, ensure msgNum is the minimum of oneConversationSyncNum and syncMsgNum
-			currentSyncMsgNum := int64(0)
-			if oneConversationSyncNum > syncMsgNum {
-				currentSyncMsgNum = syncMsgNum
-			} else {
-				currentSyncMsgNum = oneConversationSyncNum
-			}
-			msgNum += int(currentSyncMsgNum)
-		}
-
-		// If accumulated msgNum reaches SplitPullMsgNum, trigger a batch pull
-		if msgNum >= SplitPullMsgNum {
-			resp, err := m.pullMsgBySeqRange(ctx, tempSeqMap, syncMsgNum)
-			if err != nil {
-				log.ZError(ctx, "syncMsgFromServer error", err, "tempSeqMap", tempSeqMap)
-				return err
-			}
-			_ = m.triggerConversation(ctx, resp.Msgs)
-			_ = m.triggerNotification(ctx, resp.NotificationMsgs)
-			m.advanceSyncedSeqByPull(tempSeqMap, resp.Msgs, resp.NotificationMsgs)
-			// Reset tempSeqMap and msgNum to handle the next batch
-			tempSeqMap = make(map[string][2]int64, 50)
-			msgNum = 0
-		}
+	if syncMsgNum <= 0 {
+		syncMsgNum = defaultPullNums
 	}
 
-	// Handle remaining messages to ensure all are synced
-	if len(tempSeqMap) > 0 {
-		resp, err := m.pullMsgBySeqRange(ctx, tempSeqMap, syncMsgNum)
+	pending := make(map[string][2]int64, len(seqMap))
+	for conversationID, rng := range seqMap {
+		if rng[1] < rng[0] {
+			continue
+		}
+		pending[conversationID] = rng
+	}
+
+	for round := 0; len(pending) > 0; round++ {
+		if round >= maxSyncRounds {
+			return fmt.Errorf("message sync exceeded %d rounds, remaining conversations: %d", maxSyncRounds, len(pending))
+		}
+
+		batch := make(map[string][2]int64, min(len(pending), maxSyncConvosPerReq))
+		for conversationID, rng := range pending {
+			batch[conversationID] = rng
+			if len(batch) >= maxSyncConvosPerReq {
+				break
+			}
+		}
+
+		resp, err := m.pullMsgBySeqRange(ctx, batch, syncMsgNum)
 		if err != nil {
-			log.ZError(ctx, "syncMsgFromServer error", err, "tempSeqMap", tempSeqMap)
+			log.ZError(ctx, "syncMsgFromServer error", err, "batch", batch)
 			return err
 		}
-		_ = m.triggerConversation(ctx, resp.Msgs)
-		_ = m.triggerNotification(ctx, resp.NotificationMsgs)
-		m.advanceSyncedSeqByPull(tempSeqMap, resp.Msgs, resp.NotificationMsgs)
+		if err := m.triggerConversation(ctx, resp.Msgs); err != nil {
+			return err
+		}
+		if err := m.triggerNotification(ctx, resp.NotificationMsgs); err != nil {
+			return err
+		}
+		// Advance only after the local consumer accepted the batch. If the
+		// trigger fails, the persisted watermark stays behind and the next sync
+		// pass will pull the same range again.
+		m.advanceSyncedSeqByPull(batch, resp.Msgs, resp.NotificationMsgs)
+
+		for conversationID, rng := range batch {
+			delete(pending, conversationID)
+			pulls := pullForConversation(resp, conversationID)
+			if pulls == nil || len(pulls.Msgs) == 0 {
+				// No data returned (deleted range, empty conversation, or a
+				// transient server omission). Break this range instead of retrying
+				// it forever; the next push/connection will reconcile the gap.
+				continue
+			}
+			lastSeq := lastSeqOfPull(pulls)
+			if pulls.IsEnd || lastSeq >= rng[1] {
+				continue
+			}
+			if lastSeq < rng[0] {
+				continue
+			}
+			pending[conversationID] = [2]int64{lastSeq + 1, rng[1]}
+		}
 	}
 
 	return nil
+}
+
+func pullForConversation(resp *sdkws.PullMessageBySeqsResp, conversationID string) *sdkws.PullMsgs {
+	if resp == nil {
+		return nil
+	}
+	if pulls, ok := resp.Msgs[conversationID]; ok && pulls != nil {
+		return pulls
+	}
+	if pulls, ok := resp.NotificationMsgs[conversationID]; ok && pulls != nil {
+		return pulls
+	}
+	return nil
+}
+
+func lastSeqOfPull(pulls *sdkws.PullMsgs) int64 {
+	var last int64
+	if pulls == nil {
+		return last
+	}
+	for _, msg := range pulls.Msgs {
+		if msg != nil && msg.Seq > last {
+			last = msg.Seq
+		}
+	}
+	return last
 }
 
 // Fragment synchronization message, seq refresh after successful trigger
@@ -554,8 +675,12 @@ func (m *MsgSyncer) syncAndTriggerReinstallMsgs(ctx context.Context, seqMap map[
 					return err
 				}
 				m.checkMessagesAndGetLastMessage(ctx, resp.Msgs)
-				_ = m.triggerReinstallConversation(ctx, resp.Msgs, total)
-				_ = m.triggerNotification(ctx, resp.NotificationMsgs)
+				if err := m.triggerReinstallConversation(ctx, resp.Msgs, total); err != nil {
+					return err
+				}
+				if err := m.triggerNotification(ctx, resp.NotificationMsgs); err != nil {
+					return err
+				}
 				m.advanceSyncedSeqByPull(tempSeqMap, resp.Msgs, resp.NotificationMsgs)
 
 				// renew
@@ -572,8 +697,12 @@ func (m *MsgSyncer) syncAndTriggerReinstallMsgs(ctx context.Context, seqMap map[
 			}
 
 			m.checkMessagesAndGetLastMessage(ctx, resp.Msgs)
-			_ = m.triggerReinstallConversation(ctx, resp.Msgs, total)
-			_ = m.triggerNotification(ctx, resp.NotificationMsgs)
+			if err := m.triggerReinstallConversation(ctx, resp.Msgs, total); err != nil {
+				return err
+			}
+			if err := m.triggerNotification(ctx, resp.NotificationMsgs); err != nil {
+				return err
+			}
 			m.advanceSyncedSeqByPull(tempSeqMap, resp.Msgs, resp.NotificationMsgs)
 		}
 	} else {
@@ -618,6 +747,9 @@ func (m *MsgSyncer) checkMessagesAndGetLastMessage(ctx context.Context, messages
 
 func (m *MsgSyncer) pullMsgBySeqRange(ctx context.Context, seqMap map[string][2]int64, syncMsgNum int64) (resp *sdkws.PullMessageBySeqsResp, err error) {
 	log.ZDebug(ctx, "pullMsgBySeqRange", "seqMap", seqMap, "syncMsgNum", syncMsgNum)
+	if m.pullFn != nil {
+		return m.pullFn(ctx, seqMap, syncMsgNum)
+	}
 
 	req := sdkws.PullMessageBySeqsReq{UserID: m.loginUserID}
 	for conversationID, seqs := range seqMap {
@@ -684,10 +816,8 @@ func (m *MsgSyncer) triggerReinstallConversation(ctx context.Context, msgs map[s
 
 func (m *MsgSyncer) triggerNotification(ctx context.Context, msgs map[string]*sdkws.PullMsgs) error {
 	if len(msgs) > 0 {
-		common.TriggerCmdNotification(ctx, sdk_struct.CmdNewMsgComeToConversation{Msgs: msgs}, m.conversationCh)
-	} else {
-		log.ZDebug(ctx, "triggerNotification is nil", "notifications", msgs)
+		return common.TriggerCmdNotification(ctx, sdk_struct.CmdNewMsgComeToConversation{Msgs: msgs}, m.conversationCh)
 	}
+	log.ZDebug(ctx, "triggerNotification is nil", "notifications", msgs)
 	return nil
-
 }

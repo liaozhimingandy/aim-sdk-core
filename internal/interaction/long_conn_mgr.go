@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"runtime"
 	"runtime/debug"
 	"strconv"
@@ -28,9 +29,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/aim-im/aim-tools/mcontext"
 	"github.com/golang/protobuf/proto"
 	"github.com/gorilla/websocket"
-	"github.com/aim-im/aim-tools/mcontext"
 
 	"github.com/aim-im/aim-core-sdk/v3/aim_sdk_callback"
 	"github.com/aim-im/aim-core-sdk/v3/pkg/ccontext"
@@ -57,8 +58,10 @@ const (
 	// Maximum message size allowed from peer.
 	maxMessageSize = 1024 * 1024
 
-	//Maximum number of reconnection attempts
-	maxReconnectAttempts = 300
+	// AIM server enforces a 50 KiB WebSocket read limit. Reject oversized
+	// outbound frames locally instead of letting the server tear down the
+	// connection and force a full reconnect.
+	maxServerFrameSize = 50 * 1024
 
 	sendAndWaitTime  = time.Second * 10
 	sendChainMaxWait = 3 * time.Second
@@ -89,10 +92,15 @@ type LongConnMgr struct {
 	userOnline func(map[string][]int32)
 	// Buffered channel of outbound messages.
 	send               chan Message
+	sendClosed         chan struct{}
+	sendCloseOnce      sync.Once
+	sendMu             sync.Mutex
+	sendStopped        bool
 	pushMsgAndMaxSeqCh chan common.Cmd2Value
 	conversationCh     chan common.Cmd2Value
 	loginMgrCh         chan common.Cmd2Value
 	closedErr          error
+	closedErrMu        sync.Mutex
 	ctx                context.Context
 	IsCompression      bool
 	Syncer             *WsRespAsyn
@@ -114,6 +122,7 @@ type Message struct {
 	Message GeneralWsReq
 	Resp    chan *GeneralWsResp
 	Order   *ccontext.SendOrderInfo
+	Ctx     context.Context
 }
 
 type laneState struct {
@@ -146,6 +155,7 @@ func NewLongConnMgr(ctx context.Context, listener aim_sdk_callback.OnConnListene
 		sub:                newSubscription(),
 	}
 	l.send = make(chan Message, 10)
+	l.sendClosed = make(chan struct{})
 	l.conn = NewWebSocket(WebSocket)
 	l.connWrite = new(sync.Mutex)
 	l.ctx = ctx
@@ -155,6 +165,18 @@ func NewLongConnMgr(ctx context.Context, listener aim_sdk_callback.OnConnListene
 
 func (c *LongConnMgr) RegisterSendOrder(lane ccontext.SendOrderLane, seq int64, deadline time.Time) {
 	// no-op after simplification
+}
+
+func (c *LongConnMgr) setClosedErr(err error) {
+	c.closedErrMu.Lock()
+	c.closedErr = err
+	c.closedErrMu.Unlock()
+}
+
+func (c *LongConnMgr) getClosedErr() error {
+	c.closedErrMu.Lock()
+	defer c.closedErrMu.Unlock()
+	return c.closedErr
 }
 
 func (c *LongConnMgr) Run(ctx context.Context) {
@@ -178,8 +200,23 @@ func (c *LongConnMgr) SendReqWaitResp(ctx context.Context, m proto.Message, reqI
 		},
 		Resp:  make(chan *GeneralWsResp, 1),
 		Order: orderInfo,
+		Ctx:   ctx,
 	}
-	c.send <- msg
+	c.sendMu.Lock()
+	if c.sendStopped {
+		c.sendMu.Unlock()
+		return ErrClientClosed
+	}
+	select {
+	case c.send <- msg:
+		c.sendMu.Unlock()
+	case <-c.sendClosed:
+		c.sendMu.Unlock()
+		return ErrClientClosed
+	case <-ctx.Done():
+		c.sendMu.Unlock()
+		return sdkerrs.ErrCtxDeadline
+	}
 	log.ZDebug(ctx, "send message to send channel success", "msg", m, "reqIdentifier", reqIdentifier)
 	select {
 	case <-ctx.Done():
@@ -216,13 +253,13 @@ func (c *LongConnMgr) readPump(ctx context.Context) {
 	log.ZDebug(ctx, "readPump start", "goroutine ID:", getGoroutineID())
 	defer func() {
 		_ = c.close()
-		log.ZWarn(c.ctx, "readPump closed", c.closedErr)
+		log.ZWarn(c.ctx, "readPump closed", c.getClosedErr())
 	}()
 	connNum := 0
 	for {
 		select {
 		case <-ctx.Done():
-			c.closedErr = ctx.Err()
+			c.setClosedErr(ctx.Err())
 			log.ZInfo(c.ctx, "readPump done, sdk logout.....")
 			return
 		default:
@@ -230,7 +267,7 @@ func (c *LongConnMgr) readPump(ctx context.Context) {
 		ctx = ccontext.WithOperationID(ctx, utils.OperationIDGenerator())
 		needRecon, err := c.reConn(ctx, &connNum)
 		if !needRecon {
-			c.closedErr = err
+			c.setClosedErr(err)
 			return
 		}
 		if err != nil {
@@ -249,18 +286,26 @@ func (c *LongConnMgr) readPump(ctx context.Context) {
 		}
 		switch messageType {
 		case MessageBinary:
-			err := c.handleMessage(message)
-			if err != nil {
-				c.closedErr = err
+			if err := c.handleMessage(message); err != nil {
+				if isRecoverableFrameError(err) {
+					log.ZWarn(c.ctx, "skip recoverable websocket frame", err)
+					continue
+				}
+				c.setClosedErr(err)
 				return
 			}
 		case MessageText:
-			c.closedErr = ErrNotSupportMessageProtocol
-			return
+			// Native AIM server sends binary frames. A stray text frame must not
+			// permanently stop the reconnect loop.
+			log.ZWarn(c.ctx, "skip unsupported text websocket frame", nil)
+			continue
 		case CloseMessage:
-			c.closedErr = ErrClientClosed
-			return
+			c.setClosedErr(ErrClientClosed)
+			_ = c.close()
+			continue
 		default:
+			log.ZWarn(c.ctx, "skip unknown websocket message type", nil, "messageType", messageType)
+			continue
 		}
 	}
 }
@@ -282,8 +327,9 @@ func (c *LongConnMgr) writePump(ctx context.Context) {
 	log.ZDebug(ctx, "writePump start", "goroutine ID:", getGoroutineID())
 
 	defer func() {
+		c.stopSend()
+		c.mb.Close()
 		c.close()
-		close(c.send)
 	}()
 	textLane := newLaneState(ccontext.SendOrderLaneText)
 	mediaLane := newLaneState(ccontext.SendOrderLaneMedia)
@@ -298,8 +344,11 @@ func (c *LongConnMgr) writePump(ctx context.Context) {
 		}
 		select {
 		case <-ctx.Done():
-			c.closedErr = ctx.Err()
+			c.setClosedErr(ctx.Err())
 			log.ZInfo(c.ctx, "writePump done, sdk logout.....")
+			return
+		case <-c.sendClosed:
+			c.setClosedErr(ErrClientClosed)
 			return
 		case message, ok := <-c.send:
 			if !ok {
@@ -309,7 +358,7 @@ func (c *LongConnMgr) writePump(ctx context.Context) {
 				if err != nil {
 					log.ZError(c.ctx, "send close message error", err)
 				}
-				c.closedErr = ErrChanClosed
+				c.setClosedErr(ErrChanClosed)
 				return
 			}
 			c.processIncomingMessage(textLane, mediaLane, message)
@@ -396,24 +445,74 @@ func laneByType(laneType ccontext.SendOrderLane, textLane, mediaLane *laneState)
 func (c *LongConnMgr) dispatchMessage(message Message) {
 	log.ZDebug(c.ctx, "writePump recv message", "reqIdentifier", message.Message.ReqIdentifier,
 		"operationID", message.Message.OperationID, "sendID", message.Message.SendID)
-	resp, err := c.sendAndWaitResp(&message.Message)
-	if err != nil {
-		resp = &GeneralWsResp{
-			ReqIdentifier: message.Message.ReqIdentifier,
-			OperationID:   message.Message.OperationID,
-			Data:          nil,
+
+	// A request cancelled while queued must not be written. Its caller has
+	// already stopped waiting, and writing it would only add server-side work.
+	if message.Ctx != nil {
+		select {
+		case <-message.Ctx.Done():
+			c.notifyMessageResp(message, sdkerrs.ErrCtxDeadline)
+			return
+		default:
 		}
-		if code, ok := errs.Unwrap(err).(errs.CodeError); ok {
+	}
+
+	// The writer only writes. Waiting for a response is moved to a per-request
+	// goroutine, so a slow response can never block heartbeat or later messages.
+	tempChan, err := c.writeBinaryMsgAndNotRetry(&message.Message)
+	if err != nil {
+		c.setClosedErr(err)
+		_ = c.close()
+		c.notifyMessageResp(message, err)
+		return
+	}
+	go c.waitMessageResp(message, tempChan)
+}
+
+func (c *LongConnMgr) waitMessageResp(message Message, tempChan chan *GeneralWsResp) {
+	ctx := message.Ctx
+	if ctx == nil {
+		ctx = c.ctx
+	}
+	timer := time.NewTimer(sendAndWaitTime)
+	defer timer.Stop()
+	defer c.Syncer.DelCh(message.Message.MsgIncr)
+
+	select {
+	case resp, ok := <-tempChan:
+		if !ok || resp == nil {
+			c.notifyMessageResp(message, sdkerrs.ErrNetwork.WrapMsg("response channel closed"))
+			return
+		}
+		if message.Resp != nil {
+			_ = c.Syncer.notifyCh(message.Resp, resp, 1)
+		}
+	case <-timer.C:
+		c.notifyMessageResp(message, sdkerrs.ErrNetworkTimeOut)
+	case <-ctx.Done():
+		c.notifyMessageResp(message, sdkerrs.ErrCtxDeadline)
+	}
+}
+
+func (c *LongConnMgr) notifyMessageResp(message Message, cause error) {
+	if message.Resp == nil {
+		return
+	}
+	resp := &GeneralWsResp{
+		ReqIdentifier: message.Message.ReqIdentifier,
+		OperationID:   message.Message.OperationID,
+	}
+	if cause != nil {
+		if code, ok := errs.Unwrap(cause).(errs.CodeError); ok {
 			resp.ErrCode = code.Code()
 			resp.ErrMsg = code.Msg()
 		} else {
-			log.ZError(c.ctx, "writeBinaryMsgAndRetry failed", err, "wsReq", message.Message)
+			resp.ErrCode = int(sdkerrs.NetworkError)
+			resp.ErrMsg = cause.Error()
+			log.ZError(c.ctx, "send binary message failed", cause, "reqIdentifier", message.Message.ReqIdentifier)
 		}
-
 	}
-	if nErr := c.Syncer.notifyCh(message.Resp, resp, 1); nErr != nil {
-		log.ZError(c.ctx, "TriggerCmdNewMsgCome failed", nErr, "wsResp", resp)
-	}
+	_ = c.Syncer.notifyCh(message.Resp, resp, 1)
 }
 
 func (c *LongConnMgr) heartbeat(ctx context.Context) {
@@ -454,6 +553,8 @@ func (c *LongConnMgr) sendPingMessage(ctx context.Context) {
 		c.conn.SetWriteDeadline(writeWait)
 		if err := c.conn.WriteMessage(PingMessage, []byte(opid)); err != nil {
 			log.ZWarn(ctx, "ping Message failed", err, "goroutine ID:", getGoroutineID(), "opid", opid)
+			c.setClosedErr(err)
+			_ = c.close()
 			return
 		}
 	} else {
@@ -503,6 +604,19 @@ func (l *laneState) hasGap() bool {
 	return true
 }
 
+func redactURLToken(raw string) string {
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return "<invalid websocket url>"
+	}
+	query := parsed.Query()
+	if query.Get("token") != "" {
+		query.Set("token", "***")
+		parsed.RawQuery = query.Encode()
+	}
+	return parsed.String()
+}
+
 func getGoroutineID() int64 {
 	buf := make([]byte, 64)
 	buf = buf[:runtime.Stack(buf, false)]
@@ -512,43 +626,6 @@ func getGoroutineID() int64 {
 		return 0
 	}
 	return id
-}
-
-func (c *LongConnMgr) sendAndWaitResp(msg *GeneralWsReq) (*GeneralWsResp, error) {
-	tempChan, err := c.writeBinaryMsgAndRetry(msg)
-	defer c.Syncer.DelCh(msg.MsgIncr)
-	if err != nil {
-		return nil, err
-	} else {
-		select {
-		case resp := <-tempChan:
-			return resp, nil
-		case <-time.After(sendAndWaitTime):
-			return nil, sdkerrs.ErrNetworkTimeOut
-		}
-
-	}
-}
-
-func (c *LongConnMgr) writeBinaryMsgAndRetry(msg *GeneralWsReq) (chan *GeneralWsResp, error) {
-	msgIncr, tempChan := c.Syncer.AddCh(msg.SendID)
-	msg.MsgIncr = msgIncr
-	if c.GetConnectionStatus() != Connected && msg.ReqIdentifier == constant.GetNewestSeq {
-		return tempChan, sdkerrs.ErrNetwork.WrapMsg("connection closed,conning...")
-	}
-	for i := 0; i < maxReconnectAttempts; i++ {
-		err := c.writeBinaryMsg(*msg)
-		if err != nil {
-			log.ZError(c.ctx, "send binary message error", err, "message", msg)
-			c.closedErr = err
-			_ = c.close()
-			time.Sleep(time.Second * 1)
-			continue
-		} else {
-			return tempChan, nil
-		}
-	}
-	return nil, sdkerrs.ErrNetwork.WrapMsg("send binary message error")
 }
 
 func (c *LongConnMgr) writeBinaryMsgAndNotRetry(msg *GeneralWsReq) (chan *GeneralWsResp, error) {
@@ -608,9 +685,38 @@ func (c *LongConnMgr) writeBinaryMsgNoLock(req GeneralWsReq) error {
 		if compressErr != nil {
 			return compressErr
 		}
+		if len(resultBuf) > maxServerFrameSize {
+			return sdkerrs.ErrSdkInternal.WrapMsg(fmt.Sprintf("websocket frame exceeds server limit: %d > %d", len(resultBuf), maxServerFrameSize))
+		}
 		return c.conn.WriteMessage(MessageBinary, resultBuf)
 	} else {
+		if len(encodeBuf) > maxServerFrameSize {
+			return sdkerrs.ErrSdkInternal.WrapMsg(fmt.Sprintf("websocket frame exceeds server limit: %d > %d", len(encodeBuf), maxServerFrameSize))
+		}
 		return c.conn.WriteMessage(MessageBinary, encodeBuf)
+	}
+}
+
+func (c *LongConnMgr) stopSend() {
+	// Close the signal before taking the lock: a sender may be holding sendMu
+	// while blocked on a full channel, and must be able to observe the signal.
+	c.sendCloseOnce.Do(func() {
+		close(c.sendClosed)
+	})
+	c.sendMu.Lock()
+	defer c.sendMu.Unlock()
+	if c.sendStopped {
+		return
+	}
+	c.sendStopped = true
+	// Fail every request that was already queued but will never be written.
+	for {
+		select {
+		case message := <-c.send:
+			c.notifyMessageResp(message, ErrClientClosed)
+		default:
+			return
+		}
 	}
 }
 
@@ -621,8 +727,27 @@ func (c *LongConnMgr) close() error {
 		return nil
 	}
 	c.connStatus = Closed
-	log.ZWarn(c.ctx, "conn closed", c.closedErr)
+	log.ZWarn(c.ctx, "conn closed", c.getClosedErr())
 	return c.conn.Close()
+}
+
+func isRecoverableFrameError(err error) bool {
+	if err == nil {
+		return false
+	}
+	if err == sdkerrs.ErrMsgDeCompression || err == sdkerrs.ErrMsgDecodeBinaryWs ||
+		err == sdkerrs.ErrMsgBinaryTypeNotSupport {
+		return true
+	}
+	if code, ok := errs.Unwrap(err).(errs.CodeError); ok {
+		switch code.Code() {
+		case sdkerrs.MsgDeCompressionError,
+			sdkerrs.MsgDecodeBinaryWsError,
+			sdkerrs.MsgBinaryTypeNotSupportError:
+			return true
+		}
+	}
+	return false
 }
 
 func (c *LongConnMgr) handleMessage(message []byte) error {
@@ -792,8 +917,6 @@ func (c *LongConnMgr) reConn(ctx context.Context, num *int) (needRecon bool, err
 	if c.IsConnected() {
 		return true, nil
 	}
-	c.connWrite.Lock()
-	defer c.connWrite.Unlock()
 	c.listener.OnConnecting()
 	c.SetConnectionStatus(Connecting)
 	url := fmt.Sprintf("%s?sendID=%s&token=%s&platformID=%d&operationID=%s&isBackground=%t",
@@ -802,7 +925,9 @@ func (c *LongConnMgr) reConn(ctx context.Context, num *int) (needRecon bool, err
 	if c.IsCompression {
 		url += fmt.Sprintf("&compression=%s", "gzip")
 	}
-	log.ZDebug(ctx, "conn start", "url", url)
+	log.ZDebug(ctx, "conn start", "url", redactURLToken(url))
+	// Dial must not hold connWrite. A slow or half-open handshake would otherwise
+	// block every business write and every heartbeat for the whole handshake.
 	resp, err := c.conn.Dial(url, nil)
 	if err != nil {
 		c.SetConnectionStatus(Closed)
@@ -839,20 +964,37 @@ func (c *LongConnMgr) reConn(ctx context.Context, num *int) (needRecon bool, err
 		c.listener.OnConnectFailed(sdkerrs.NetworkError, err.Error())
 		return true, err
 	}
-	if err := c.writeConnFirstSubMsg(ctx); err != nil {
+	// Close() may be called while the handshake is in flight. Publish the new
+	// socket only if the manager is still Connecting, and do that atomically so a
+	// concurrent Close cannot be overwritten by a Connected state.
+	c.w.Lock()
+	if c.connStatus != Connecting {
+		c.w.Unlock()
+		_ = c.conn.Close()
+		return true, ErrClientClosed
+	}
+	c.connStatus = Connected
+	c.w.Unlock()
+
+	// Publish the new connection and write the first subscription while holding
+	// connWrite, so no business frame can race ahead of it. The lock is held only
+	// for one bounded write, not for the handshake.
+	c.connWrite.Lock()
+	c.conn.SetPongHandler(c.pongHandler)
+	c.conn.SetPingHandler(c.pingHandler)
+	c.ctx = newContext(c.conn.LocalAddr())
+	c.ctx = context.WithValue(ctx, "ConnContext", c.ctx)
+	err = c.writeConnFirstSubMsg(ctx)
+	c.connWrite.Unlock()
+	if err != nil {
 		log.ZError(ctx, "first write user online sub info error", err)
 		ccontext.GetApiErrCodeCallback(ctx).OnError(ctx, err)
 		c.listener.OnConnectFailed(sdkerrs.NetworkError, err.Error())
-		c.conn.Close()
+		_ = c.close()
 		return true, err
 	}
 	c.listener.OnConnectSuccess()
 	c.sub.onConnSuccess()
-	c.ctx = newContext(c.conn.LocalAddr())
-	c.ctx = context.WithValue(ctx, "ConnContext", c.ctx)
-	c.SetConnectionStatus(Connected)
-	c.conn.SetPongHandler(c.pongHandler)
-	c.conn.SetPingHandler(c.pingHandler)
 	*num++
 	log.ZInfo(c.ctx, "long conn establish success", "localAddr", c.conn.LocalAddr(), "connNum", *num)
 	c.reconnectStrategy.Reset()
@@ -883,6 +1025,13 @@ func (c *LongConnMgr) doBatch(ctxs []context.Context, msg *sdkws.PushMessages) {
 	}
 	if err := common.TriggerCmdPushMsg(ctx, msg, c.pushMsgAndMaxSeqCh); err != nil {
 		log.ZError(ctx, "doBatch DispatchPushMsg", err, "msg", msg)
+		// The push could not be handed to the local consumer. Do not silently
+		// lose it: schedule a sequence-based sync so the gap is pulled again.
+		go func() {
+			if syncErr := common.TriggerCmdWakeUpDataSync(ctx, c.pushMsgAndMaxSeqCh); syncErr != nil {
+				log.ZError(ctx, "doBatch recovery sync trigger failed", syncErr)
+			}
+		}()
 	}
 }
 
@@ -897,17 +1046,23 @@ func (c *LongConnMgr) doPushMsg(ctx context.Context, wsResp GeneralWsResp) error
 	return nil
 }
 func (c *LongConnMgr) Close(ctx context.Context) {
-	if c.GetConnectionStatus() == Connected {
-		log.ZInfo(ctx, "network change conn close")
-		c.closedErr = errors.New("closed by client network change")
-		err := c.close()
-		if err != nil {
+	c.w.Lock()
+	prev := c.connStatus
+	if prev == Closed || prev == DefaultNotConnect {
+		c.w.Unlock()
+		log.ZInfo(ctx, "conn already closed")
+		return
+	}
+	c.connStatus = Closed
+	c.w.Unlock()
+
+	log.ZInfo(ctx, "network change conn close")
+	c.setClosedErr(errors.New("closed by client network change"))
+	if prev == Connected {
+		if err := c.conn.Close(); err != nil {
 			log.ZWarn(ctx, "actively close err", err)
 		}
-	} else {
-		log.ZInfo(ctx, "conn already closed")
 	}
-
 }
 func (c *LongConnMgr) GetBackground() bool {
 	c.mutex.Lock()

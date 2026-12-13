@@ -15,6 +15,8 @@ const (
 	lowLoadWindow        = 10 * time.Second
 	lowLoadMessageLimit  = 20
 	highLoadMessageLimit = 200
+	maxDispatchQueue     = 256
+	maxDispatchContexts  = 32
 )
 
 type arrivalRecord struct {
@@ -22,8 +24,14 @@ type arrivalRecord struct {
 	count int
 }
 
+type dispatchItem struct {
+	contexts []context.Context
+	messages *sdkws.PushMessages
+}
+
 type MessageBatcher struct {
 	mutex         sync.Mutex
+	cond          *sync.Cond
 	buffer        *sdkws.PushMessages
 	contexts      []context.Context
 	handler       func([]context.Context, *sdkws.PushMessages)
@@ -32,26 +40,106 @@ type MessageBatcher struct {
 	arrivals      []arrivalRecord
 	recentTotal   int
 	firstBuffered time.Time
+	queue         []dispatchItem
+	closed        bool
 }
 
 func NewMessageBatcher(handler func([]context.Context, *sdkws.PushMessages)) *MessageBatcher {
-	return &MessageBatcher{handler: handler}
+	b := &MessageBatcher{handler: handler}
+	b.cond = sync.NewCond(&b.mutex)
+	go b.worker()
+	return b
 }
 
 // Close flushes buffered data (if any) and detaches the handler. Call when shutting down.
 func (b *MessageBatcher) Close() {
-	var (
-		pending *sdkws.PushMessages
-		ctxs    []context.Context
-		handler func([]context.Context, *sdkws.PushMessages)
-	)
 	b.mutex.Lock()
-	pending, ctxs = b.consumeLocked()
+	pending, ctxs := b.consumeLocked()
 	b.cancelTimerLocked()
-	handler = b.handler
-	b.handler = nil
+	if pending != nil && (len(pending.Msgs) > 0 || len(pending.NotificationMsgs) > 0) {
+		b.queue = append(b.queue, dispatchItem{contexts: ctxs, messages: pending})
+	}
+	b.closed = true
+	b.cond.Broadcast()
 	b.mutex.Unlock()
-	dispatch(handler, ctxs, pending)
+}
+
+func (b *MessageBatcher) enqueueLocked(ctxs []context.Context, messages *sdkws.PushMessages) {
+	if messages == nil || (len(messages.Msgs) == 0 && len(messages.NotificationMsgs) == 0) {
+		return
+	}
+	if b.closed {
+		return
+	}
+	if len(b.queue) >= maxDispatchQueue {
+		// The dispatcher is slower than the network. Coalesce into the last
+		// queued item instead of growing the queue without bound; no message is
+		// dropped, and the worker still sees one ordered item.
+		last := &b.queue[len(b.queue)-1]
+		last.contexts = appendBoundedContexts(last.contexts, ctxs)
+		mergePushMessages(last.messages, messages)
+		return
+	}
+	b.queue = append(b.queue, dispatchItem{contexts: ctxs, messages: messages})
+	b.cond.Signal()
+}
+
+func appendBoundedContexts(dst, src []context.Context) []context.Context {
+	for _, ctx := range src {
+		if len(dst) >= maxDispatchContexts {
+			return dst
+		}
+		dst = append(dst, ctx)
+	}
+	return dst
+}
+
+func mergePushMessages(dst, src *sdkws.PushMessages) {
+	if dst == nil || src == nil {
+		return
+	}
+	dst.Msgs = mergePullMap(dst.Msgs, src.Msgs)
+	dst.NotificationMsgs = mergePullMap(dst.NotificationMsgs, src.NotificationMsgs)
+}
+
+func mergePullMap(dst, src map[string]*sdkws.PullMsgs) map[string]*sdkws.PullMsgs {
+	if len(src) == 0 {
+		return dst
+	}
+	if dst == nil {
+		dst = make(map[string]*sdkws.PullMsgs, len(src))
+	}
+	for conversationID, pulls := range src {
+		if pulls == nil {
+			continue
+		}
+		if existing, ok := dst[conversationID]; ok && existing != nil {
+			existing.Msgs = append(existing.Msgs, pulls.Msgs...)
+			existing.IsEnd = pulls.IsEnd
+			existing.EndSeq = pulls.EndSeq
+			continue
+		}
+		dst[conversationID] = pulls
+	}
+	return dst
+}
+
+func (b *MessageBatcher) worker() {
+	for {
+		b.mutex.Lock()
+		for len(b.queue) == 0 && !b.closed {
+			b.cond.Wait()
+		}
+		if len(b.queue) == 0 && b.closed {
+			b.mutex.Unlock()
+			return
+		}
+		item := b.queue[0]
+		b.queue = b.queue[1:]
+		handler := b.handler
+		b.mutex.Unlock()
+		dispatch(handler, item.contexts, item.messages)
+	}
 }
 
 func (b *MessageBatcher) dispatch(ctxs []context.Context, messages *sdkws.PushMessages) {
@@ -196,9 +284,9 @@ func (b *MessageBatcher) Enqueue(ctx context.Context, batch *sdkws.PushMessages)
 	if recent < lowLoadMessageLimit {
 		toFlush, toCtxs = b.consumeLocked()
 		b.cancelTimerLocked()
+		b.enqueueLocked(toCtxs, toFlush)
+		b.enqueueLocked([]context.Context{ctx}, batch)
 		b.mutex.Unlock()
-		b.dispatch(toCtxs, toFlush)
-		b.dispatch([]context.Context{ctx}, batch)
 		return
 	}
 
@@ -232,9 +320,8 @@ func (b *MessageBatcher) Enqueue(ctx context.Context, batch *sdkws.PushMessages)
 			}
 		}
 	}
+	b.enqueueLocked(toCtxs, toFlush)
 	b.mutex.Unlock()
-
-	b.dispatch(toCtxs, toFlush)
 }
 
 func (b *MessageBatcher) recordArrivalLocked(now time.Time, count int) int {

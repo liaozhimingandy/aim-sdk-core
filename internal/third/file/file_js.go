@@ -44,7 +44,7 @@ func Open(req *UploadFileReq) (ReadFile, error) {
 type jsFile struct {
 	size   int64
 	file   *jsCallFile
-	whence int
+	whence int64
 	reader io.Reader
 }
 
@@ -57,20 +57,21 @@ func (j *jsFile) read(p []byte) (n int, err error) {
 	if length == 0 {
 		return 0, errors.New("read buffer is empty")
 	}
-	if j.whence >= int(j.size) {
+	remaining := j.size - j.whence
+	if remaining <= 0 {
 		return 0, io.EOF
 	}
-	if j.whence+length > int(j.size) {
-		length = int(j.size) - j.whence
+	if int64(length) > remaining {
+		length = int(remaining)
 	}
-	data, err := j.file.Read(int64(j.whence), int64(length))
+	data, err := j.file.Read(j.whence, int64(length))
 	if err != nil {
 		return 0, err
 	}
 	if len(data) > len(p) {
 		return 0, errors.New("js read data > length")
 	}
-	j.whence += len(data)
+	j.whence += int64(len(data))
 	copy(p, data)
 	return len(data), nil
 }
@@ -87,8 +88,8 @@ func (j *jsFile) Size() int64 {
 	return j.size
 }
 
-func (j *jsFile) StartSeek(whence int) error {
-	if whence < 0 || whence > int(j.size) {
+func (j *jsFile) StartSeek(whence int64) error {
+	if whence < 0 || whence > j.size {
 		return errors.New("seek whence is out of range")
 	}
 	j.whence = whence

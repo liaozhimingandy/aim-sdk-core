@@ -1,6 +1,7 @@
 package interaction
 
 import (
+	"math/rand"
 	"time"
 )
 
@@ -24,7 +25,11 @@ func NewExponentialRetry() *ExponentialRetry {
 func (rs *ExponentialRetry) GetSleepInterval() time.Duration {
 	rs.index++
 	interval := rs.index % len(rs.attempts)
-	return time.Second * time.Duration(rs.attempts[interval])
+	base := time.Second * time.Duration(rs.attempts[interval])
+	// Add +/-20% jitter so a fleet of clients reconnecting after the same
+	// outage does not hit the gateway in synchronized waves.
+	jitter := 0.8 + rand.Float64()*0.4
+	return time.Duration(float64(base) * jitter)
 }
 
 func (rs *ExponentialRetry) Reset() {

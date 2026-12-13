@@ -461,18 +461,15 @@ func (u *LoginMgr) logout(ctx context.Context, isTokenValid bool) error {
 
 func (u *LoginMgr) setAppBackgroundStatus(ctx context.Context, isBackground bool) error {
 	u.longConnMgr.SetBackground(isBackground)
+	if !isBackground {
+		// Wake-up sync must not depend on the best-effort WS notification
+		// succeeding. If the socket is down, the connection sync will reconcile
+		// the same range later.
+		_ = common.TriggerCmdWakeUpDataSync(ctx, u.msgSyncerCh)
+	}
 
 	var resp sdkws.SetAppBackgroundStatusResp
-	err := u.longConnMgr.SendReqWaitResp(ctx, &sdkws.SetAppBackgroundStatusReq{UserID: u.loginUserID, IsBackground: isBackground}, constant.SetBackgroundStatus, &resp)
-	if err != nil {
-		return err
-	} else {
-		if !isBackground {
-			_ = common.TriggerCmdWakeUpDataSync(ctx, u.msgSyncerCh)
-		}
-
-		return nil
-	}
+	return u.longConnMgr.SendReqWaitResp(ctx, &sdkws.SetAppBackgroundStatusReq{UserID: u.loginUserID, IsBackground: isBackground}, constant.SetBackgroundStatus, &resp)
 }
 
 func (u *LoginMgr) LongConnMgr() *interaction.LongConnMgr {

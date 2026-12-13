@@ -83,6 +83,12 @@ func (u *WsRespAsyn) AddChByIncr(msgIncr string) chan *GeneralWsResp {
 }
 
 func (u *WsRespAsyn) GetCh(msgIncr string) chan *GeneralWsResp {
+	u.wsMutex.RLock()
+	defer u.wsMutex.RUnlock()
+	return u.getChLocked(msgIncr)
+}
+
+func (u *WsRespAsyn) getChLocked(msgIncr string) chan *GeneralWsResp {
 	ch, ok := u.wsNotification[msgIncr]
 	if ok {
 		return ch
@@ -115,23 +121,23 @@ func (u *WsRespAsyn) notifyCh(ch chan *GeneralWsResp, value *GeneralWsResp, time
 	}
 }
 
-// write a unit test for this function
+// NotifyResp delivers one response to the registered waiter. It must never
+// spin while holding wsMutex: a duplicate or late response would otherwise
+// block DelCh and every other response indefinitely.
 func (u *WsRespAsyn) NotifyResp(ctx context.Context, wsResp GeneralWsResp) error {
 	u.wsMutex.Lock()
 	defer u.wsMutex.Unlock()
 
-	ch := u.GetCh(wsResp.MsgIncr)
+	ch := u.getChLocked(wsResp.MsgIncr)
 	if ch == nil {
 		return errs.WrapMsg(errors.New("no ch"), "GetCh failed "+wsResp.MsgIncr)
 	}
-	for {
-		err := u.notifyCh(ch, &wsResp, 1)
-		if err != nil {
-			log.ZWarn(ctx, "TriggerCmdNewMsgCome failed ", err, "ch", ch, "wsResp", wsResp)
-			continue
-
-		}
+	select {
+	case ch <- &wsResp:
 		return nil
+	default:
+		log.ZWarn(ctx, "response channel is full or waiter is gone", nil, "msgIncr", wsResp.MsgIncr)
+		return errs.WrapMsg(errors.New("response channel is full"), "NotifyResp "+wsResp.MsgIncr)
 	}
 }
 func (u *WsRespAsyn) WaitResp(ctx context.Context, ch chan *GeneralWsResp, timeout int) (*GeneralWsResp, error) {
