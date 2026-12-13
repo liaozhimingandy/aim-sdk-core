@@ -14,6 +14,10 @@ case "$(uname -s)" in
 esac
 
 cd "$ROOT"
-CGO_ENABLED=1 go build -buildmode=c-shared -o "$OUT_DIR/$LIB_NAME" ./capi
+CGO_ENABLED=1 go build \
+  -trimpath \
+  -ldflags="-s -w" \
+  -buildmode=c-shared \
+  -o "$OUT_DIR/$LIB_NAME" ./capi
 cp capi/aim_sdk.h "$OUT_DIR/aim_sdk.h"
 echo "built $OUT_DIR/$LIB_NAME"

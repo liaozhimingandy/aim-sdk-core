@@ -205,7 +205,10 @@ func aim_sdk_call(method, argsJSON, operationID *C.char, cb unsafe.Pointer, user
 		return -1
 	}
 	name := C.GoString(method)
-	args := C.GoString(argsJSON)
+	args := "{}"
+	if argsJSON != nil {
+		args = C.GoString(argsJSON)
+	}
 	op := C.GoString(operationID)
 	bridge := resultBridge{cb: cb, ud: userData}
 

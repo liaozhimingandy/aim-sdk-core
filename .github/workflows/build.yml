@@ -1,0 +1,326 @@
+name: AIM SDK Build
+
+on:
+  workflow_call:
+    inputs:
+      build_mobile:
+        description: Build Android AAR and iOS XCFramework
+        required: false
+        type: boolean
+        default: true
+  workflow_dispatch:
+    inputs:
+      build_mobile:
+        description: Build Android AAR and iOS XCFramework
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  CGO_ENABLED: '1'
+
+jobs:
+  linux:
+    name: linux-${{ matrix.arch }}-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - name: Record start
+        run: echo "JOB_START=$(date -u +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Install cross compiler
+        if: matrix.arch == 'arm64'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu
+      - name: Build packages
+        env:
+          GOOS: linux
+          GOARCH: ${{ matrix.arch }}
+          CC: ${{ matrix.arch == 'arm64' && 'aarch64-linux-gnu-gcc' || 'gcc' }}
+        run: |
+          go build ./...
+          ./scripts/build-capi.sh "artifacts/linux-${{ matrix.arch }}"
+      - name: Metadata and checksum
+        run: bash scripts/ci/write-build-meta.sh "artifacts/linux-${{ matrix.arch }}" linux "${{ matrix.arch }}"
+      - name: Upload artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aim-core-sdk-${{ github.sha }}-linux-${{ matrix.arch }}
+          path: artifacts/linux-${{ matrix.arch }}
+          retention-days: 14
+          if-no-files-found: error
+      - name: Job summary
+        if: always()
+        run: |
+          echo "### SDK Linux ${{ matrix.arch }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- result: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- duration: $(( $(date -u +%s) - JOB_START ))s" >> "$GITHUB_STEP_SUMMARY"
+
+  windows:
+    name: windows-amd64-build
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Build C ABI DLL
+        shell: pwsh
+        run: |
+          $cc = "C:\msys64\mingw64\bin\gcc.exe"
+          if (-not (Test-Path $cc)) { $cc = (Get-Command gcc.exe -ErrorAction Stop).Source }
+          ./scripts/build-capi.ps1 -OutDir "artifacts/windows-amd64" -CC $cc
+      - name: Metadata and checksum
+        shell: pwsh
+        run: |
+          $out = "artifacts/windows-amd64"
+          $goVersion = (& go version).Split(' ')[2]
+          $meta = [ordered]@{
+            project = 'aim-core-sdk'
+            version = $env:GITHUB_REF_NAME
+            git_commit = $env:GITHUB_SHA
+            branch = $env:GITHUB_REF_NAME
+            go_version = $goVersion
+            build_time = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+            platform = 'windows'
+            architecture = 'amd64'
+            workflow_run_id = $env:GITHUB_RUN_ID
+          }
+          $meta | ConvertTo-Json | Set-Content -LiteralPath "$out/build-info.json" -Encoding utf8
+          $lines = Get-ChildItem -LiteralPath $out -File | Where-Object Name -ne 'SHA256SUMS' | Sort-Object Name | ForEach-Object {
+            "$((Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLower())  ./$($_.Name)"
+          }
+          $lines | Set-Content -LiteralPath "$out/SHA256SUMS" -Encoding ascii
+      - name: Verify PE architecture
+        shell: pwsh
+        run: |
+          $bytes = [System.IO.File]::ReadAllBytes("artifacts/windows-amd64/aim_sdk.dll")
+          $peOffset = [BitConverter]::ToInt32($bytes, 0x3c)
+          $machine = [BitConverter]::ToUInt16($bytes, $peOffset + 4)
+          if ($machine -ne 0x8664) { throw ("unexpected PE machine: 0x{0:x4}" -f $machine) }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aim-core-sdk-${{ github.sha }}-windows-amd64
+          path: artifacts/windows-amd64
+          retention-days: 14
+          if-no-files-found: error
+
+  darwin:
+    name: darwin-${{ matrix.arch }}-build
+    runs-on: macos-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - name: Record start
+        run: echo "JOB_START=$(date -u +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Build dylib
+        env:
+          GOOS: darwin
+          GOARCH: ${{ matrix.arch }}
+          CC: clang
+        run: |
+          go build ./...
+          ./scripts/build-capi.sh "artifacts/darwin-${{ matrix.arch }}"
+      - name: Verify Mach-O architecture
+        run: |
+          file "artifacts/darwin-${{ matrix.arch }}/libaim_sdk.dylib"
+          lipo -info "artifacts/darwin-${{ matrix.arch }}/libaim_sdk.dylib"
+      - name: Metadata and checksum
+        run: bash scripts/ci/write-build-meta.sh "artifacts/darwin-${{ matrix.arch }}" darwin "${{ matrix.arch }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aim-core-sdk-${{ github.sha }}-darwin-${{ matrix.arch }}
+          path: artifacts/darwin-${{ matrix.arch }}
+          retention-days: 14
+          if-no-files-found: error
+      - name: Job summary
+        if: always()
+        run: |
+          echo "### SDK macOS ${{ matrix.arch }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- result: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- duration: $(( $(date -u +%s) - JOB_START ))s" >> "$GITHUB_STEP_SUMMARY"
+
+  wasm:
+    name: wasm-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Build WASM
+        env:
+          GOOS: js
+          GOARCH: wasm
+          CGO_ENABLED: '0'
+        run: |
+          mkdir -p artifacts/wasm
+          go build -trimpath -ldflags "-s -w" -o artifacts/wasm/aim.wasm ./wasm/cmd/main.go
+          cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" artifacts/wasm/
+          cp "$(go env GOROOT)/lib/wasm/go_js_wasm_exec" artifacts/wasm/
+          test -s artifacts/wasm/aim.wasm
+          test -s artifacts/wasm/wasm_exec.js
+      - name: Metadata and checksum
+        run: bash scripts/ci/write-build-meta.sh artifacts/wasm js wasm
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aim-core-sdk-${{ github.sha }}-wasm
+          path: artifacts/wasm
+          retention-days: 14
+          if-no-files-found: error
+
+  android:
+    name: android-build
+    if: ${{ inputs.build_mobile }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+      - name: Install NDK and gomobile
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          go install golang.org/x/mobile/cmd/gomobile@v0.0.0-20261210021432-8278c22f72ca
+          gomobile init
+      - name: Build AAR
+        run: |
+          mkdir -p artifacts/android
+          gomobile bind -androidapi 21 -v -trimpath \
+            -ldflags='-s -w -extldflags "-Wl,--gc-sections,--as-needed,-z,max-page-size=16384"' \
+            -o artifacts/android/aim_sdk.aar \
+            -target=android/arm64,android/arm,android/amd64 \
+            ./aim_sdk/ ./aim_sdk_callback/
+      - name: Validate AAR contents
+        run: |
+          unzip -l artifacts/android/aim_sdk.aar > artifacts/android/aar-contents.txt
+          test -s artifacts/android/aim_sdk.aar
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            grep -q "jni/$abi/libgojni.so" artifacts/android/aar-contents.txt || { echo "missing $abi"; exit 1; }
+          done
+      - name: Metadata and checksum
+        run: bash scripts/ci/write-build-meta.sh artifacts/android android multi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aim-core-sdk-${{ github.sha }}-android
+          path: artifacts/android
+          retention-days: 14
+          if-no-files-found: error
+
+  ios:
+    name: ios-build
+    if: ${{ inputs.build_mobile }}
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Install gomobile
+        run: |
+          xcodebuild -version
+          go install golang.org/x/mobile/cmd/gomobile@v0.0.0-20261210021432-8278c22f72ca
+          gomobile init
+      - name: Build unsigned XCFramework
+        run: |
+          mkdir -p artifacts/ios
+          gomobile bind -v -trimpath -ldflags "-s -w" \
+            -o artifacts/ios/AIMCore.xcframework \
+            -target=ios \
+            ./aim_sdk/ ./aim_sdk_callback/
+      - name: Validate XCFramework
+        run: |
+          test -d artifacts/ios/AIMCore.xcframework
+          plutil -p artifacts/ios/AIMCore.xcframework/Info.plist > artifacts/ios/xcframework-info.txt
+          grep -q "ios-arm64" artifacts/ios/xcframework-info.txt
+          echo "UNSIGNED_BUILD=compile+framework-only; signing and device run are not performed in CI" > artifacts/ios/SIGNING_STATUS.txt
+      - name: Metadata and checksum
+        run: bash scripts/ci/write-build-meta.sh artifacts/ios ios multi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aim-core-sdk-${{ github.sha }}-ios
+          path: artifacts/ios
+          retention-days: 14
+          if-no-files-found: error
+
+  summary:
+    name: build-summary
+    if: always()
+    needs: [linux, windows, darwin, wasm, android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: aim-core-sdk-${{ github.sha }}-*
+          path: all-artifacts
+          merge-multiple: true
+      - name: Write summary
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          COMMIT: ${{ github.sha }}
+          VERSION: ${{ github.ref_name }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          needs = json.loads(os.environ["NEEDS"])
+          total = len(needs)
+          ok = sum(1 for v in needs.values() if v["result"] == "success")
+          failed = sum(1 for v in needs.values() if v["result"] == "failure")
+          skipped = sum(1 for v in needs.values() if v["result"] == "skipped")
+          cancelled = sum(1 for v in needs.values() if v["result"] == "cancelled")
+          files = [p for p in pathlib.Path("all-artifacts").rglob("*") if p.is_file()]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("## AIM SDK Build Summary\n\n")
+              f.write("| Item | Value |\n|---|---|\n")
+              f.write(f"| Commit | `{os.environ['COMMIT']}` |\n")
+              f.write(f"| Version | `{os.environ['VERSION']}` |\n")
+              f.write(f"| Workflow run | `{os.environ['RUN_ID']}` |\n")
+              f.write(f"| Total jobs | {total} |\n")
+              f.write(f"| Success | {ok} |\n")
+              f.write(f"| Failure | {failed} |\n")
+              f.write(f"| Skipped | {skipped} |\n")
+              f.write(f"| Cancelled | {cancelled} |\n")
+              f.write(f"| Artifact files | {len(files)} |\n\n")
+              f.write("| Job | Result |\n|---|---|\n")
+              for name, value in needs.items():
+                  f.write(f"| {name} | {value['result']} |\n")
+              f.write("\nSkipped mobile jobs are reported as skipped, never as passed.\n")
+          if failed:
+              raise SystemExit(1)
+          PY

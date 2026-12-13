@@ -1,0 +1,85 @@
+name: AIM SDK Release Build
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aim-sdk-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: validate-tag-and-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Validate tag
+        run: |
+          ref="${GITHUB_REF_NAME}"
+          echo "tag=$ref"
+          if [[ ! "$ref" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "tag does not match vX.Y.Z[-suffix]" >&2
+            exit 1
+          fi
+          tag_commit="$(git rev-list -n 1 "$ref")"
+          echo "tag_commit=$tag_commit"
+          test "$tag_commit" = "$GITHUB_SHA"
+      - name: Full tests
+        env:
+          CGO_ENABLED: '1'
+        run: |
+          go build ./...
+          go vet ./...
+          go test -count=1 ./...
+
+  build:
+    needs: validate
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build.yml
+    with:
+      build_mobile: true
+
+  release-artifact:
+    name: release-artifact
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: aim-core-sdk-${{ github.sha }}-*
+          path: release
+          merge-multiple: true
+      - name: Generate release checksums and notes
+        run: |
+          find release -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > release/SHA256SUMS
+          {
+            echo "# AIM Core SDK ${{ github.ref_name }}"
+            echo
+            echo "- Commit: \`${{ github.sha }}\`"
+            echo "- Build workflow: \`${{ github.run_id }}\`"
+            echo "- Tag: \`${{ github.ref_name }}\`"
+            echo
+            echo "This is an unsigned build draft. No GitHub Release, registry push, or deployment was performed."
+            echo
+            echo "## Artifacts"
+            find release -mindepth 1 -maxdepth 1 -type d -printf '- `%f`\n' | sort
+          } > release/RELEASE_NOTES_DRAFT.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aim-core-sdk-release-${{ github.ref_name }}
+          path: release
+          retention-days: 90
+          if-no-files-found: error
