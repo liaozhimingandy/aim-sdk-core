@@ -1,18 +1,16 @@
 plugins {
-    id("com.android.library") version "8.1.4"
-    id("org.jetbrains.kotlin.android") version "1.9.24"
+    id("com.android.library") version "9.5.3"
 }
 
 android {
     namespace = "im.aim.sdk"
-    compileSdk = 34
+    compileSdk = 36
     // CI installs only this NDK; without an explicit version AGP looks for its
     // own default NDK and fails before CMake even starts.
     ndkVersion = "27.0.12077973"
 
     defaultConfig {
         minSdk = 24
-        targetSdk = 34
         consumerProguardFiles("consumer-rules.pro")
 
         externalNativeBuild {
@@ -38,7 +36,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
 
     packaging {
         jniLibs { useLegacyPackaging = false }
