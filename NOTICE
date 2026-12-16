@@ -1,0 +1,13 @@
+AIM Core SDK
+Version: 0.1.0
+Baseline commit: d6e0b549db904d0327d76ef7c9c283203879a095
+Baseline upstream: OpenIM SDK Core tag v3.8.3-patch.15, GNU AGPL-3.0
+
+Copyright (c) AIM Project contributors.
+Portions of this software are derived from OpenIM SDK Core
+(https://github.com/openimsdk/openim-sdk-core) and remain subject to
+the GNU Affero General Public License v3.0 and their original
+copyright notices.
+
+AGPL-3.0 obligations are not removed by creating this repository.
+See LICENSE, docs/LEGAL_AND_LICENSES.md and docs/UPSTREAM_PROVENANCE.md.

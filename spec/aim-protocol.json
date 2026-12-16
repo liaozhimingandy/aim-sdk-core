@@ -1,0 +1,169 @@
+{
+  "protocol": "aim.v1",
+  "methods": [
+    "client.status",
+    "auth.login",
+    "auth.logout",
+    "auth.setToken",
+    "client.close",
+    "user.self",
+    "im.sendText",
+    "im.history",
+    "im.conversations",
+    "im.friends",
+    "im.groups",
+    "im.invoke",
+    "rtc.startCall",
+    "rtc.acceptCall",
+    "rtc.rejectCall",
+    "rtc.cancelCall",
+    "rtc.endCall",
+    "rtc.getState",
+    "rtc.activeCall",
+    "rtc.participants",
+    "rtc.incomingCalls",
+    "rtc.media.microphone",
+    "rtc.media.camera",
+    "rtc.media.speaker",
+    "rtc.media.switchCamera",
+    "rtc.media.videoQuality",
+    "rtc.media.devices",
+    "rtc.media.state",
+    "rtc.group.start",
+    "rtc.group.invite",
+    "rtc.group.accept",
+    "rtc.group.reject",
+    "rtc.group.join",
+    "rtc.group.leave",
+    "rtc.group.end",
+    "rtc.group.remove",
+    "rtc.group.state",
+    "rtc.group.participants",
+    "rtc.group.active",
+    "rtc.group.incoming",
+    "rtc.group.mediaState"
+  ],
+  "events": [
+    "sdk.initialized",
+    "sdk.login",
+    "sdk.logout",
+    "sdk.closed",
+    "sdk.rtc_ready",
+    "im.conn.connecting",
+    "im.conn.connected",
+    "im.conn.failed",
+    "im.conn.kicked_offline",
+    "im.message.new",
+    "im.message.offline",
+    "rtc.call.started",
+    "rtc.call.incoming",
+    "rtc.call.accepted",
+    "rtc.call.connected",
+    "rtc.call.ended",
+    "rtc.call.failed",
+    "rtc.call.participant_joined",
+    "rtc.call.participant_left",
+    "rtc.group.call.incoming",
+    "rtc.group.call.invited",
+    "rtc.group.call.accepted",
+    "rtc.group.call.rejected",
+    "rtc.group.call.ended",
+    "rtc.group.call.participant_joined",
+    "rtc.group.call.participant_left",
+    "rtc.group.call.full",
+    "rtc.media.connected",
+    "rtc.media.disconnected",
+    "rtc.media.failed",
+    "rtc.token.expiring"
+  ],
+  "errors": [
+    {
+      "name": "ok",
+      "value": 0
+    },
+    {
+      "name": "invalidArgument",
+      "value": 4001
+    },
+    {
+      "name": "notInitialized",
+      "value": 4002
+    },
+    {
+      "name": "notLoggedIn",
+      "value": 4003
+    },
+    {
+      "name": "alreadyInitialized",
+      "value": 4004
+    },
+    {
+      "name": "unknownMethod",
+      "value": 4005
+    },
+    {
+      "name": "internal",
+      "value": 4099
+    },
+    {
+      "name": "callNotFound",
+      "value": 1801
+    },
+    {
+      "name": "illegalTransition",
+      "value": 1802
+    },
+    {
+      "name": "noPermission",
+      "value": 1803
+    },
+    {
+      "name": "callBusy",
+      "value": 1804
+    },
+    {
+      "name": "callTerminated",
+      "value": 1805
+    },
+    {
+      "name": "rtcDisabled",
+      "value": 1806
+    },
+    {
+      "name": "rtcInvalidArgs",
+      "value": 1807
+    },
+    {
+      "name": "deviceUnauthorized",
+      "value": 1808
+    },
+    {
+      "name": "groupCallNotFound",
+      "value": 1809
+    },
+    {
+      "name": "groupCallFull",
+      "value": 1810
+    },
+    {
+      "name": "groupCallActive",
+      "value": 1811
+    },
+    {
+      "name": "notGroupMember",
+      "value": 1812
+    },
+    {
+      "name": "groupForbidden",
+      "value": 1813
+    },
+    {
+      "name": "engineNotReady",
+      "value": 1820
+    },
+    {
+      "name": "mediaNotConnected",
+      "value": 1821
+    }
+  ]
+}

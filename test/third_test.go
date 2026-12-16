@@ -1,0 +1,30 @@
+//go:build integration
+
+package test
+
+import (
+	"fmt"
+	"testing"
+	"time"
+
+	"aim/aim-sdk-core/aim_sdk"
+)
+
+type SProgress struct{}
+
+func (s SProgress) OnProgress(current int64, size int64) {
+
+}
+
+func Test_UploadLog(t *testing.T) {
+	tm := time.Now()
+	err := aim_sdk.UserForSDK.Third().UploadLogs(ctx, 2000, "it is ex", SProgress{})
+	if err != nil {
+		t.Error(err)
+	}
+	fmt.Println(time.Since(tm).String())
+
+}
+func Test_SDKLogs(t *testing.T) {
+	aim_sdk.UserForSDK.Third().Log(ctx, 4, "cmd/abc.go", 666, "This is a test message", "", []any{"key", "value"})
+}

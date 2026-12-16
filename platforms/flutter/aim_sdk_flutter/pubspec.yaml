@@ -1,0 +1,22 @@
+name: aim_sdk_flutter
+description: AIM SDK for Flutter — Dart API over the Go Core C ABI, LiveKit for media.
+version: 26.12.0-beta
+publish_to: none
+
+environment:
+  sdk: ">=3.2.0 <4.0.0"
+  flutter: ">=3.16.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  ffi: ^2.1.2
+  livekit_client: ^2.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  # 纯 Dart FFI 包：不需要平台插件注册；libaim_sdk.so / .a 由宿主工程提供。

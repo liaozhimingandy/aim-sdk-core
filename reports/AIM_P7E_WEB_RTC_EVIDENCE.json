@@ -1,0 +1,978 @@
+{
+  "generatedAt": "2026-12-16T06:35:52.983Z",
+  "video": true,
+  "callID": "2816935416942b23",
+  "callID2": "d48dbe610e5abb97",
+  "results": [
+    "PASS rtc token for A/B :: A=eyJhbGci… B=eyJhbGci…",
+    "PASS initialize A",
+    "PASS initialize B",
+    "PASS login B :: {\"login\":3,\"userID\":\"p7c_user_n\"}",
+    "PASS login A :: {\"login\":3,\"userID\":\"p7c_user_m\"}",
+    "PASS A start voice call :: {\"callID\":\"2816935416942b23\",\"roomName\":\"aim-2816935416942b23\",\"callType\":1,\"callerID\":\"p7c_user_m\",\"calleeID\":\"p7c_user_n\",\"state\":4,\"stateName\":\"connecting\",\"",
+    "PASS B receives incoming event :: rtc.call.incoming seq=6",
+    "PASS B accept :: {\"callID\":\"2816935416942b23\",\"roomName\":\"aim-2816935416942b23\",\"callType\":1,\"callerID\":\"p7c_user_m\",\"calleeID\":\"p7c_user_n\",\"state\":5,\"stateName\":\"connected\",\"t",
+    "PASS A media event :: rtc.media.connected",
+    "PASS B media event :: rtc.media.connected",
+    "PASS A microphone command :: {\"ok\":true}",
+    "PASS B microphone command :: {\"ok\":true}",
+    "PASS A LiveKit signaling connected :: state=connected",
+    "PASS A local microphone published :: [[\"p7c_user_m_p7e-rtc-a\",true,[\"microphone:false\"]],[\"p7c_user_n_p7e-rtc-b\",false,[\"microphone:true\"]]]",
+    "PASS A ICE connected :: [{\"type\":\"candidate-pair\",\"kind\":\"\",\"packets\":10,\"bytes\":2519,\"jitter\":null,\"frames\":null,\"state\":\"succeeded\"}]",
+    "PASS A publishes audio :: {\"packets\":6,\"bytes\":625,\"frames\":0}",
+    "PASS B signaling connected :: state=connected",
+    "PASS B ICE connected",
+    "PASS B subscribed A audio track :: [[\"p7c_user_n_p7e-rtc-b\",true,[\"microphone:true\"]],[\"p7c_user_m_p7e-rtc-a\",false,[\"microphone:true\"]]]",
+    "PASS B receives audio RTP :: {\"packets\":7,\"bytes\":740,\"frames\":0}",
+    "PASS B playback progresses :: {\"elements\":1,\"playedSeconds\":3.020847,\"paused\":false,\"detail\":[{\"currentTime\":3.020847,\"paused\":false,\"readyState\":4,\"volume\":1,\"videoWidth\":0,\"videoHeight\":0}]}",
+    "PASS B RTP bytes grow :: 740 -> 24076",
+    "PASS A subscribed B audio track :: [[\"p7c_user_m_p7e-rtc-a\",true],[\"p7c_user_n_p7e-rtc-b\",false]]",
+    "PASS A receives audio RTP :: {\"packets\":141,\"bytes\":23564,\"frames\":0}",
+    "PASS A endCall terminal :: {\"callID\":\"2816935416942b23\",\"roomName\":\"aim-2816935416942b23\",\"callType\":1,\"callerID\":\"p7c_user_m\",\"calleeID\":\"p7c_user_n\",\"state\":7,\"stateName\":\"ended\",\"terminal\":true,\"createTime\":1797402918826,\"an",
+    "PASS B receives call.ended :: rtc.call.ended",
+    "PASS B call state terminal :: {\"callID\":\"2816935416942b23\",\"roomName\":\"aim-2816935416942b23\",\"callType\":1,\"callerID\":\"p7c_user_m\",\"calleeID\":\"p7c_user_n\",\"callerDevice\":\"p7e-rtc-a\",\"calleeDe",
+    "PASS B media released after hangup :: room=absent state=undefined",
+    "PASS call record appears in conversation :: msgs=30",
+    "PASS second call starts :: {\"callID\":\"d48dbe610e5abb97\",\"roomName\":\"aim-d48dbe610e5abb97\",\"callType\":2,\"callerID\":\"p7c_user_m\",\"calleeID\":\"p7c_user",
+    "PASS second incoming :: rtc.call.incoming",
+    "PASS B subscribed A video track :: [[\"p7c_user_n_p7e-rtc-b\",true,[]],[\"p7c_user_m_p7e-rtc-a\",false,[\"camera:true\"]]]",
+    "PASS B receives video RTP :: {\"packets\":1,\"bytes\":462,\"frames\":1}",
+    "PASS B renders remote video :: {\"elements\":1,\"playedSeconds\":0.40743,\"paused\":false,\"detail\":[{\"currentTime\":0.40743,\"paused\":false,\"readyState\":4,\"volume\":1,\"videoWidth\":320,\"videoHeight\":180}]}",
+    "PASS camera off unpublishes video :: subscribedVideo=false",
+    "PASS camera reopen republishes video :: [[\"p7c_user_n_p7e-rtc-b\",true,[]],[\"p7c_user_m_p7e-rtc-a\",false,[\"camera:true\"]]]",
+    "PASS close idempotent",
+    "PASS media gone after close :: {\"room\":\"unsupported\"}"
+  ],
+  "checks": [
+    {
+      "line": "PASS rtc token for A/B",
+      "ok": true,
+      "detail": "A=eyJhbGci… B=eyJhbGci…"
+    },
+    {
+      "line": "PASS initialize A",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "line": "PASS initialize B",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "line": "PASS login B",
+      "ok": true,
+      "detail": "{\"login\":3,\"userID\":\"p7c_user_n\"}"
+    },
+    {
+      "line": "PASS login A",
+      "ok": true,
+      "detail": "{\"login\":3,\"userID\":\"p7c_user_m\"}"
+    },
+    {
+      "line": "PASS A start voice call",
+      "ok": true,
+      "detail": "{\"callID\":\"2816935416942b23\",\"roomName\":\"aim-2816935416942b23\",\"callType\":1,\"callerID\":\"p7c_user_m\",\"calleeID\":\"p7c_user_n\",\"state\":4,\"stateName\":\"connecting\",\""
+    },
+    {
+      "line": "PASS B receives incoming event",
+      "ok": true,
+      "detail": "rtc.call.incoming seq=6"
+    },
+    {
+      "line": "PASS B accept",
+      "ok": true,
+      "detail": "{\"callID\":\"2816935416942b23\",\"roomName\":\"aim-2816935416942b23\",\"callType\":1,\"callerID\":\"p7c_user_m\",\"calleeID\":\"p7c_user_n\",\"state\":5,\"stateName\":\"connected\",\"t"
+    },
+    {
+      "line": "PASS A media event",
+      "ok": true,
+      "detail": "rtc.media.connected"
+    },
+    {
+      "line": "PASS B media event",
+      "ok": true,
+      "detail": "rtc.media.connected"
+    },
+    {
+      "line": "PASS A microphone command",
+      "ok": true,
+      "detail": "{\"ok\":true}"
+    },
+    {
+      "line": "PASS B microphone command",
+      "ok": true,
+      "detail": "{\"ok\":true}"
+    },
+    {
+      "line": "PASS A LiveKit signaling connected",
+      "ok": true,
+      "detail": "state=connected"
+    },
+    {
+      "line": "PASS A local microphone published",
+      "ok": true,
+      "detail": "[[\"p7c_user_m_p7e-rtc-a\",true,[\"microphone:false\"]],[\"p7c_user_n_p7e-rtc-b\",false,[\"microphone:true\"]]]"
+    },
+    {
+      "line": "PASS A ICE connected",
+      "ok": true,
+      "detail": "[{\"type\":\"candidate-pair\",\"kind\":\"\",\"packets\":10,\"bytes\":2519,\"jitter\":null,\"frames\":null,\"state\":\"succeeded\"}]"
+    },
+    {
+      "line": "PASS A publishes audio",
+      "ok": true,
+      "detail": "{\"packets\":6,\"bytes\":625,\"frames\":0}"
+    },
+    {
+      "line": "PASS B signaling connected",
+      "ok": true,
+      "detail": "state=connected"
+    },
+    {
+      "line": "PASS B ICE connected",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "line": "PASS B subscribed A audio track",
+      "ok": true,
+      "detail": "[[\"p7c_user_n_p7e-rtc-b\",true,[\"microphone:true\"]],[\"p7c_user_m_p7e-rtc-a\",false,[\"microphone:true\"]]]"
+    },
+    {
+      "line": "PASS B receives audio RTP",
+      "ok": true,
+      "detail": "{\"packets\":7,\"bytes\":740,\"frames\":0}"
+    },
+    {
+      "line": "PASS B playback progresses",
+      "ok": true,
+      "detail": "{\"elements\":1,\"playedSeconds\":3.020847,\"paused\":false,\"detail\":[{\"currentTime\":3.020847,\"paused\":false,\"readyState\":4,\"volume\":1,\"videoWidth\":0,\"videoHeight\":0}]}"
+    },
+    {
+      "line": "PASS B RTP bytes grow",
+      "ok": true,
+      "detail": "740 -> 24076"
+    },
+    {
+      "line": "PASS A subscribed B audio track",
+      "ok": true,
+      "detail": "[[\"p7c_user_m_p7e-rtc-a\",true],[\"p7c_user_n_p7e-rtc-b\",false]]"
+    },
+    {
+      "line": "PASS A receives audio RTP",
+      "ok": true,
+      "detail": "{\"packets\":141,\"bytes\":23564,\"frames\":0}"
+    },
+    {
+      "line": "PASS A endCall terminal",
+      "ok": true,
+      "detail": "{\"callID\":\"2816935416942b23\",\"roomName\":\"aim-2816935416942b23\",\"callType\":1,\"callerID\":\"p7c_user_m\",\"calleeID\":\"p7c_user_n\",\"state\":7,\"stateName\":\"ended\",\"terminal\":true,\"createTime\":1797402918826,\"an"
+    },
+    {
+      "line": "PASS B receives call.ended",
+      "ok": true,
+      "detail": "rtc.call.ended"
+    },
+    {
+      "line": "PASS B call state terminal",
+      "ok": true,
+      "detail": "{\"callID\":\"2816935416942b23\",\"roomName\":\"aim-2816935416942b23\",\"callType\":1,\"callerID\":\"p7c_user_m\",\"calleeID\":\"p7c_user_n\",\"callerDevice\":\"p7e-rtc-a\",\"calleeDe"
+    },
+    {
+      "line": "PASS B media released after hangup",
+      "ok": true,
+      "detail": "room=absent state=undefined"
+    },
+    {
+      "line": "PASS call record appears in conversation",
+      "ok": true,
+      "detail": "msgs=30"
+    },
+    {
+      "line": "PASS second call starts",
+      "ok": true,
+      "detail": "{\"callID\":\"d48dbe610e5abb97\",\"roomName\":\"aim-d48dbe610e5abb97\",\"callType\":2,\"callerID\":\"p7c_user_m\",\"calleeID\":\"p7c_user"
+    },
+    {
+      "line": "PASS second incoming",
+      "ok": true,
+      "detail": "rtc.call.incoming"
+    },
+    {
+      "line": "PASS B subscribed A video track",
+      "ok": true,
+      "detail": "[[\"p7c_user_n_p7e-rtc-b\",true,[]],[\"p7c_user_m_p7e-rtc-a\",false,[\"camera:true\"]]]"
+    },
+    {
+      "line": "PASS B receives video RTP",
+      "ok": true,
+      "detail": "{\"packets\":1,\"bytes\":462,\"frames\":1}"
+    },
+    {
+      "line": "PASS B renders remote video",
+      "ok": true,
+      "detail": "{\"elements\":1,\"playedSeconds\":0.40743,\"paused\":false,\"detail\":[{\"currentTime\":0.40743,\"paused\":false,\"readyState\":4,\"volume\":1,\"videoWidth\":320,\"videoHeight\":180}]}"
+    },
+    {
+      "line": "PASS camera off unpublishes video",
+      "ok": true,
+      "detail": "subscribedVideo=false"
+    },
+    {
+      "line": "PASS camera reopen republishes video",
+      "ok": true,
+      "detail": "[[\"p7c_user_n_p7e-rtc-b\",true,[]],[\"p7c_user_m_p7e-rtc-a\",false,[\"camera:true\"]]]"
+    },
+    {
+      "line": "PASS close idempotent",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "line": "PASS media gone after close",
+      "ok": true,
+      "detail": "{\"room\":\"unsupported\"}"
+    }
+  ],
+  "diagA": {
+    "room": "aim-2816935416942b23",
+    "state": "connected",
+    "participants": [
+      {
+        "identity": "p7c_user_m_p7e-rtc-a",
+        "sid": "PA_kidStbQcf974",
+        "local": true,
+        "tracks": [
+          {
+            "sid": "TR_AMAGzLhibyvmeh",
+            "source": "microphone",
+            "muted": false,
+            "subscribed": true
+          }
+        ]
+      },
+      {
+        "identity": "p7c_user_n_p7e-rtc-b",
+        "sid": "PA_HTxxciafsGr5",
+        "local": false,
+        "tracks": [
+          {
+            "sid": "TR_AMe85gqvvvrQwB",
+            "source": "microphone",
+            "muted": true,
+            "subscribed": true
+          }
+        ]
+      }
+    ],
+    "transport": {
+      "publisher": [
+        {
+          "type": "candidate-pair",
+          "kind": "",
+          "packets": 10,
+          "bytes": 2519,
+          "jitter": null,
+          "frames": null,
+          "state": "succeeded"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "packets": 2,
+          "bytes": 226,
+          "jitter": 0,
+          "frames": null,
+          "state": ""
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "packets": 6,
+          "bytes": 625,
+          "jitter": null,
+          "frames": null,
+          "state": ""
+        }
+      ],
+      "publisherTypes": {
+        "media-playout": 1,
+        "certificate": 2,
+        "codec": 2,
+        "candidate-pair": 5,
+        "data-channel": 3,
+        "local-candidate": 4,
+        "remote-candidate": 3,
+        "inbound-rtp": 1,
+        "outbound-rtp": 1,
+        "peer-connection": 1,
+        "media-source": 1,
+        "transport": 1
+      }
+    },
+    "audio": {
+      "elements": 1,
+      "playedSeconds": 0.00587,
+      "paused": false,
+      "detail": [
+        {
+          "currentTime": 0.00587,
+          "paused": false,
+          "readyState": 4,
+          "volume": 1,
+          "videoWidth": 0,
+          "videoHeight": 0
+        }
+      ]
+    },
+    "video": {
+      "elements": 0,
+      "playedSeconds": 0,
+      "paused": true,
+      "detail": []
+    },
+    "events": {
+      "connected": 1,
+      "participant": 1,
+      "trackSubscribed": 1
+    }
+  },
+  "diagB": {
+    "room": "aim-2816935416942b23",
+    "state": "connected",
+    "participants": [
+      {
+        "identity": "p7c_user_n_p7e-rtc-b",
+        "sid": "PA_HTxxciafsGr5",
+        "local": true,
+        "tracks": [
+          {
+            "sid": "TR_AMe85gqvvvrQwB",
+            "source": "microphone",
+            "muted": false,
+            "subscribed": true
+          }
+        ]
+      },
+      {
+        "identity": "p7c_user_m_p7e-rtc-a",
+        "sid": "PA_kidStbQcf974",
+        "local": false,
+        "tracks": [
+          {
+            "sid": "TR_AMAGzLhibyvmeh",
+            "source": "microphone",
+            "muted": false,
+            "subscribed": true
+          }
+        ]
+      }
+    ],
+    "transport": {
+      "publisher": [
+        {
+          "type": "candidate-pair",
+          "kind": "",
+          "packets": 14,
+          "bytes": 3091,
+          "jitter": null,
+          "frames": null,
+          "state": "succeeded"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "packets": 7,
+          "bytes": 740,
+          "jitter": 0,
+          "frames": null,
+          "state": ""
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "packets": 5,
+          "bytes": 510,
+          "jitter": null,
+          "frames": null,
+          "state": ""
+        }
+      ],
+      "publisherTypes": {
+        "media-playout": 1,
+        "certificate": 2,
+        "codec": 2,
+        "candidate-pair": 5,
+        "data-channel": 3,
+        "local-candidate": 4,
+        "inbound-rtp": 1,
+        "remote-candidate": 3,
+        "outbound-rtp": 1,
+        "peer-connection": 1,
+        "media-source": 1,
+        "transport": 1
+      }
+    },
+    "audio": {
+      "elements": 1,
+      "playedSeconds": 0.011499,
+      "paused": false,
+      "detail": [
+        {
+          "currentTime": 0.011499,
+          "paused": false,
+          "readyState": 4,
+          "volume": 1,
+          "videoWidth": 0,
+          "videoHeight": 0
+        }
+      ]
+    },
+    "video": {
+      "elements": 0,
+      "playedSeconds": 0,
+      "paused": true,
+      "detail": []
+    },
+    "events": {
+      "connected": 1,
+      "trackSubscribed": 1
+    }
+  },
+  "diagAafterMic": {
+    "room": "aim-2816935416942b23",
+    "state": "connected",
+    "participants": [
+      {
+        "identity": "p7c_user_m_p7e-rtc-a",
+        "sid": "PA_kidStbQcf974",
+        "local": true,
+        "tracks": [
+          {
+            "sid": "TR_AMAGzLhibyvmeh",
+            "source": "microphone",
+            "muted": false,
+            "subscribed": true
+          }
+        ]
+      },
+      {
+        "identity": "p7c_user_n_p7e-rtc-b",
+        "sid": "PA_HTxxciafsGr5",
+        "local": false,
+        "tracks": [
+          {
+            "sid": "TR_AMe85gqvvvrQwB",
+            "source": "microphone",
+            "muted": false,
+            "subscribed": true
+          }
+        ]
+      }
+    ],
+    "transport": {
+      "publisher": [
+        {
+          "type": "candidate-pair",
+          "kind": "",
+          "packets": 155,
+          "bytes": 30025,
+          "jitter": null,
+          "frames": null,
+          "state": "succeeded"
+        },
+        {
+          "type": "inbound-rtp",
+          "kind": "audio",
+          "packets": 141,
+          "bytes": 23564,
+          "jitter": 0.001,
+          "frames": null,
+          "state": ""
+        },
+        {
+          "type": "outbound-rtp",
+          "kind": "audio",
+          "packets": 149,
+          "bytes": 24323,
+          "jitter": null,
+          "frames": null,
+          "state": ""
+        }
+      ],
+      "publisherTypes": {
+        "media-playout": 1,
+        "certificate": 2,
+        "codec": 2,
+        "candidate-pair": 5,
+        "data-channel": 3,
+        "local-candidate": 4,
+        "remote-candidate": 3,
+        "inbound-rtp": 1,
+        "outbound-rtp": 1,
+        "peer-connection": 1,
+        "remote-inbound-rtp": 1,
+        "media-source": 1,
+        "transport": 1
+      }
+    },
+    "audio": {
+      "elements": 1,
+      "playedSeconds": 3.061412,
+      "paused": false,
+      "detail": [
+        {
+          "currentTime": 3.061412,
+          "paused": false,
+          "readyState": 4,
+          "volume": 1,
+          "videoWidth": 0,
+          "videoHeight": 0
+        }
+      ]
+    },
+    "video": {
+      "elements": 0,
+      "playedSeconds": 0,
+      "paused": true,
+      "detail": []
+    },
+    "events": {
+      "connected": 1,
+      "participant": 1,
+      "trackSubscribed": 1
+    }
+  },
+  "diagBAfterHangup": {
+    "room": "absent"
+  },
+  "videoEvidence": {
+    "subscribe": {
+      "room": "aim-d48dbe610e5abb97",
+      "state": "connected",
+      "participants": [
+        {
+          "identity": "p7c_user_n_p7e-rtc-b",
+          "sid": "PA_arZaZ6b63SMr",
+          "local": true,
+          "tracks": []
+        },
+        {
+          "identity": "p7c_user_m_p7e-rtc-a",
+          "sid": "PA_s2B6PdAZ774u",
+          "local": false,
+          "tracks": [
+            {
+              "sid": "TR_VC6nExnkgaDixY",
+              "source": "camera",
+              "muted": false,
+              "subscribed": true
+            }
+          ]
+        }
+      ],
+      "transport": {
+        "publisher": [
+          {
+            "type": "candidate-pair",
+            "kind": "",
+            "packets": 8,
+            "bytes": 2682,
+            "jitter": null,
+            "frames": null,
+            "state": "succeeded"
+          },
+          {
+            "type": "inbound-rtp",
+            "kind": "video",
+            "packets": 1,
+            "bytes": 462,
+            "jitter": 0,
+            "frames": 1,
+            "state": ""
+          }
+        ],
+        "publisherTypes": {
+          "media-playout": 1,
+          "certificate": 2,
+          "codec": 1,
+          "candidate-pair": 5,
+          "data-channel": 3,
+          "remote-candidate": 3,
+          "local-candidate": 4,
+          "inbound-rtp": 1,
+          "peer-connection": 1,
+          "transport": 1
+        }
+      },
+      "audio": {
+        "elements": 1,
+        "playedSeconds": 0,
+        "paused": true,
+        "detail": [
+          {
+            "currentTime": 0,
+            "paused": true,
+            "readyState": 0,
+            "volume": 1,
+            "videoWidth": 0,
+            "videoHeight": 0
+          }
+        ]
+      },
+      "video": {
+        "elements": 1,
+        "playedSeconds": 0.404693,
+        "paused": false,
+        "detail": [
+          {
+            "currentTime": 0.404693,
+            "paused": false,
+            "readyState": 4,
+            "volume": 1,
+            "videoWidth": 320,
+            "videoHeight": 180
+          }
+        ]
+      },
+      "events": {
+        "connected": 2,
+        "trackSubscribed": 2,
+        "trackUnsubscribed": 1,
+        "participantLeft": 1,
+        "disconnected": 1
+      }
+    },
+    "render": {
+      "room": "aim-d48dbe610e5abb97",
+      "state": "connected",
+      "participants": [
+        {
+          "identity": "p7c_user_n_p7e-rtc-b",
+          "sid": "PA_arZaZ6b63SMr",
+          "local": true,
+          "tracks": []
+        },
+        {
+          "identity": "p7c_user_m_p7e-rtc-a",
+          "sid": "PA_s2B6PdAZ774u",
+          "local": false,
+          "tracks": [
+            {
+              "sid": "TR_VC6nExnkgaDixY",
+              "source": "camera",
+              "muted": false,
+              "subscribed": true
+            }
+          ]
+        }
+      ],
+      "transport": {
+        "publisher": [
+          {
+            "type": "candidate-pair",
+            "kind": "",
+            "packets": 8,
+            "bytes": 2682,
+            "jitter": null,
+            "frames": null,
+            "state": "succeeded"
+          },
+          {
+            "type": "inbound-rtp",
+            "kind": "video",
+            "packets": 1,
+            "bytes": 462,
+            "jitter": 0,
+            "frames": 1,
+            "state": ""
+          }
+        ],
+        "publisherTypes": {
+          "media-playout": 1,
+          "certificate": 2,
+          "codec": 1,
+          "candidate-pair": 5,
+          "data-channel": 3,
+          "remote-candidate": 3,
+          "local-candidate": 4,
+          "inbound-rtp": 1,
+          "peer-connection": 1,
+          "transport": 1
+        }
+      },
+      "audio": {
+        "elements": 1,
+        "playedSeconds": 0,
+        "paused": true,
+        "detail": [
+          {
+            "currentTime": 0,
+            "paused": true,
+            "readyState": 0,
+            "volume": 1,
+            "videoWidth": 0,
+            "videoHeight": 0
+          }
+        ]
+      },
+      "video": {
+        "elements": 1,
+        "playedSeconds": 0.40743,
+        "paused": false,
+        "detail": [
+          {
+            "currentTime": 0.40743,
+            "paused": false,
+            "readyState": 4,
+            "volume": 1,
+            "videoWidth": 320,
+            "videoHeight": 180
+          }
+        ]
+      },
+      "events": {
+        "connected": 2,
+        "trackSubscribed": 2,
+        "trackUnsubscribed": 1,
+        "participantLeft": 1,
+        "disconnected": 1
+      }
+    },
+    "afterOff": {
+      "room": "aim-d48dbe610e5abb97",
+      "state": "connected",
+      "participants": [
+        {
+          "identity": "p7c_user_n_p7e-rtc-b",
+          "sid": "PA_arZaZ6b63SMr",
+          "local": true,
+          "tracks": []
+        },
+        {
+          "identity": "p7c_user_m_p7e-rtc-a",
+          "sid": "PA_s2B6PdAZ774u",
+          "local": false,
+          "tracks": [
+            {
+              "sid": "TR_VC6nExnkgaDixY",
+              "source": "camera",
+              "muted": true,
+              "subscribed": true
+            }
+          ]
+        }
+      ],
+      "transport": {
+        "publisher": [
+          {
+            "type": "candidate-pair",
+            "kind": "",
+            "packets": 8,
+            "bytes": 2682,
+            "jitter": null,
+            "frames": null,
+            "state": "succeeded"
+          },
+          {
+            "type": "inbound-rtp",
+            "kind": "video",
+            "packets": 1,
+            "bytes": 462,
+            "jitter": 0,
+            "frames": 1,
+            "state": ""
+          }
+        ],
+        "publisherTypes": {
+          "media-playout": 1,
+          "certificate": 2,
+          "codec": 1,
+          "candidate-pair": 5,
+          "data-channel": 3,
+          "remote-candidate": 3,
+          "local-candidate": 4,
+          "inbound-rtp": 1,
+          "peer-connection": 1,
+          "transport": 1
+        }
+      },
+      "audio": {
+        "elements": 1,
+        "playedSeconds": 0,
+        "paused": true,
+        "detail": [
+          {
+            "currentTime": 0,
+            "paused": true,
+            "readyState": 0,
+            "volume": 1,
+            "videoWidth": 0,
+            "videoHeight": 0
+          }
+        ]
+      },
+      "video": {
+        "elements": 1,
+        "playedSeconds": 0,
+        "paused": true,
+        "detail": [
+          {
+            "currentTime": 0,
+            "paused": true,
+            "readyState": 0,
+            "volume": 1,
+            "videoWidth": 0,
+            "videoHeight": 0
+          }
+        ]
+      },
+      "events": {
+        "connected": 2,
+        "trackSubscribed": 2,
+        "trackUnsubscribed": 1,
+        "participantLeft": 1,
+        "disconnected": 1
+      }
+    },
+    "reopened": {
+      "room": "aim-d48dbe610e5abb97",
+      "state": "connected",
+      "participants": [
+        {
+          "identity": "p7c_user_n_p7e-rtc-b",
+          "sid": "PA_arZaZ6b63SMr",
+          "local": true,
+          "tracks": []
+        },
+        {
+          "identity": "p7c_user_m_p7e-rtc-a",
+          "sid": "PA_s2B6PdAZ774u",
+          "local": false,
+          "tracks": [
+            {
+              "sid": "TR_VC6nExnkgaDixY",
+              "source": "camera",
+              "muted": false,
+              "subscribed": true
+            }
+          ]
+        }
+      ],
+      "transport": {
+        "publisher": [
+          {
+            "type": "candidate-pair",
+            "kind": "",
+            "packets": 8,
+            "bytes": 2682,
+            "jitter": null,
+            "frames": null,
+            "state": "succeeded"
+          },
+          {
+            "type": "inbound-rtp",
+            "kind": "video",
+            "packets": 1,
+            "bytes": 462,
+            "jitter": 0,
+            "frames": 1,
+            "state": ""
+          }
+        ],
+        "publisherTypes": {
+          "media-playout": 1,
+          "certificate": 2,
+          "codec": 1,
+          "candidate-pair": 5,
+          "data-channel": 3,
+          "remote-candidate": 3,
+          "local-candidate": 4,
+          "inbound-rtp": 1,
+          "peer-connection": 1,
+          "transport": 1
+        }
+      },
+      "audio": {
+        "elements": 1,
+        "playedSeconds": 0,
+        "paused": true,
+        "detail": [
+          {
+            "currentTime": 0,
+            "paused": true,
+            "readyState": 0,
+            "volume": 1,
+            "videoWidth": 0,
+            "videoHeight": 0
+          }
+        ]
+      },
+      "video": {
+        "elements": 1,
+        "playedSeconds": 0,
+        "paused": true,
+        "detail": [
+          {
+            "currentTime": 0,
+            "paused": true,
+            "readyState": 0,
+            "volume": 1,
+            "videoWidth": 0,
+            "videoHeight": 0
+          }
+        ]
+      },
+      "events": {
+        "connected": 2,
+        "trackSubscribed": 2,
+        "trackUnsubscribed": 1,
+        "participantLeft": 1,
+        "disconnected": 1
+      }
+    }
+  },
+  "eventsA": [
+    "sdk.initialized",
+    "im.conn.connecting",
+    "im.conn.connected",
+    "sdk.rtc_ready",
+    "sdk.login",
+    "rtc.call.started",
+    "rtc.media.connected",
+    "rtc.call.connected",
+    "rtc.media.disconnected",
+    "rtc.media.disconnected",
+    "rtc.call.ended",
+    "im.message.new",
+    "rtc.call.started",
+    "rtc.media.connected",
+    "rtc.call.connected",
+    "rtc.media.disconnected",
+    "rtc.media.disconnected",
+    "rtc.call.ended"
+  ],
+  "eventsB": [
+    "sdk.initialized",
+    "im.conn.connecting",
+    "im.conn.connected",
+    "sdk.rtc_ready",
+    "sdk.login",
+    "rtc.call.incoming",
+    "rtc.call.accepted",
+    "rtc.media.connected",
+    "rtc.call.connected",
+    "rtc.media.disconnected",
+    "im.message.new",
+    "rtc.media.disconnected",
+    "rtc.call.ended",
+    "rtc.call.accepted",
+    "rtc.call.connected",
+    "rtc.media.connected",
+    "rtc.media.disconnected",
+    "rtc.media.disconnected",
+    "rtc.call.ended",
+    "im.message.new"
+  ]
+}

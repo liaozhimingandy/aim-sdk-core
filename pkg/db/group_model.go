@@ -1,0 +1,108 @@
+// Copyright © 2023 OpenIM SDK. All rights reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+//go:build !js
+// +build !js
+
+package db
+
+import (
+	"context"
+	"errors"
+
+	"aim/aim-sdk-core/pkg/db/model_struct"
+	"github.com/aim-im/aim-tools/errs"
+
+	"gorm.io/gorm"
+)
+
+func (d *DataBase) InsertGroup(ctx context.Context, groupInfo *model_struct.LocalGroup) error {
+	d.mRWMutex.Lock()
+	defer d.mRWMutex.Unlock()
+	return errs.WrapMsg(d.conn.WithContext(ctx).Create(groupInfo).Error, "InsertGroup failed")
+}
+
+func (d *DataBase) DeleteGroup(ctx context.Context, groupID string) error {
+	d.mRWMutex.Lock()
+	defer d.mRWMutex.Unlock()
+	localGroup := model_struct.LocalGroup{GroupID: groupID}
+	return errs.WrapMsg(d.conn.WithContext(ctx).Delete(&localGroup).Error, "DeleteGroup failed")
+}
+
+func (d *DataBase) UpdateGroup(ctx context.Context, groupInfo *model_struct.LocalGroup) error {
+	d.mRWMutex.Lock()
+	defer d.mRWMutex.Unlock()
+
+	t := d.conn.WithContext(ctx).Model(groupInfo).Select("*").Updates(*groupInfo)
+	if t.RowsAffected == 0 {
+		return errs.WrapMsg(errors.New("RowsAffected == 0"), "no update")
+	}
+	return errs.Wrap(t.Error)
+}
+
+func (d *DataBase) BatchInsertGroup(ctx context.Context, groupList []*model_struct.LocalGroup) error {
+	d.mRWMutex.Lock()
+	defer d.mRWMutex.Unlock()
+	return errs.WrapMsg(d.conn.WithContext(ctx).Create(groupList).Error, "BatchInsertGroup failed")
+}
+
+func (d *DataBase) DeleteAllGroup(ctx context.Context) error {
+	d.mRWMutex.Lock()
+	defer d.mRWMutex.Unlock()
+	return errs.WrapMsg(d.conn.WithContext(ctx).Session(&gorm.Session{AllowGlobalUpdate: true}).Delete(&model_struct.LocalGroup{}).Error, "DeleteAllGroup failed")
+}
+
+func (d *DataBase) GetJoinedGroupListDB(ctx context.Context) ([]*model_struct.LocalGroup, error) {
+	d.mRWMutex.RLock()
+	defer d.mRWMutex.RUnlock()
+	var groupList []*model_struct.LocalGroup
+	err := d.conn.WithContext(ctx).Find(&groupList).Error
+	return groupList, errs.WrapMsg(err, "GetJoinedGroupList failed ")
+}
+
+func (d *DataBase) GetGroups(ctx context.Context, groupIDs []string) ([]*model_struct.LocalGroup, error) {
+	d.mRWMutex.RLock()
+	defer d.mRWMutex.RUnlock()
+	var groupList []*model_struct.LocalGroup
+	err := d.conn.WithContext(ctx).Where("group_id in (?)", groupIDs).Find(&groupList).Error
+	return groupList, errs.WrapMsg(err, "GetGroups failed ")
+}
+
+func (d *DataBase) GetGroupInfoByGroupID(ctx context.Context, groupID string) (*model_struct.LocalGroup, error) {
+	d.mRWMutex.RLock()
+	defer d.mRWMutex.RUnlock()
+	var g model_struct.LocalGroup
+	return &g, errs.WrapMsg(d.conn.WithContext(ctx).Where("group_id = ?", groupID).Take(&g).Error, "GetGroupList failed")
+}
+
+func (d *DataBase) GetAllGroupInfoByGroupIDOrGroupName(ctx context.Context, keyword string, isSearchGroupID bool, isSearchGroupName bool) ([]*model_struct.LocalGroup, error) {
+	d.mRWMutex.RLock()
+	defer d.mRWMutex.RUnlock()
+
+	var groupList []*model_struct.LocalGroup
+	query := d.conn.WithContext(ctx)
+
+	if isSearchGroupID {
+		if isSearchGroupName {
+			query = query.Where("group_id LIKE ? OR name LIKE ?", "%"+keyword+"%", "%"+keyword+"%")
+		} else {
+			query = query.Where("group_id LIKE ?", "%"+keyword+"%")
+		}
+	} else {
+		query = query.Where("name LIKE ?", "%"+keyword+"%")
+	}
+
+	err := query.Order("create_time DESC").Find(&groupList).Error
+	return groupList, errs.WrapMsg(err, "GetAllGroupInfoByGroupIDOrGroupName failed ")
+}

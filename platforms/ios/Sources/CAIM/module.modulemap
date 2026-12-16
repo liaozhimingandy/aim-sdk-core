@@ -1,0 +1,5 @@
+module CAIM {
+    header "include/aim_unified.h"
+    link "aim_sdk"
+    export *
+}

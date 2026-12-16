@@ -1,0 +1,181 @@
+import Foundation
+
+/// AIM 跨语言协议常量：方法名、错误码、事件信封。
+///
+/// 唯一真源在 Go 侧 `bindings/unified/protocol.go`；本文件由
+/// `tools/consistency/check.mjs` 核对，不允许单边新增或改名。
+public enum AIMProtocol {
+    public static let version = "aim.v1"
+
+    /// 全部协议方法，顺序与 Go `MethodNames()` 一致。
+    public static let methods: [String] = [
+        "client.status",
+        "auth.login",
+        "auth.logout",
+        "auth.setToken",
+        "client.close",
+        "user.self",
+        "im.sendText",
+        "im.history",
+        "im.conversations",
+        "im.friends",
+        "im.groups",
+        "im.invoke",
+        "rtc.startCall",
+        "rtc.acceptCall",
+        "rtc.rejectCall",
+        "rtc.cancelCall",
+        "rtc.endCall",
+        "rtc.getState",
+        "rtc.activeCall",
+        "rtc.participants",
+        "rtc.incomingCalls",
+        "rtc.media.microphone",
+        "rtc.media.camera",
+        "rtc.media.speaker",
+        "rtc.media.switchCamera",
+        "rtc.media.videoQuality",
+        "rtc.media.devices",
+        "rtc.media.state",
+        "rtc.group.start",
+        "rtc.group.invite",
+        "rtc.group.accept",
+        "rtc.group.reject",
+        "rtc.group.join",
+        "rtc.group.leave",
+        "rtc.group.end",
+        "rtc.group.remove",
+        "rtc.group.state",
+        "rtc.group.participants",
+        "rtc.group.active",
+        "rtc.group.incoming",
+        "rtc.group.mediaState",
+    ]
+}
+
+/// 统一错误码，跨平台必须完全一致。
+public enum AIMErrorCode: Int, Sendable {
+    case ok = 0
+    case invalidArgument = 4001
+    case notInitialized = 4002
+    case notLoggedIn = 4003
+    case alreadyInitialized = 4004
+    case unknownMethod = 4005
+    case `internal` = 4099
+
+    case callNotFound = 1801
+    case illegalTransition = 1802
+    case noPermission = 1803
+    case callBusy = 1804
+    case callTerminated = 1805
+    case rtcDisabled = 1806
+    case rtcInvalidArgs = 1807
+    case deviceUnauthorized = 1808
+    case groupCallNotFound = 1809
+    case groupCallFull = 1810
+    case groupCallActive = 1811
+    case notGroupMember = 1812
+    case groupForbidden = 1813
+    case engineNotReady = 1820
+    case mediaNotConnected = 1821
+}
+
+/// 统一错误对象（Swift 侧不可变，语义与 Go `unified.Error` 一致）。
+public struct AIMError: Error, Sendable, CustomStringConvertible {
+    public let code: Int
+    public let kind: String
+    public let message: String
+    public let retryable: Bool
+
+    public init(code: Int, kind: String, message: String, retryable: Bool = false) {
+        self.code = code
+        self.kind = kind
+        self.message = message
+        self.retryable = retryable
+    }
+
+    public var codeValue: AIMErrorCode? { AIMErrorCode(rawValue: code) }
+
+    public var description: String { "AIMError(code: \(code), kind: \(kind), message: \(message))" }
+
+    /// 解析 C ABI 回传的错误 JSON。
+    public static func from(json: String?) -> AIMError {
+        guard let json, let data = json.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else {
+            return AIMError(code: AIMErrorCode.internal.rawValue, kind: "internal", message: json ?? "unknown error")
+        }
+        return AIMError(
+            code: obj["code"] as? Int ?? AIMErrorCode.internal.rawValue,
+            kind: obj["kind"] as? String ?? "internal",
+            message: obj["message"] as? String ?? "",
+            retryable: obj["retryable"] as? Bool ?? false
+        )
+    }
+}
+
+/// 统一事件信封。
+public struct AIMEvent: Sendable {
+    public let protocolVersion: String
+    public let handle: String
+    public let seq: UInt64
+    public let category: String
+    public let type: String
+    public let key: String
+    public let at: Int64
+    private let payloadData: Data?
+
+    public init(json: [String: Any]) {
+        protocolVersion = json["protocol"] as? String ?? ""
+        handle = json["handle"] as? String ?? ""
+        seq = (json["seq"] as? NSNumber)?.uint64Value ?? 0
+        category = json["category"] as? String ?? ""
+        type = json["type"] as? String ?? ""
+        key = json["key"] as? String ?? ""
+        at = (json["at"] as? NSNumber)?.int64Value ?? 0
+        if let payload = json["payload"] {
+            payloadData = try? JSONSerialization.data(withJSONObject: payload)
+        } else {
+            payloadData = nil
+        }
+    }
+
+    public var payloadJSON: Data? { payloadData }
+}
+
+/// 稳定事件类型（与 Go EventNames() 一致，平台按前缀订阅）。
+public enum AIMEventTypes {
+    public static let all: [String] = [
+        "sdk.initialized",
+        "sdk.login",
+        "sdk.logout",
+        "sdk.closed",
+        "sdk.rtc_ready",
+        "im.conn.connecting",
+        "im.conn.connected",
+        "im.conn.failed",
+        "im.conn.kicked_offline",
+        "im.message.new",
+        "im.message.offline",
+        "rtc.call.started",
+        "rtc.call.incoming",
+        "rtc.call.accepted",
+        "rtc.call.connected",
+        "rtc.call.ended",
+        "rtc.call.failed",
+        "rtc.call.participant_joined",
+        "rtc.call.participant_left",
+        "rtc.group.call.incoming",
+        "rtc.group.call.invited",
+        "rtc.group.call.accepted",
+        "rtc.group.call.rejected",
+        "rtc.group.call.ended",
+        "rtc.group.call.participant_joined",
+        "rtc.group.call.participant_left",
+        "rtc.group.call.full",
+        "rtc.media.connected",
+        "rtc.media.disconnected",
+        "rtc.media.failed",
+        "rtc.token.expiring",
+    ]
+}

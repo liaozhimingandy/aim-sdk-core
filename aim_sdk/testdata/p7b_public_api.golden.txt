@@ -1,0 +1,140 @@
+AcceptFriendApplication func(callback aim_sdk_callback.Base, operationID string, userIDHandleMsg string)
+AcceptGroupApplication func(callback aim_sdk_callback.Base, operationID string, groupID string, fromUserID string, handleMsg string)
+AddBlack func(callback aim_sdk_callback.Base, operationID string, blackUserID string, ex string)
+AddFriend func(callback aim_sdk_callback.Base, operationID string, userIDReqMsg string)
+AddUserCommand func(callback aim_sdk_callback.Base, operationID string, Type int32, uuid string, value string)
+ChangeGroupMemberMute func(callback aim_sdk_callback.Base, operationID string, groupID string, userID string, mutedSeconds int)
+ChangeGroupMute func(callback aim_sdk_callback.Base, operationID string, groupID string, isMute bool)
+ChangeInputStates func(callback aim_sdk_callback.Base, operationID string, conversationID string, focus bool)
+CheckFriend func(callback aim_sdk_callback.Base, operationID string, userIDList string)
+CheckResourceLoad func(uSDK *LoginMgr, funcName string) error
+ClearConversationAndDeleteAllMsg func(callback aim_sdk_callback.Base, operationID string, conversationID string)
+CreateAdvancedQuoteMessage func(operationID string, text string, message, messageEntityList string) string
+CreateAdvancedTextMessage func(operationID string, text, messageEntityList string) string
+CreateCardMessage func(operationID string, cardInfo string) string
+CreateCustomMessage func(operationID string, data, extension string, description string) string
+CreateFaceMessage func(operationID string, index int, data string) string
+CreateFileMessage func(operationID string, filePath string, fileName string) string
+CreateFileMessageByURL func(operationID string, fileBaseInfo string) string
+CreateFileMessageFromFullPath func(operationID string, fileFullPath, fileName string) string
+CreateForwardMessage func(operationID string, m string) string
+CreateGroup func(callback aim_sdk_callback.Base, operationID string, groupReqInfo string)
+CreateImageMessage func(operationID string, imagePath string) string
+CreateImageMessageByURL func(operationID string, sourcePath string, sourcePicture, bigPicture, snapshotPicture string) string
+CreateImageMessageFromFullPath func(operationID string, imageFullPath string) string
+CreateLocationMessage func(operationID string, description string, longitude, latitude float64) string
+CreateMergerMessage func(operationID string, messageList, title, summaryList string) string
+CreateQuoteMessage func(operationID string, text string, message string) string
+CreateSoundMessage func(operationID string, soundPath string, duration int64) string
+CreateSoundMessageByURL func(operationID string, soundBaseInfo string) string
+CreateSoundMessageFromFullPath func(operationID string, soundPath string, duration int64) string
+CreateTextAtMessage func(operationID string, text, atUserList, atUsersInfo, message string) string
+CreateTextMessage func(operationID string, text string) string
+CreateVideoMessage func(operationID string, videoPath string, videoType string, duration int64, snapshotPath string) string
+CreateVideoMessageByURL func(operationID string, videoBaseInfo string) string
+CreateVideoMessageFromFullPath func(operationID string, videoFullPath string, videoType string, duration int64, snapshotFullPath string) string
+DeleteAllMsgFromLocal func(callback aim_sdk_callback.Base, operationID string)
+DeleteAllMsgFromLocalAndSvr func(callback aim_sdk_callback.Base, operationID string)
+DeleteConversationAndDeleteAllMsg func(callback aim_sdk_callback.Base, operationID string, conversationID string)
+DeleteFriend func(callback aim_sdk_callback.Base, operationID string, friendUserID string)
+DeleteMessage func(callback aim_sdk_callback.Base, operationID string, conversationID string, clientMsgID string)
+DeleteMessageFromLocalStorage func(callback aim_sdk_callback.Base, operationID string, conversationID string, clientMsgID string)
+DeleteUserCommand func(callback aim_sdk_callback.Base, operationID string, Type int32, uuid string)
+DismissGroup func(callback aim_sdk_callback.Base, operationID string, groupID string)
+FindMessageList func(callback aim_sdk_callback.Base, operationID string, findMessageOptions string)
+GetAdvancedHistoryMessageList func(callback aim_sdk_callback.Base, operationID string, getMessageOptions string)
+GetAdvancedHistoryMessageListReverse func(callback aim_sdk_callback.Base, operationID string, getMessageOptions string)
+GetAllConversationList func(callback aim_sdk_callback.Base, operationID string)
+GetAllUserCommands func(callback aim_sdk_callback.Base, operationID string, Type int32)
+GetAtAllTag func(operationID string) string
+GetBlackList func(callback aim_sdk_callback.Base, operationID string)
+GetConversationIDBySessionType func(operationID string, sourceID string, sessionType int) string
+GetConversationListSplit func(callback aim_sdk_callback.Base, operationID string, offset int, count int)
+GetFriendApplicationListAsApplicant func(callback aim_sdk_callback.Base, operationID, req string)
+GetFriendApplicationListAsRecipient func(callback aim_sdk_callback.Base, operationID, req string)
+GetFriendApplicationUnhandledCount func(callback aim_sdk_callback.Base, operationID, req string)
+GetFriendList func(callback aim_sdk_callback.Base, operationID string, filterBlack bool)
+GetFriendListPage func(callback aim_sdk_callback.Base, operationID string, offset int32, count int32, filterBlack bool)
+GetGroupApplicationListAsApplicant func(callback aim_sdk_callback.Base, operationID, req string)
+GetGroupApplicationListAsRecipient func(callback aim_sdk_callback.Base, operationID, req string)
+GetGroupApplicationUnhandledCount func(callback aim_sdk_callback.Base, operationID string, req string)
+GetGroupMemberList func(callback aim_sdk_callback.Base, operationID string, groupID string, filter int32, offset int32, count int32)
+GetGroupMemberListByJoinTimeFilter func(callback aim_sdk_callback.Base, operationID string, groupID string, offset int32, count int32, joinTimeBegin int64, joinTimeEnd int64, filterUserIDList string)
+GetGroupMemberOwnerAndAdmin func(callback aim_sdk_callback.Base, operationID string, groupID string)
+GetInputStates func(callback aim_sdk_callback.Base, operationID string, conversationID string, userID string)
+GetJoinedGroupList func(callback aim_sdk_callback.Base, operationID string)
+GetJoinedGroupListPage func(callback aim_sdk_callback.Base, operationID string, offset, count int32)
+GetLoginStatus func(operationID string) int
+GetLoginUserID func() string
+GetMultipleConversation func(callback aim_sdk_callback.Base, operationID string, conversationIDList string)
+GetOneConversation func(callback aim_sdk_callback.Base, operationID string, sessionType int32, sourceID string)
+GetSdkVersion func() string
+GetSelfUserInfo func(callback aim_sdk_callback.Base, operationID string)
+GetSpecifiedFriendsInfo func(callback aim_sdk_callback.Base, operationID string, userIDList string, filterBlack bool)
+GetSpecifiedGroupMembersInfo func(callback aim_sdk_callback.Base, operationID string, groupID string, userIDList string)
+GetSpecifiedGroupsInfo func(callback aim_sdk_callback.Base, operationID string, groupIDList string)
+GetStrangerMsgPolicy func(callback aim_sdk_callback.Base, operationID string)
+GetStrangerMsgRequests func(callback aim_sdk_callback.Base, operationID string, req string)
+GetSubscribeUsersStatus func(callback aim_sdk_callback.Base, operationID string)
+GetTotalUnreadMsgCount func(callback aim_sdk_callback.Base, operationID string)
+GetUserStatus func(callback aim_sdk_callback.Base, operationID string, userIDs string)
+GetUsersInGroup func(callback aim_sdk_callback.Base, operationID string, groupID, userIDList string)
+GetUsersInfo func(callback aim_sdk_callback.Base, operationID string, userIDs string)
+HideAllConversations func(callback aim_sdk_callback.Base, operationID string)
+HideConversation func(callback aim_sdk_callback.Base, operationID string, conversationID string)
+InitSDK func(listener aim_sdk_callback.OnConnListener, operationID string, config string) bool
+InsertGroupMessageToLocalStorage func(callback aim_sdk_callback.Base, operationID string, message string, groupID string, sendID string)
+InsertSingleMessageToLocalStorage func(callback aim_sdk_callback.Base, operationID string, message string, recvID string, sendID string)
+InviteUserToGroup func(callback aim_sdk_callback.Base, operationID string, groupID string, reason string, userIDList string)
+Invoke func(callback aim_sdk_callback.SendMsgCallBack, operationID, method, argsJSON string) (string, error)
+IsJoinGroup func(callback aim_sdk_callback.Base, operationID string, groupID string)
+JoinGroup func(callback aim_sdk_callback.Base, operationID string, groupID string, reqMsg string, joinSource int32, ex string)
+KickGroupMember func(callback aim_sdk_callback.Base, operationID string, groupID string, reason string, userIDList string)
+Login func(callback aim_sdk_callback.Base, operationID string, userID, token string)
+Logout func(callback aim_sdk_callback.Base, operationID string)
+Logs func(callback aim_sdk_callback.Base, operationID string, logLevel int, file string, line int, msgs string, err string, keyAndValue string)
+MarkAllConversationMessageAsRead func(callback aim_sdk_callback.Base, operationID string)
+MarkConversationMessageAsRead func(callback aim_sdk_callback.Base, operationID string, conversationID string)
+MarkMessagesAsReadByMsgID func(callback aim_sdk_callback.Base, operationID string, conversationID string, clientMsgIDs string)
+MethodKind func(method string) string
+NetworkStatusChanged func(callback aim_sdk_callback.Base, operationID string)
+NewLoginMgr func() *LoginMgr
+QuitGroup func(callback aim_sdk_callback.Base, operationID string, groupID string)
+RefuseFriendApplication func(callback aim_sdk_callback.Base, operationID string, userIDHandleMsg string)
+RefuseGroupApplication func(callback aim_sdk_callback.Base, operationID string, groupID string, fromUserID string, handleMsg string)
+RemoveBlack func(callback aim_sdk_callback.Base, operationID string, removeUserID string)
+RespondStrangerMsgRequest func(callback aim_sdk_callback.Base, operationID string, req string)
+RevokeMessage func(callback aim_sdk_callback.Base, operationID string, conversationID, clientMsgID string)
+SearchConversation func(callback aim_sdk_callback.Base, operationID string, searchParam string)
+SearchFriends func(callback aim_sdk_callback.Base, operationID string, searchParam string)
+SearchGroupMembers func(callback aim_sdk_callback.Base, operationID string, searchParam string)
+SearchGroups func(callback aim_sdk_callback.Base, operationID string, searchParam string)
+SearchLocalMessages func(callback aim_sdk_callback.Base, operationID string, searchParam string)
+SendMessage func(callback aim_sdk_callback.SendMsgCallBack, operationID, message, recvID, groupID, offlinePushInfo string, isOnlineOnly bool)
+SendMessageNotOss func(callback aim_sdk_callback.SendMsgCallBack, operationID string, message, recvID, groupID string, offlinePushInfo string, isOnlineOnly bool)
+SetAdvancedMsgListener func(listener aim_sdk_callback.OnAdvancedMsgListener)
+SetAppBackgroundStatus func(callback aim_sdk_callback.Base, operationID string, isBackground bool)
+SetAppBadge func(callback aim_sdk_callback.Base, operationID string, appUnreadCount int32)
+SetBatchMsgListener func(listener aim_sdk_callback.OnBatchMsgListener)
+SetConversation func(callback aim_sdk_callback.Base, operationID string, conversationID string, req string)
+SetConversationDraft func(callback aim_sdk_callback.Base, operationID string, conversationID string, draftText string)
+SetConversationListener func(listener aim_sdk_callback.OnConversationListener)
+SetCustomBusinessListener func(listener aim_sdk_callback.OnCustomBusinessListener)
+SetFriendListener func(listener aim_sdk_callback.OnFriendshipListener)
+SetGroupInfo func(callback aim_sdk_callback.Base, operationID string, groupInfo string)
+SetGroupListener func(listener aim_sdk_callback.OnGroupListener)
+SetGroupMemberInfo func(callback aim_sdk_callback.Base, operationID string, groupMemberInfo string)
+SetMessageKvInfoListener func(listener aim_sdk_callback.OnMessageKvInfoListener)
+SetMessageLocalEx func(callback aim_sdk_callback.Base, operationID string, conversationID, clientMsgID, localEx string)
+SetSelfInfo func(callback aim_sdk_callback.Base, operationID string, userInfo string)
+SetStrangerMsgPolicy func(callback aim_sdk_callback.Base, operationID string, policy int32)
+SetUserListener func(listener aim_sdk_callback.OnUserListener)
+SubscribeUsersStatus func(callback aim_sdk_callback.Base, operationID string, userIDs string)
+TransferGroupOwner func(callback aim_sdk_callback.Base, operationID string, groupID string, newOwnerUserID string)
+TypingStatusUpdate func(callback aim_sdk_callback.Base, operationID string, recvID string, msgTip string)
+UnInitSDK func(operationID string)
+UnsubscribeUsersStatus func(callback aim_sdk_callback.Base, operationID string, userIDs string)
+UpdateFcmToken func(callback aim_sdk_callback.Base, operationID, fcmToken string, expireTime int64)
+UpdateFriends func(callback aim_sdk_callback.Base, operationID string, req string)
+UploadFile func(callback aim_sdk_callback.Base, operationID string, req string, progress aim_sdk_callback.UploadFileCallback)
+UploadLogs func(callback aim_sdk_callback.Base, operationID string, line int, ex string, progress aim_sdk_callback.UploadLogProgress)

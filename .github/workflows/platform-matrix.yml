@@ -1,0 +1,241 @@
+name: AIM SDK Platform Matrix
+
+# P7-E：跨平台门禁。结果语义
+#   PASS    = 该 job 在具备工具链的 Runner 上真实执行并通过
+#   SKIPPED = 平台未接入（显式跳过，不等于通过）
+#   BLOCKED = 工具链/授权缺失，job 会失败并保留日志
+# 不允许 continue-on-error 掩盖构建失败；跳过的平台必须在能力矩阵里保持 BLOCKED。
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "bindings/unified/**"
+      - "capi/**"
+      - "wasm/p7d/**"
+      - "client/**"
+      - "rtc/**"
+      - "packages/**"
+      - "platforms/**"
+      - "spec/**"
+      - "tools/**"
+      - "docs/platform/**"
+      - ".github/workflows/platform-matrix.yml"
+  pull_request:
+    paths:
+      - "bindings/unified/**"
+      - "capi/**"
+      - "wasm/p7d/**"
+      - "client/**"
+      - "rtc/**"
+      - "packages/**"
+      - "platforms/**"
+      - "spec/**"
+      - "tools/**"
+      - "docs/platform/**"
+      - ".github/workflows/platform-matrix.yml"
+
+env:
+  GOFLAGS: -mod=readonly
+  GOPROXY: https://proxy.golang.org,direct
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache: true
+      - name: build / vet / test
+        run: |
+          go build ./...
+          go vet ./...
+          go test ./...
+      - name: race（需要 CGO，单独一步保留日志）
+        env:
+          CGO_ENABLED: 1
+        run: go test -race ./bindings/unified/... ./rtc/... ./event/...
+      - name: wasm cross build
+        env:
+          GOOS: js
+          GOARCH: wasm
+          CGO_ENABLED: 0
+        run: go build ./...
+
+  web:
+    runs-on: ubuntu-latest
+    needs: core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: packages/web/package-lock.json
+      - name: install
+        working-directory: packages/web
+        run: npm ci
+      - name: build wasm
+        working-directory: packages/web
+        env:
+          GO: go
+        run: node scripts/build-wasm.mjs
+      - name: typecheck + protocol
+        working-directory: packages/web
+        run: |
+          npx tsc -p tsconfig.json
+          node scripts/check-protocol.mjs
+      - name: unit tests
+        working-directory: packages/web
+        run: node --test test/*.test.mjs
+      - name: pack
+        working-directory: packages/web
+        run: npm pack
+      - name: upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: aim-sdk-web-tgz
+          path: packages/web/*.tgz
+
+  consistency:
+    runs-on: ubuntu-latest
+    needs: core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: spec drift + cross-platform gate
+        env:
+          GO: go
+        run: |
+          go run ./tools/genprotocol -check
+          node tools/consistency/check.mjs
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache: true
+      - name: build C ABI
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+          CGO_LDFLAGS: "-mmacosx-version-min=11.0"
+        run: bash scripts/build-capi.sh build/ios
+      - name: patch dylib min macOS version
+        run: |
+          python3 scripts/fix-macos-dylib.py build/ios/libaim_sdk.dylib
+          otool -l build/ios/libaim_sdk.dylib | grep -A4 -E "LC_BUILD_VERSION|LC_VERSION_MIN_MACOSX" || true
+      - name: set dylib install name
+        run: |
+          set -euxo pipefail
+          install_name_tool -id @rpath/libaim_sdk.dylib build/ios/libaim_sdk.dylib
+          otool -D build/ios/libaim_sdk.dylib
+      - name: re-sign dylib
+        run: |
+          set -euxo pipefail
+          codesign --force --sign - build/ios/libaim_sdk.dylib
+          codesign --verify --verbose build/ios/libaim_sdk.dylib
+      - name: swift build + test
+        env:
+          DYLD_LIBRARY_PATH: ${{ github.workspace }}/build/ios
+        run: |
+          set -o pipefail
+          swift build --package-path platforms/ios 2>&1 | tee -a /tmp/ios-build.log
+          swift test --package-path platforms/ios 2>&1 | tee -a /tmp/ios-build.log
+      - name: ios failure diagnostics
+        if: failure()
+        run: |
+          if [ -f /tmp/ios-build.log ]; then
+            echo "=== swift failure lines ==="
+            grep -nE "error:|fatal error|Undefined symbols|ld: |ld64|linker command|library not found|cannot find|building for|failed" /tmp/ios-build.log | tail -n 80 || true
+            echo "::error::$(grep -E "error:|fatal error|Undefined symbols|ld: |ld64|linker command|library not found|cannot find|building for|failed" /tmp/ios-build.log | tail -n 40 | tr '\n' ' ' | cut -c1-8000)"
+          fi
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+          cache: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: ndk + c-abi
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+          bash scripts/build-android-abi.sh
+      - name: assembleRelease + test
+        working-directory: platforms/android
+        run: |
+          set -o pipefail
+          gradle :aim-sdk:assembleRelease --no-daemon 2>&1 | tee -a /tmp/android-build.log
+          gradle :aim-sdk:testDebugUnitTest --no-daemon 2>&1 | tee -a /tmp/android-build.log
+      - name: android failure diagnostics
+        if: failure()
+        run: |
+          if [ -f /tmp/android-build.log ]; then
+            echo "=== gradle failure lines ==="
+            grep -nE "^e: |^w: .*error|FAILURE:|What went wrong|Could not |Caused by|> Task .* FAILED|ERROR:|Execution failed" /tmp/android-build.log | tail -n 80 || true
+            echo "::error::$(grep -E "^e: |FAILURE:|What went wrong|Could not |Caused by|> Task .* FAILED|ERROR:|Execution failed" /tmp/android-build.log | tail -n 40 | tr '\n' ' ' | cut -c1-8000)"
+          fi
+
+  flutter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.24.x"
+          channel: stable
+      - name: pub get + analyze
+        working-directory: platforms/flutter/aim_sdk_flutter
+        run: |
+          flutter pub get
+          dart analyze
+      - name: test（无测试目录则失败，禁止静默跳过）
+        working-directory: platforms/flutter/aim_sdk_flutter
+        run: flutter test
+
+  react-native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: packages/react-native/package-lock.json
+      - name: install
+        working-directory: packages/react-native
+        run: npm ci --no-audit --no-fund
+      - name: typecheck
+        working-directory: packages/react-native
+        run: npx tsc -p tsconfig.json --noEmit
+      - name: package
+        working-directory: packages/react-native
+        run: npm pack --dry-run

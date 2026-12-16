@@ -1,0 +1,47 @@
+// React Native Android 模块构建脚本。
+// 依赖 Android SDK 的 AAR（由 platforms/android 产出），需在宿主工程中提供。
+apply plugin: "com.android.library"
+apply plugin: "kotlin-android"
+
+def safeExtGet(prop, fallback) {
+    rootProject.ext.has(prop) ? rootProject.ext.get(prop) : fallback
+}
+
+android {
+    namespace "im.aim.rn"
+    compileSdkVersion safeExtGet("compileSdkVersion", 34)
+
+    defaultConfig {
+        minSdkVersion safeExtGet("minSdkVersion", 24)
+        targetSdkVersion safeExtGet("targetSdkVersion", 34)
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+
+    sourceSets {
+        main {
+            java.srcDirs = ["src/main/java"]
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    google()
+}
+
+dependencies {
+    implementation "com.facebook.react:react-android"
+    // Android SDK：优先使用宿主工程里的 :aim-sdk 模块，否则使用本地 AAR。
+    if (findProject(":aim-sdk") != null) {
+        implementation project(":aim-sdk")
+    } else {
+        implementation files("libs/aim-sdk-release.aar")
+    }
+    implementation "io.livekit:livekit-android:2.4.0"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0"
+}

@@ -1,0 +1,22 @@
+//go:build integration
+
+package test
+
+import (
+	"aim/aim-sdk-core/aim_sdk"
+	"testing"
+	"time"
+)
+
+func Test_SubscribeUsersStatus(t *testing.T) {
+	time.Sleep(time.Second)
+	message, err := aim_sdk.UserForSDK.LongConnMgr().SubscribeUsersStatus(ctx, []string{"5975996883"})
+	if err != nil {
+		t.Error(err)
+	}
+	t.Log(message)
+	ch := make(chan struct{})
+	select {
+	case <-ch:
+	}
+}

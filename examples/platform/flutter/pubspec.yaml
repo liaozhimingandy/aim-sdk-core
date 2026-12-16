@@ -1,0 +1,16 @@
+name: aim_sdk_example
+description: AIM Flutter SDK 示例
+publish_to: none
+version: 26.12.0-beta
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  aim_sdk_flutter:
+    path: ../../../platforms/flutter/aim_sdk_flutter
+  livekit_client: ^2.2.0
+
+flutter:
+  uses-material-design: true

@@ -1,0 +1,27 @@
+{
+  "name": "@aim-im/sdk-react-native",
+  "version": "26.12.0-beta",
+  "description": "AIM SDK for React Native: TypeScript API + native module bridge to Go Core, LiveKit for media",
+  "license": "Apache-2.0",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "android",
+    "ios",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "peerDependencies": {
+    "@livekit/react-native": ">=2.0.0",
+    "livekit-client": ">=2.0.0",
+    "react-native": ">=0.72.0"
+  },
+  "devDependencies": {
+    "livekit-client": "^2.26.3",
+    "typescript": "^5.9.0"
+  }
+}

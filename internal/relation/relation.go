@@ -1,0 +1,163 @@
+package relation
+
+import (
+	"context"
+	"sync"
+
+	"aim/aim-sdk-core/internal/user"
+	"aim/aim-sdk-core/aim_sdk_callback"
+	"aim/aim-sdk-core/pkg/api"
+	"aim/aim-sdk-core/pkg/common"
+	"aim/aim-sdk-core/pkg/constant"
+	"aim/aim-sdk-core/pkg/db/db_interface"
+	"aim/aim-sdk-core/pkg/db/model_struct"
+	"aim/aim-sdk-core/pkg/page"
+	"aim/aim-sdk-core/pkg/syncer"
+	"github.com/aim-im/aim-protocol/relation"
+	"github.com/aim-im/aim-tools/utils/datautil"
+
+	"github.com/aim-im/aim-protocol/sdkws"
+	"github.com/aim-im/aim-tools/log"
+)
+
+const (
+	friendSyncLimit int64 = 10000
+)
+
+func NewFriend(loginUserID string, db db_interface.DataBase, user *user.User, conversationCh chan common.Cmd2Value) *Relation {
+	r := &Relation{loginUserID: loginUserID, db: db, user: user, conversationCh: conversationCh}
+	r.initSyncer()
+	return r
+}
+
+type Relation struct {
+	friendshipListener aim_sdk_callback.OnFriendshipListenerSdk
+	loginUserID        string
+	db                 db_interface.DataBase
+	user               *user.User
+	friendSyncer       *syncer.Syncer[*model_struct.LocalFriend, relation.GetPaginationFriendsResp, [2]string]
+	blackSyncer        *syncer.Syncer[*model_struct.LocalBlack, syncer.NoResp, [2]string]
+	conversationCh     chan common.Cmd2Value
+	listenerForService aim_sdk_callback.OnListenerForService
+	relationSyncMutex  sync.Mutex
+}
+
+func (r *Relation) initSyncer() {
+	r.friendSyncer = syncer.New2[*model_struct.LocalFriend, relation.GetPaginationFriendsResp, [2]string](
+		syncer.WithInsert[*model_struct.LocalFriend, relation.GetPaginationFriendsResp, [2]string](func(ctx context.Context, value *model_struct.LocalFriend) error {
+			return r.db.InsertFriend(ctx, value)
+		}),
+		syncer.WithDelete[*model_struct.LocalFriend, relation.GetPaginationFriendsResp, [2]string](func(ctx context.Context, value *model_struct.LocalFriend) error {
+			return r.db.DeleteFriendDB(ctx, value.FriendUserID)
+		}),
+		syncer.WithUpdate[*model_struct.LocalFriend, relation.GetPaginationFriendsResp, [2]string](func(ctx context.Context, server, local *model_struct.LocalFriend) error {
+			r.user.UserCache().Delete(server.FriendUserID)
+			return r.db.UpdateFriend(ctx, server)
+		}),
+		syncer.WithUUID[*model_struct.LocalFriend, relation.GetPaginationFriendsResp, [2]string](func(value *model_struct.LocalFriend) [2]string {
+			return [...]string{value.OwnerUserID, value.FriendUserID}
+		}),
+		syncer.WithNotice[*model_struct.LocalFriend, relation.GetPaginationFriendsResp, [2]string](func(ctx context.Context, state int, server, local *model_struct.LocalFriend) error {
+			switch state {
+			case syncer.Insert:
+				r.friendshipListener.OnFriendAdded(*server)
+				if server.Remark != "" {
+					server.Nickname = server.Remark
+				}
+				_ = common.TriggerCmdUpdateConversation(ctx, common.UpdateConNode{
+					Action: constant.UpdateConFaceUrlAndNickName,
+					Args: common.SourceIDAndSessionType{
+						SourceID:    server.FriendUserID,
+						SessionType: constant.SingleChatType,
+						FaceURL:     server.FaceURL,
+						Nickname:    server.Nickname,
+					},
+				}, r.conversationCh)
+				_ = common.TriggerCmdUpdateMessage(ctx, common.UpdateMessageNode{
+					Action: constant.UpdateMsgFaceUrlAndNickName,
+					Args: common.UpdateMessageInfo{
+						SessionType: constant.SingleChatType,
+						UserID:      server.FriendUserID,
+						FaceURL:     server.FaceURL,
+						Nickname:    server.Nickname,
+					},
+				}, r.conversationCh)
+			case syncer.Delete:
+				log.ZDebug(ctx, "syncer OnFriendDeleted", "local", local)
+				r.friendshipListener.OnFriendDeleted(*local)
+			case syncer.Update:
+				r.friendshipListener.OnFriendInfoChanged(*server)
+				if local.Nickname != server.Nickname || local.FaceURL != server.FaceURL || local.Remark != server.Remark {
+					if server.Remark != "" {
+						server.Nickname = server.Remark
+					}
+					_ = common.TriggerCmdUpdateConversation(ctx, common.UpdateConNode{
+						Action: constant.UpdateConFaceUrlAndNickName,
+						Args: common.SourceIDAndSessionType{
+							SourceID:    server.FriendUserID,
+							SessionType: constant.SingleChatType,
+							FaceURL:     server.FaceURL,
+							Nickname:    server.Nickname,
+						},
+					}, r.conversationCh)
+					_ = common.TriggerCmdUpdateMessage(ctx, common.UpdateMessageNode{
+						Action: constant.UpdateMsgFaceUrlAndNickName,
+						Args: common.UpdateMessageInfo{
+							SessionType: constant.SingleChatType,
+							UserID:      server.FriendUserID,
+							FaceURL:     server.FaceURL,
+							Nickname:    server.Nickname,
+						},
+					}, r.conversationCh)
+				}
+			}
+			return nil
+		}),
+		syncer.WithBatchInsert[*model_struct.LocalFriend, relation.GetPaginationFriendsResp, [2]string](func(ctx context.Context, values []*model_struct.LocalFriend) error {
+			log.ZDebug(ctx, "BatchInsertFriend", "length", len(values))
+			return r.db.BatchInsertFriend(ctx, values)
+		}),
+		syncer.WithDeleteAll[*model_struct.LocalFriend, relation.GetPaginationFriendsResp, [2]string](func(ctx context.Context, _ string) error {
+			return r.db.DeleteAllFriend(ctx)
+		}),
+		syncer.WithBatchPageReq[*model_struct.LocalFriend, relation.GetPaginationFriendsResp, [2]string](func(entityID string) page.PageReq {
+			return &relation.GetPaginationFriendsReq{UserID: entityID,
+				Pagination: &sdkws.RequestPagination{ShowNumber: 100}}
+		}),
+		syncer.WithBatchPageRespConvertFunc[*model_struct.LocalFriend, relation.GetPaginationFriendsResp, [2]string](func(resp *relation.GetPaginationFriendsResp) []*model_struct.LocalFriend {
+			return datautil.Batch(ServerFriendToLocalFriend, resp.FriendsInfo)
+		}),
+		syncer.WithReqApiRouter[*model_struct.LocalFriend, relation.GetPaginationFriendsResp, [2]string](api.GetFriendList.Route()),
+		syncer.WithFullSyncLimit[*model_struct.LocalFriend, relation.GetPaginationFriendsResp, [2]string](friendSyncLimit),
+	)
+
+	r.blackSyncer = syncer.New[*model_struct.LocalBlack, syncer.NoResp, [2]string](func(ctx context.Context, value *model_struct.LocalBlack) error {
+		return r.db.InsertBlack(ctx, value)
+	}, func(ctx context.Context, value *model_struct.LocalBlack) error {
+		return r.db.DeleteBlack(ctx, value.BlockUserID)
+	}, func(ctx context.Context, server *model_struct.LocalBlack, local *model_struct.LocalBlack) error {
+		return r.db.UpdateBlack(ctx, server)
+	}, func(value *model_struct.LocalBlack) [2]string {
+		return [...]string{value.OwnerUserID, value.BlockUserID}
+	}, nil, func(ctx context.Context, state int, server, local *model_struct.LocalBlack) error {
+		switch state {
+		case syncer.Insert:
+			r.friendshipListener.OnBlackAdded(*server)
+		case syncer.Delete:
+			r.friendshipListener.OnBlackDeleted(*local)
+		}
+		return nil
+	})
+}
+
+func (r *Relation) Db() db_interface.DataBase {
+	return r.db
+}
+
+func (r *Relation) SetListener(listener func() aim_sdk_callback.OnFriendshipListener) {
+	r.friendshipListener = aim_sdk_callback.NewOnFriendshipListenerSdk(listener)
+}
+
+func (r *Relation) SetListenerForService(listener aim_sdk_callback.OnListenerForService) {
+	r.listenerForService = listener
+}
