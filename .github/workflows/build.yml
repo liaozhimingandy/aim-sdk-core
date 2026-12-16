@@ -66,7 +66,12 @@ jobs:
           go build -tags aim_sdk -trimpath -ldflags "-s -w" -o "artifact-wasm/${VERSION}/aim.wasm" ./wasm/cmd/main.go
           wasm_exec="$(go env GOROOT)/lib/wasm/wasm_exec.js"
           if [ -f "$wasm_exec" ]; then cp "$wasm_exec" "artifact-wasm/${VERSION}/"; fi
+          cp wasm/js/aim-sdk.js "artifact-wasm/${VERSION}/aim-sdk.js"
+          cp wasm/js/aim-db-bridge.js "artifact-wasm/${VERSION}/aim-db-bridge.js"
           test -s "artifact-wasm/${VERSION}/aim.wasm"
+          test -s "artifact-wasm/${VERSION}/wasm_exec.js"
+          test -s "artifact-wasm/${VERSION}/aim-sdk.js"
+          test -s "artifact-wasm/${VERSION}/aim-db-bridge.js"
       - name: write wasm artifact metadata
         run: bash scripts/ci/write-build-meta.sh "artifact-wasm/${VERSION}" js wasm
       - name: upload wasm artifact
