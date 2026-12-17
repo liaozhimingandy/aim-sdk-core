@@ -66,6 +66,7 @@ type groupBusinessBridge struct {
 	mu    sync.RWMutex
 	group *rtc.GroupManager
 	user  aim_sdk_callback.OnCustomBusinessListener
+	bus   *event.Bus
 }
 
 func (b *groupBusinessBridge) setGroup(g *rtc.GroupManager) {
@@ -87,7 +88,15 @@ func (b *groupBusinessBridge) OnRecvCustomBusinessMessage(detail string) {
 	b.mu.RLock()
 	g := b.group
 	u := b.user
+	bus := b.bus
 	b.mu.RUnlock()
+	if bus != nil {
+		bus.Emit(event.Event{
+			Category: event.CategoryIM,
+			Type:     "im.business.message_received",
+			Payload:  rawOrString(detail),
+		})
+	}
 	if g != nil && g.HandleBusinessNotification(detail) {
 		return
 	}

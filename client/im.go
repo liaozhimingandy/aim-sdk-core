@@ -158,14 +158,11 @@ func (i *IM) JoinedGroups(ctx context.Context) (string, error) {
 
 // SetMessageListener 注册消息监听器。SDK 只保留一个 OnAdvancedMsgListener，
 // 门面在内部包一层：先派发到统一事件总线，再回调给业务监听器。
+// 传 nil 只注销业务回调，统一事件总线桥接仍然保留。
 func (i *IM) SetMessageListener(l aim_sdk_callback.OnAdvancedMsgListener) {
 	i.c.listenerMu.Lock()
 	i.c.msgListener = listenerHolder{v: l}
 	i.c.listenerMu.Unlock()
-	if l == nil {
-		i.c.imRuntime.SetMessageListener(nil)
-		return
-	}
 	i.c.imRuntime.SetMessageListener(newMessageBridge(i.c.events, l))
 }
 
@@ -174,9 +171,64 @@ func (i *IM) SetConversationListener(l aim_sdk_callback.OnConversationListener) 
 	i.c.listenerMu.Lock()
 	i.c.convListener = listenerHolder{v: l}
 	i.c.listenerMu.Unlock()
-	if l == nil {
-		i.c.imRuntime.SetConversationListener(nil)
-		return
-	}
 	i.c.imRuntime.SetConversationListener(newConversationBridge(i.c.events, l))
+}
+
+// SetFriendshipListener 注册好友/黑名单监听器；nil 注销业务回调但保留事件总线桥接。
+func (i *IM) SetFriendshipListener(l aim_sdk_callback.OnFriendshipListener) {
+	if rt, ok := i.c.imRuntime.(interface {
+		SetFriendshipListener(aim_sdk_callback.OnFriendshipListener)
+	}); ok {
+		rt.SetFriendshipListener(newFriendshipBridge(i.c.events, l))
+	}
+}
+
+// SetGroupListener 注册群组监听器；nil 注销业务回调但保留事件总线桥接。
+func (i *IM) SetGroupListener(l aim_sdk_callback.OnGroupListener) {
+	if rt, ok := i.c.imRuntime.(interface {
+		SetGroupListener(aim_sdk_callback.OnGroupListener)
+	}); ok {
+		rt.SetGroupListener(newGroupBridge(i.c.events, l))
+	}
+}
+
+// SetUserListener 注册用户资料/状态监听器；nil 注销业务回调但保留事件总线桥接。
+func (i *IM) SetUserListener(l aim_sdk_callback.OnUserListener) {
+	if rt, ok := i.c.imRuntime.(interface {
+		SetUserListener(aim_sdk_callback.OnUserListener)
+	}); ok {
+		rt.SetUserListener(newUserBridge(i.c.events, l))
+	}
+}
+
+// SetBatchMessageListener 注册批量消息回调；nil 注销业务回调但保留事件总线。
+func (i *IM) SetBatchMessageListener(l aim_sdk_callback.OnBatchMsgListener) {
+	if rt, ok := i.c.imRuntime.(interface {
+		SetBatchMessageListener(aim_sdk_callback.OnBatchMsgListener)
+	}); ok {
+		rt.SetBatchMessageListener(l)
+	}
+}
+
+// SetBusinessListener 注册自定义业务通知回调；原始通知始终同时发到事件总线
+// （im.business.message_received），传 nil 只注销业务回调。
+func (i *IM) SetBusinessListener(l aim_sdk_callback.OnCustomBusinessListener) {
+	i.c.mu.Lock()
+	b := i.c.business
+	if b == nil {
+		b = &groupBusinessBridge{bus: i.c.events}
+		i.c.business = b
+	}
+	i.c.mu.Unlock()
+	b.setUser(l)
+}
+
+// SetMessageKvInfoListener 保留底层 KV 变更监听器注册入口。当前 Go Core
+// 没有产生 OnMessageKvInfoChanged 的真实触发源，因此不会伪造事件。
+func (i *IM) SetMessageKvInfoListener(l aim_sdk_callback.OnMessageKvInfoListener) {
+	if rt, ok := i.c.imRuntime.(interface {
+		SetMessageKvInfoListener(aim_sdk_callback.OnMessageKvInfoListener)
+	}); ok {
+		rt.SetMessageKvInfoListener(l)
+	}
 }

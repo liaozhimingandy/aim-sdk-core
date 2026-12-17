@@ -13,7 +13,10 @@ package event
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -33,6 +36,23 @@ type Event struct {
 	Key      string
 	Payload  any
 	At       time.Time
+
+	// 统一事件信封字段：不适用时允许为空。旧调用方只设置上面的字段仍然兼容，
+	// Bus 会在 EmitContext 中补齐 ID/At 并从 payload 安全提取常用关联字段。
+	ID             string
+	AccountID      string
+	ConversationID string
+	ClientMsgID    string
+	ServerMsgID    string
+	CorrelationID  string
+	Error          *ErrorInfo
+}
+
+// ErrorInfo 是事件级错误信息；请求级错误仍通过请求回调返回。
+type ErrorInfo struct {
+	Code    int32  `json:"code,omitempty"`
+	Message string `json:"message,omitempty"`
+	Source  string `json:"source,omitempty"`
 }
 
 type Handler func(Event)
@@ -104,6 +124,8 @@ type Bus struct {
 	droppedSubscriber atomic.Uint64
 	panics            atomic.Uint64
 	panicOnce         sync.Mutex
+	eventSeq          atomic.Uint64
+	accountProvider   func() string
 
 	// PanicHandler is kept exported for compatibility; it is read under mu.
 	PanicHandler func(evt Event, recovered any)
@@ -219,6 +241,17 @@ func (b *Bus) unsubscribe(id uint64) {
 	b.mu.Unlock()
 }
 
+// SetAccountProvider 设置账号上下文提供者。Client 在登录/登出时更新自身账号，
+// 事件发出时由 Bus 自动写入 AccountID，保证旧调用方无需逐个传参也能获得账号隔离字段。
+func (b *Bus) SetAccountProvider(fn func() string) {
+	if b == nil {
+		return
+	}
+	b.mu.Lock()
+	b.accountProvider = fn
+	b.mu.Unlock()
+}
+
 // Emit asynchronously enqueues an event using the configured backpressure policy.
 // Errors are informational; emit-after-close and full-queue drops are intentionally not fatal.
 func (b *Bus) Emit(evt Event) {
@@ -242,6 +275,7 @@ func (b *Bus) EmitContext(ctx context.Context, evt Event) error {
 		b.mu.RUnlock()
 		return ErrBusClosed
 	}
+	b.enrichLocked(&evt)
 	switch b.opts.Backpressure {
 	case DropNewest:
 		select {
@@ -293,6 +327,104 @@ func (b *Bus) EmitContext(ctx context.Context, evt Event) error {
 		b.mu.RUnlock()
 		return errors.New("event: unknown backpressure mode")
 	}
+}
+
+// enrichLocked 补齐稳定信封字段，并从 payload 中安全提取关联 ID 与错误。
+// 解析失败不影响事件发送：字段留空，原始 payload 仍原样透传。
+func (b *Bus) enrichLocked(evt *Event) {
+	if evt.ID == "" {
+		evt.ID = fmt.Sprintf("evt-%d-%d", evt.At.UnixNano(), b.eventSeq.Add(1))
+	}
+	if evt.AccountID == "" && b.accountProvider != nil {
+		evt.AccountID = b.accountProvider()
+	}
+	if evt.Payload == nil {
+		return
+	}
+	var raw []byte
+	switch p := evt.Payload.(type) {
+	case json.RawMessage:
+		raw = p
+	case []byte:
+		raw = p
+	default:
+		b, err := json.Marshal(evt.Payload)
+		if err != nil {
+			return
+		}
+		raw = b
+	}
+	trimmed := strings.TrimSpace(string(raw))
+	if len(trimmed) == 0 || trimmed[0] != '{' {
+		return
+	}
+	var obj map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &obj); err != nil || obj == nil {
+		return
+	}
+	lower := make(map[string]json.RawMessage, len(obj))
+	for k, v := range obj {
+		lower[strings.ToLower(k)] = v
+	}
+	get := func(names ...string) string {
+		for _, n := range names {
+			if v, ok := lower[strings.ToLower(n)]; ok {
+				var s string
+				if json.Unmarshal(v, &s) == nil {
+					return s
+				}
+				t := strings.TrimSpace(string(v))
+				if t != "" && t != "null" && t != "{}" && t != "[]" {
+					return strings.Trim(t, `"`)
+				}
+			}
+		}
+		return ""
+	}
+	if evt.ConversationID == "" {
+		evt.ConversationID = get("conversationID", "conversation_id")
+	}
+	if evt.ClientMsgID == "" {
+		evt.ClientMsgID = get("clientMsgID", "client_msg_id")
+	}
+	if evt.ServerMsgID == "" {
+		evt.ServerMsgID = get("serverMsgID", "server_msg_id")
+	}
+	if evt.CorrelationID == "" {
+		evt.CorrelationID = get("correlationId", "correlation_id")
+		if evt.CorrelationID == "" {
+			evt.CorrelationID = evt.ClientMsgID
+		}
+	}
+	if evt.Error == nil {
+		if v, ok := lower["errcode"]; ok || hasKey(lower, "err_code") {
+			_ = v
+			var code int32
+			rawCode := lower["errcode"]
+			if len(rawCode) == 0 {
+				rawCode = lower["err_code"]
+			}
+			_ = json.Unmarshal(rawCode, &code)
+			msg := get("errMsg", "err_msg", "message")
+			if msg != "" || code != 0 {
+				evt.Error = &ErrorInfo{Code: code, Message: msg, Source: "event"}
+			}
+		} else if codeRaw, ok := lower["code"]; ok {
+			var code int32
+			_ = json.Unmarshal(codeRaw, &code)
+			msg := get("errMsg", "err_msg", "message", "msg")
+			if msg != "" || code != 0 {
+				evt.Error = &ErrorInfo{Code: code, Message: msg, Source: "event"}
+			}
+		} else if msg := get("errMsg", "err_msg"); msg != "" {
+			evt.Error = &ErrorInfo{Code: -1, Message: msg, Source: "event"}
+		}
+	}
+}
+
+func hasKey(m map[string]json.RawMessage, key string) bool {
+	_, ok := m[key]
+	return ok
 }
 
 func (b *Bus) dispatch() {

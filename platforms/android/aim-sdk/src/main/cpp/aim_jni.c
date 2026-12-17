@@ -23,6 +23,9 @@ static jmethodID g_engine_mid = NULL;
 static jmethodID g_reply_mid = NULL;
 static jclass g_result_cls = NULL;
 static jmethodID g_result_mid = NULL;
+static jclass g_string_cls = NULL;
+static jmethodID g_string_utf8_ctor = NULL;
+static jstring g_utf8_charset = NULL;
 
 static JNIEnv *get_env(void) {
     JNIEnv *env = NULL;
@@ -34,9 +37,57 @@ static JNIEnv *get_env(void) {
     return env;
 }
 
+/* JNI 的 NewStringUTF / GetStringUTFChars 使用 modified UTF-8，emoji/四字节
+ * 字符会损坏，含非 BMP 字符的消息文本也不能直接传回 Go。统一走标准 UTF-8
+ * 与 java.lang.String(byte[], "UTF-8")，保证中文与 emoji 双向无损。 */
 static jstring new_string(JNIEnv *env, const char *s) {
     if (s == NULL) return NULL;
-    return (*env)->NewStringUTF(env, s);
+    if (g_string_cls == NULL || g_string_utf8_ctor == NULL || g_utf8_charset == NULL) {
+        return (*env)->NewStringUTF(env, s);
+    }
+    jsize len = (jsize)strlen(s);
+    jbyteArray bytes = (*env)->NewByteArray(env, len);
+    if (bytes == NULL) return NULL;
+    (*env)->SetByteArrayRegion(env, bytes, 0, len, (const jbyte *)s);
+    jstring result = (jstring)(*env)->NewObject(env, g_string_cls, g_string_utf8_ctor, bytes, g_utf8_charset);
+    (*env)->DeleteLocalRef(env, bytes);
+    return result;
+}
+
+static char *jstring_to_cstr(JNIEnv *env, jstring jstr) {
+    if (jstr == NULL) return NULL;
+    if (g_string_cls == NULL) {
+        const char *fallback = (*env)->GetStringUTFChars(env, jstr, NULL);
+        if (fallback == NULL) return NULL;
+        char *copy = strdup(fallback);
+        (*env)->ReleaseStringUTFChars(env, jstr, fallback);
+        return copy;
+    }
+    jmethodID get_bytes = (*env)->GetMethodID(env, g_string_cls, "getBytes", "(Ljava/lang/String;)[B");
+    if (get_bytes == NULL || g_utf8_charset == NULL) {
+        const char *fallback = (*env)->GetStringUTFChars(env, jstr, NULL);
+        if (fallback == NULL) return NULL;
+        char *copy = strdup(fallback);
+        (*env)->ReleaseStringUTFChars(env, jstr, fallback);
+        return copy;
+    }
+    jbyteArray bytes = (jbyteArray)(*env)->CallObjectMethod(env, jstr, get_bytes, g_utf8_charset);
+    if (bytes == NULL || (*env)->ExceptionCheck(env)) {
+        if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
+        return NULL;
+    }
+    jsize len = (*env)->GetArrayLength(env, bytes);
+    char *out = (char *)malloc((size_t)len + 1);
+    if (out != NULL) {
+        (*env)->GetByteArrayRegion(env, bytes, 0, len, (jbyte *)out);
+        out[len] = '\0';
+    }
+    (*env)->DeleteLocalRef(env, bytes);
+    return out;
+}
+
+static void free_cstr(char *s) {
+    if (s != NULL) free(s);
 }
 
 static void release_global(JNIEnv *env, jobject obj) {
@@ -100,6 +151,20 @@ static void engine_trampoline(int cmd_id, const char *method, const char *params
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     (void)reserved;
     g_vm = vm;
+    JNIEnv *env = get_env();
+    if (env != NULL) {
+        jclass sc = (*env)->FindClass(env, "java/lang/String");
+        if (sc != NULL) {
+            g_string_cls = (jclass)(*env)->NewGlobalRef(env, sc);
+            g_string_utf8_ctor = (*env)->GetMethodID(env, sc, "<init>", "([BLjava/lang/String;)V");
+            (*env)->DeleteLocalRef(env, sc);
+        }
+        jstring cs = (*env)->NewStringUTF(env, "UTF-8");
+        if (cs != NULL) {
+            g_utf8_charset = (jstring)(*env)->NewGlobalRef(env, cs);
+            (*env)->DeleteLocalRef(env, cs);
+        }
+    }
     return JNI_VERSION_1_6;
 }
 
@@ -136,9 +201,10 @@ Java_im_aim_sdk_AimNative_nativeInit(JNIEnv *env, jclass cls, jobject eventCb, j
 JNIEXPORT jstring JNICALL
 Java_im_aim_sdk_AimNative_nativeOpen(JNIEnv *env, jclass cls, jstring configJson) {
     (void)cls;
-    const char *cfg = (*env)->GetStringUTFChars(env, configJson, NULL);
+    char *cfg = jstring_to_cstr(env, configJson);
+    if (cfg == NULL) return NULL;
     char *out = aim_unified_open(cfg);
-    (*env)->ReleaseStringUTFChars(env, configJson, cfg);
+    free_cstr(cfg);
     jstring result = new_string(env, out);
     free(out);
     return result;
@@ -147,9 +213,10 @@ Java_im_aim_sdk_AimNative_nativeOpen(JNIEnv *env, jclass cls, jstring configJson
 JNIEXPORT jstring JNICALL
 Java_im_aim_sdk_AimNative_nativeClose(JNIEnv *env, jclass cls, jstring handle) {
     (void)cls;
-    const char *h = (*env)->GetStringUTFChars(env, handle, NULL);
+    char *h = jstring_to_cstr(env, handle);
+    if (h == NULL) return NULL;
     char *out = aim_unified_close(h);
-    (*env)->ReleaseStringUTFChars(env, handle, h);
+    free_cstr(h);
     jstring result = new_string(env, out);
     free(out);
     return result;
@@ -159,24 +226,34 @@ JNIEXPORT void JNICALL
 Java_im_aim_sdk_AimNative_nativeCall(JNIEnv *env, jclass cls, jstring handle, jstring method,
                                      jstring argsJson, jobject callback) {
     (void)cls;
-    const char *h = (*env)->GetStringUTFChars(env, handle, NULL);
-    const char *m = (*env)->GetStringUTFChars(env, method, NULL);
-    const char *a = (*env)->GetStringUTFChars(env, argsJson, NULL);
+    char *h = jstring_to_cstr(env, handle);
+    char *m = jstring_to_cstr(env, method);
+    char *a = jstring_to_cstr(env, argsJson);
     jobject cb = (*env)->NewGlobalRef(env, callback);
-    aim_unified_call(h, m, a, result_trampoline, (void *)cb);
-    (*env)->ReleaseStringUTFChars(env, handle, h);
-    (*env)->ReleaseStringUTFChars(env, method, m);
-    (*env)->ReleaseStringUTFChars(env, argsJson, a);
+    if (h != NULL && m != NULL && a != NULL) {
+        aim_unified_call(h, m, a, result_trampoline, (void *)cb);
+    } else {
+        /* 参数解码失败时不能静默丢弃回调，否则 Kotlin suspend 会永久挂起。 */
+        result_trampoline(4001, "", "{\"code\":4001,\"kind\":\"invalid_argument\",\"message\":\"invalid UTF-8 argument\",\"retryable\":false}", (void *)cb);
+    }
+    free_cstr(h);
+    free_cstr(m);
+    free_cstr(a);
 }
 
 JNIEXPORT jstring JNICALL
 Java_im_aim_sdk_AimNative_nativeEngineEvent(JNIEnv *env, jclass cls, jstring handle, jstring eventJson) {
     (void)cls;
-    const char *h = (*env)->GetStringUTFChars(env, handle, NULL);
-    const char *e = (*env)->GetStringUTFChars(env, eventJson, NULL);
+    char *h = jstring_to_cstr(env, handle);
+    char *e = jstring_to_cstr(env, eventJson);
+    if (h == NULL || e == NULL) {
+        free_cstr(h);
+        free_cstr(e);
+        return NULL;
+    }
     char *out = aim_unified_engine_event(h, e);
-    (*env)->ReleaseStringUTFChars(env, handle, h);
-    (*env)->ReleaseStringUTFChars(env, eventJson, e);
+    free_cstr(h);
+    free_cstr(e);
     jstring result = new_string(env, out);
     free(out);
     return result;
@@ -186,9 +263,9 @@ JNIEXPORT void JNICALL
 Java_im_aim_sdk_AimNative_nativeEngineReply(JNIEnv *env, jclass cls, jint cmdId, jstring resultJson,
                                             jstring errMsg) {
     (void)cls;
-    const char *r = resultJson ? (*env)->GetStringUTFChars(env, resultJson, NULL) : NULL;
-    const char *e = errMsg ? (*env)->GetStringUTFChars(env, errMsg, NULL) : NULL;
+    char *r = jstring_to_cstr(env, resultJson);
+    char *e = jstring_to_cstr(env, errMsg);
     aim_unified_engine_reply((int)cmdId, r ? r : "{}", e);
-    if (resultJson) (*env)->ReleaseStringUTFChars(env, resultJson, r);
-    if (errMsg) (*env)->ReleaseStringUTFChars(env, errMsg, e);
+    free_cstr(r);
+    free_cstr(e);
 }

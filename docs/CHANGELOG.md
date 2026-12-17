@@ -5,9 +5,16 @@
 ## 版本约定
 
 - 模块路径：`aim/aim-sdk-core`
-- 协议版本：`aim.v1`（41 方法 / 22 错误码 / 31 事件）
-- 版本号格式：`<主>.<次>.<修订>[-阶段]`，当前 `26.12.0-beta`
+- 协议版本：`aim.v1`（41 方法 / 22 错误码 / 全量事件清单见 `bindings/unified/protocol.go`）
+- 版本号格式：`<主>.<次>.<修订>[-阶段]`，当前 `26.12.1-beta`
 - 版本唯一定义：`version/version.go` 的 `Base` 常量；`version/version` 文件与其保持同值，测试强制校验
+
+## 26.12.1-beta（2026-12-17）
+
+- 全量事件监听审计：补齐连接断开/重连、初始化/登录失败、消息发送开始、自定义业务通知、RTC 单呼/群呼/群媒体等真实事件。
+- 统一事件信封：增加 `eventId`、`accountId`、`conversationId`、`clientMsgID`、`serverMsgID`、`correlationId`、`error` 字段并保持 payload 原始 JSON 形态。
+- Android JNI/Kotlin：事件队列分层缓冲（进度/输入态/媒体状态可淘汰，关键事件保留），SharedFlow 改为挂起背压避免静默丢弃；RTC 监听器补齐全部真实事件；新增生命周期与业务监听器。
+- 保留已发布 `v26.12.0-beta` Tag 与产物；本次为新版本独立迭代。
 
 ## 26.12.0-beta（2026-12-16）
 

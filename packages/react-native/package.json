@@ -1,6 +1,6 @@
 {
   "name": "@aim-im/sdk-react-native",
-  "version": "26.12.0-beta",
+  "version": "26.12.1-beta",
   "description": "AIM SDK for React Native: TypeScript API + native module bridge to Go Core, LiveKit for media",
   "license": "Apache-2.0",
   "main": "dist/index.js",
@@ -25,3 +25,4 @@
     "typescript": "^5.9.0"
   }
 }
+

@@ -292,6 +292,9 @@ func (c *LongConnMgr) readPump(ctx context.Context) {
 		if err != nil {
 			log.ZError(c.ctx, "readMessage err", err, "goroutine ID:", getGoroutineID())
 			_ = c.close()
+			if ext, ok := c.listener.(aim_sdk_callback.OnConnExtendedListener); ok {
+				ext.OnDisconnected(sdkerrs.NetworkError, err.Error())
+			}
 			c.sub.onConnClosed(err)
 			continue
 		}

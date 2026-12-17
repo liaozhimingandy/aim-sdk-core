@@ -1,6 +1,6 @@
 # AIM Web SDK（`@aim-im/sdk-web`）
 
-版本：`26.12.0-beta` / 协议 `aim.v1`
+版本：`26.12.1-beta` / 协议 `aim.v1`
 技术栈：Go Core → WASM（`wasm/p7d`）+ TypeScript 封装 + `livekit-client` 媒体。
 
 ## 1. 安装
@@ -162,7 +162,7 @@ node scripts/browser-e2e.mjs       # 真实服务端 + Edge headless
 ## 13. 发布
 
 ```bash
-npm pack                          # 生成 @aim-im/sdk-web-26.12.0-beta
+npm pack                          # 生成 @aim-im/sdk-web-26.12.1-beta
 ```
 
 发布前须知：包 `license` 字段目前为 `Apache-2.0`，但其内含的 Go Core 为 **AGPL-3.0**，二者不一致，见最终报告「许可证风险」，未擅自改动。
@@ -174,3 +174,4 @@ npm pack                          # 生成 @aim-im/sdk-web-26.12.0-beta
 - RTC E2E：`node scripts/rtc-e2e.mjs`（语音）与 `node scripts/rtc-e2e.mjs --video`（视频）均 `WEB RTC E2E PASS`，38 项检查，含 ICE candidate-pair succeeded、双向 Track 发布/订阅、RTP 计数、远端音频/视频播放。证据见 `reports/AIM_P7E_WEB_RTC_E2E_REPORT.md`。
 - 限制：使用 Edge headless + Chromium 虚拟媒体设备，未做真实硬件采集（真机列仍为 BLOCKED）。
 - 依赖：`livekit-client` 需由宿主提供（当前为 devDependency，发布清单需调整）。
+

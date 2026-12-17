@@ -33,11 +33,13 @@ const defaultSendTimeout = 30 * time.Second
 const loginSelfInfoTimeout = 10 * time.Second
 
 type legacyIMRuntime struct {
-	mu      sync.Mutex
-	mgr     *aim_sdk.LoginMgr
-	opID    string
-	log     core.Logger
-	msgSink func(kind, payloadJSON string)
+	mu           sync.Mutex
+	mgr          *aim_sdk.LoginMgr
+	batch        *batchMessageBridge
+	opID         string
+	log          core.Logger
+	msgSink      func(kind, payloadJSON string)
+	progressSink func(kind, payloadJSON string)
 }
 
 // SetMessageSink 把 SDK 的批量消息回调转成事件总线事件。
@@ -49,23 +51,69 @@ func (r *legacyIMRuntime) SetMessageSink(fn func(kind, payloadJSON string)) {
 	r.mu.Unlock()
 }
 
-type batchMessageBridge struct{ rt *legacyIMRuntime }
+// SetProgressSink 把异步发送回调（上传进度、成功、失败）转成事件总线事件。
+// 请求调用方仍通过返回值/错误拿到本次发送结果；事件用于多页面状态同步。
+func (r *legacyIMRuntime) SetProgressSink(fn func(kind, payloadJSON string)) {
+	r.mu.Lock()
+	r.progressSink = fn
+	r.mu.Unlock()
+}
+
+func (r *legacyIMRuntime) emitProgress(kind string, payload interface{}) {
+	r.mu.Lock()
+	fn := r.progressSink
+	r.mu.Unlock()
+	if fn == nil {
+		return
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return
+	}
+	fn(kind, string(raw))
+}
+
+type batchMessageBridge struct {
+	rt   *legacyIMRuntime
+	mu   sync.RWMutex
+	user aim_sdk_callback.OnBatchMsgListener
+}
+
+func (b *batchMessageBridge) setUser(l aim_sdk_callback.OnBatchMsgListener) {
+	b.mu.Lock()
+	b.user = l
+	b.mu.Unlock()
+}
 
 func (b *batchMessageBridge) emit(kind, payload string) {
-	b.rt.mu.Lock()
-	fn := b.rt.msgSink
-	b.rt.mu.Unlock()
-	if fn != nil && payload != "" {
-		fn(kind, payload)
+	if b.rt != nil {
+		b.rt.mu.Lock()
+		fn := b.rt.msgSink
+		b.rt.mu.Unlock()
+		if fn != nil && payload != "" {
+			fn(kind, payload)
+		}
 	}
+}
+
+func (b *batchMessageBridge) userListener() aim_sdk_callback.OnBatchMsgListener {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+	return b.user
 }
 
 func (b *batchMessageBridge) OnRecvNewMessages(messageList string) {
 	b.emit("im.message.new", messageList)
+	if u := b.userListener(); u != nil {
+		u.OnRecvNewMessages(messageList)
+	}
 }
 
 func (b *batchMessageBridge) OnRecvOfflineNewMessages(messageList string) {
 	b.emit("im.message.offline", messageList)
+	if u := b.userListener(); u != nil {
+		u.OnRecvOfflineNewMessages(messageList)
+	}
 }
 
 func newLegacyIMRuntime(logger core.Logger) *legacyIMRuntime {
@@ -127,7 +175,9 @@ func (r *legacyIMRuntime) Initialize(ctx context.Context, cfg Config, opID strin
 	if !mgr.InitSDK(imCfg, conn) {
 		return errors.New("aim_sdk.LoginMgr.InitSDK failed")
 	}
-	mgr.SetBatchMsgListener(&batchMessageBridge{rt: r})
+	batch := &batchMessageBridge{rt: r}
+	mgr.SetBatchMsgListener(batch)
+	r.batch = batch
 	r.mgr = mgr
 	r.opID = opID
 	return nil
@@ -330,8 +380,9 @@ type sendResult struct {
 // 底层 conversation_msg.SendMessage 是异步提交（submit 后立即返回），
 // 结果只能通过 ctx 中的 callback 回传，因此这里必须实现等待，不能返回 nil,nil。
 type sendResultCallback struct {
-	once sync.Once
-	ch   chan sendResult
+	once       sync.Once
+	ch         chan sendResult
+	onProgress func(int)
 }
 
 func newSendResultCallback() *sendResultCallback {
@@ -353,7 +404,12 @@ func (c *sendResultCallback) OnError(errCode int32, errMsg string) {
 	c.deliver(sendResult{code: errCode, msg: errMsg, failed: true})
 }
 
-func (c *sendResultCallback) OnProgress(progress int) {}
+func (c *sendResultCallback) OnProgress(progress int) {
+	if c.onProgress != nil {
+		defer func() { _ = recover() }()
+		c.onProgress(progress)
+	}
+}
 
 var _ aim_sdk_callback.SendMsgCallBack = (*sendResultCallback)(nil)
 
@@ -381,13 +437,40 @@ func (r *legacyIMRuntime) SendMessage(ctx context.Context, message, recvID, grou
 	// 底层发送是异步的：ctx 的取消不能发生在提交返回时，否则后台 worker 的
 	// DB 写入与 WS 上行会拿到已取消的 ctx（这正是首发消息丢失的根因）。
 	// 因此这里用 mgr 生命周期派生的、带独立超时的 ctx，而不是逐次调用 cancel。
-	cb := newSendResultCallback()
+	clientMsgID := msg.ClientMsgID
+	r.emitProgress("im.message.send_start", map[string]interface{}{
+		"clientMsgID": clientMsgID,
+		"recvID":      recvID,
+		"groupID":     groupID,
+		"contentType": msg.ContentType,
+	})
+	lastProgress := -1
+	cb := &sendResultCallback{onProgress: func(progress int) {
+		if progress < 0 {
+			progress = 0
+		}
+		if progress > 100 {
+			progress = 100
+		}
+		if progress == lastProgress {
+			return
+		}
+		lastProgress = progress
+		r.emitProgress("im.message.send_progress", map[string]interface{}{
+			"clientMsgID": clientMsgID,
+			"recvID":      recvID,
+			"groupID":     groupID,
+			"progress":    progress,
+		})
+	}}
 	base := ccontext.WithOperationID(mgr.Context(), r.opID)
 	base = ccontext.WithSendMessageCallback(base, cb)
 	sendCtx, cancel := context.WithTimeout(base, defaultSendTimeout)
 	defer cancel()
 	if _, err := mgr.Conversation().SendMessage(sendCtx, &msg, recvID, groupID, &push, isOnlineOnly); err != nil {
-		return "", mapLegacyError(err)
+		mapped := mapLegacyError(err)
+		r.emitSendFailed(clientMsgID, recvID, groupID, mapped)
+		return "", mapped
 	}
 	waitCtx := ctx
 	if waitCtx == nil {
@@ -396,12 +479,44 @@ func (r *legacyIMRuntime) SendMessage(ctx context.Context, message, recvID, grou
 	select {
 	case res := <-cb.ch:
 		if res.failed {
-			return "", &sdkError{Code: res.code, Msg: res.msg}
+			mapped := &sdkError{Code: res.code, Msg: res.msg}
+			r.emitSendFailed(clientMsgID, recvID, groupID, mapped)
+			return "", mapped
+		}
+		var sent map[string]interface{}
+		if err := json.Unmarshal([]byte(res.data), &sent); err == nil && sent != nil {
+			if id, _ := sent["clientMsgID"].(string); id != "" {
+				clientMsgID = id
+			}
+			r.emitProgress("im.message.send_success", map[string]interface{}{
+				"clientMsgID": clientMsgID,
+				"recvID":      recvID,
+				"groupID":     groupID,
+				"message":     sent,
+			})
 		}
 		return res.data, nil
 	case <-waitCtx.Done():
-		return "", core.IsContextError(waitCtx, waitCtx.Err())
+		mapped := core.IsContextError(waitCtx, waitCtx.Err())
+		r.emitSendFailed(clientMsgID, recvID, groupID, mapped)
+		return "", mapped
 	}
+}
+
+func (r *legacyIMRuntime) emitSendFailed(clientMsgID, recvID, groupID string, err error) {
+	code := int32(-1)
+	msg := err.Error()
+	if e, ok := err.(*sdkError); ok {
+		code = e.Code
+		msg = e.Msg
+	}
+	r.emitProgress("im.message.send_failed", map[string]interface{}{
+		"clientMsgID": clientMsgID,
+		"recvID":      recvID,
+		"groupID":     groupID,
+		"code":        code,
+		"message":     msg,
+	})
 }
 
 func (r *legacyIMRuntime) HistoryMessages(ctx context.Context, conversationID, startClientMsgID string, count int) (string, error) {
@@ -498,11 +613,39 @@ func (r *legacyIMRuntime) SetConversationListener(l aim_sdk_callback.OnConversat
 	}
 }
 
+func (r *legacyIMRuntime) SetFriendshipListener(l aim_sdk_callback.OnFriendshipListener) {
+	if mgr := r.getMgr(); mgr != nil {
+		mgr.SetFriendshipListener(l)
+	}
+}
+
+func (r *legacyIMRuntime) SetGroupListener(l aim_sdk_callback.OnGroupListener) {
+	if mgr := r.getMgr(); mgr != nil {
+		mgr.SetGroupListener(l)
+	}
+}
+
+func (r *legacyIMRuntime) SetUserListener(l aim_sdk_callback.OnUserListener) {
+	if mgr := r.getMgr(); mgr != nil {
+		mgr.SetUserListener(l)
+	}
+}
+
 // SetBusinessListener 注册该 Client 自己的业务通知监听器（群通话事件复用 IM 通知通道）。
 // 它只作用在本 Client 独立 LoginMgr 上，不触碰 aim_sdk 全局实例。
 func (r *legacyIMRuntime) SetBusinessListener(l aim_sdk_callback.OnCustomBusinessListener) {
 	if mgr := r.getMgr(); mgr != nil {
 		mgr.SetCustomBusinessListener(l)
+	}
+}
+
+// SetBatchMessageListener 保留内部批量消息桥接（事件总线）+ 外部业务回调。
+func (r *legacyIMRuntime) SetBatchMessageListener(l aim_sdk_callback.OnBatchMsgListener) {
+	r.mu.Lock()
+	b := r.batch
+	r.mu.Unlock()
+	if b != nil {
+		b.setUser(l)
 	}
 }
 

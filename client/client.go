@@ -109,6 +109,8 @@ type Client struct {
 	listenerMu   sync.RWMutex
 	msgListener  listenerHolder
 	convListener listenerHolder
+
+	business *groupBusinessBridge
 }
 
 // NewClient 构造客户端。此时尚未触碰全局 SDK 状态，Start/Initialize 才真正生效。
@@ -194,10 +196,14 @@ func NewClient(cfg Config) (*Client, error) {
 		rt.SetMessageSink(func(kind, payload string) {
 			c.events.Emit(event.Event{Category: event.CategoryIM, Type: kind, Payload: json.RawMessage(payload), At: time.Now()})
 		})
+		rt.SetProgressSink(func(kind, payload string) {
+			c.events.Emit(event.Event{Category: event.CategoryIM, Type: kind, Payload: json.RawMessage(payload), At: time.Now()})
+		})
 		c.imRuntime = rt
 	}
 	c.im = &IM{c: c}
 	c.r = &RTC{c: c}
+	bus.SetAccountProvider(func() string { return c.UserID() })
 	c.invokeRunner = cfg.InvokeRunner
 	return c, nil
 }
@@ -238,24 +244,86 @@ func (c *Client) Start(ctx context.Context) error {
 			// Keep storage open for retry/Close; lifecycle rolls state back to Created.
 			return err
 		}
+		// 默认桥接：即使宿主还没有注册业务监听器，统一事件总线也能收到
+		// 消息/会话/好友/群组/用户事件。必须在登录前安装，避免错过登录后
+		// 立即到达的同步事件。宿主随后注册的监听器会在桥接层内转发给宿主。
+		c.installDefaultBridges()
+		c.installBusinessBridge()
 		rctx, cancel := context.WithCancel(context.Background())
 		c.mu.Lock()
 		c.conn = conn
 		c.runtimeCtx = rctx
 		c.runtimeStop = cancel
 		c.mu.Unlock()
-		c.events.Emit(event.Event{Category: event.CategorySDK, Type: "sdk.initialized", Payload: c.cfg.PlatformID})
+		c.events.Emit(event.Event{Category: event.CategorySDK, Type: "sdk.initialized", Payload: map[string]interface{}{"platformID": c.cfg.PlatformID}})
 		c.logger.Info(ctx, "client started", core.Field{Key: "platformID", Value: c.cfg.PlatformID})
 		return nil
 	})
 	if errors.Is(err, core.ErrNotStarted) {
 		return nil
 	}
+	if err != nil {
+		c.events.Emit(event.Event{
+			Category: event.CategorySDK,
+			Type:     "sdk.init_failed",
+			Payload:  map[string]interface{}{"errMsg": err.Error()},
+			Error:    &event.ErrorInfo{Code: -1, Message: err.Error(), Source: "init"},
+		})
+	}
 	return err
 }
 
 // Initialize 是 Start 的无 Context 兼容入口；重复调用幂等返回 nil。
 func (c *Client) Initialize() error { return c.Start(context.Background()) }
+
+// installDefaultBridges 在登录前把各业务监听器桥接到统一事件总线。
+// 只依赖可选 setter，兼容测试或第三方注入的最小 IMRuntime。
+func (c *Client) installDefaultBridges() {
+	if rt, ok := c.imRuntime.(interface {
+		SetConversationListener(aim_sdk_callback.OnConversationListener)
+	}); ok {
+		rt.SetConversationListener(newConversationBridge(c.events, nil))
+	}
+	if rt, ok := c.imRuntime.(interface {
+		SetMessageListener(aim_sdk_callback.OnAdvancedMsgListener)
+	}); ok {
+		rt.SetMessageListener(newMessageBridge(c.events, nil))
+	}
+	if rt, ok := c.imRuntime.(interface {
+		SetFriendshipListener(aim_sdk_callback.OnFriendshipListener)
+	}); ok {
+		rt.SetFriendshipListener(newFriendshipBridge(c.events, nil))
+	}
+	if rt, ok := c.imRuntime.(interface {
+		SetGroupListener(aim_sdk_callback.OnGroupListener)
+	}); ok {
+		rt.SetGroupListener(newGroupBridge(c.events, nil))
+	}
+	if rt, ok := c.imRuntime.(interface {
+		SetUserListener(aim_sdk_callback.OnUserListener)
+	}); ok {
+		rt.SetUserListener(newUserBridge(c.events, nil))
+	}
+}
+
+// installBusinessBridge 在登录前安装自定义业务通知桥：
+// 既把群通话业务信令路由给 RTC，也把原始业务通知发到统一事件总线，
+// 宿主可通过 IM.SetBusinessListener 额外订阅。它不再被登录时的 RTC 初始化覆盖。
+func (c *Client) installBusinessBridge() {
+	setter, ok := c.imRuntime.(interface {
+		SetBusinessListener(aim_sdk_callback.OnCustomBusinessListener)
+	})
+	if !ok {
+		return
+	}
+	c.mu.Lock()
+	if c.business == nil {
+		c.business = &groupBusinessBridge{bus: c.events}
+	}
+	b := c.business
+	c.mu.Unlock()
+	setter.SetBusinessListener(b)
+}
 
 // SetConnListener 注册业务方自己的连接监听器。统一事件总线始终可用，
 // 这里注册的监听器只是额外回调，不替代总线。
@@ -282,7 +350,9 @@ func (c *Client) Login(ctx context.Context, userID, token string) error {
 		return core.ErrClosed
 	}
 	if userID == "" || token == "" {
-		return core.NewError(core.KindInvalidArgument, 0, c.opID, "userID and token are required", nil)
+		err := core.NewError(core.KindInvalidArgument, 0, c.opID, "userID and token are required", nil)
+		c.emitLoginFailed(userID, err)
+		return err
 	}
 	err := c.lifecycle.Login(ctx, func(ctx context.Context) error {
 		c.auth.SetUserID(userID)
@@ -310,9 +380,36 @@ func (c *Client) Login(ctx context.Context, userID, token string) error {
 		return ErrNotInitialized
 	}
 	if errors.Is(err, core.ErrAlreadyLoggedIn) {
-		return core.NewError(core.KindAlreadyLoggedIn, 0, c.opID, "already logged in", err)
+		err = core.NewError(core.KindAlreadyLoggedIn, 0, c.opID, "already logged in", err)
+		c.emitLoginFailed(userID, err)
+		return err
+	}
+	if err != nil {
+		c.emitLoginFailed(userID, err)
 	}
 	return err
+}
+
+// emitLoginFailed 发布登录失败异步事件；请求调用方仍通过 Login 返回值拿到同一错误。
+func (c *Client) emitLoginFailed(userID string, err error) {
+	if err == nil {
+		return
+	}
+	code := int32(-1)
+	if ce, ok := core.AsError(err); ok {
+		code = ce.Code
+	}
+	c.events.Emit(event.Event{
+		Category:  event.CategorySDK,
+		Type:      "sdk.login_failed",
+		Key:       userID,
+		AccountID: userID,
+		Payload: map[string]interface{}{
+			"userID": userID,
+			"errMsg": err.Error(),
+		},
+		Error: &event.ErrorInfo{Code: code, Message: err.Error(), Source: "auth"},
+	})
 }
 
 // Logout 停止 RTC 来电轮询、清空通话，再退出 IM 登录。
@@ -349,9 +446,10 @@ func (c *Client) logoutInternal(ctx context.Context) error {
 	}
 	c.auth.Clear()
 	c.mu.Lock()
+	accountID := c.userID
 	c.userID = ""
 	c.mu.Unlock()
-	c.events.Emit(event.Event{Category: event.CategorySDK, Type: "sdk.logout"})
+	c.events.Emit(event.Event{Category: event.CategorySDK, Type: "sdk.logout", AccountID: accountID})
 	return nil
 }
 

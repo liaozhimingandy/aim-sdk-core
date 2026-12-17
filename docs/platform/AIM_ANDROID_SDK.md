@@ -1,6 +1,6 @@
 # AIM Android SDK（Kotlin）
 
-版本：`26.12.0-beta` / 协议 `aim.v1`
+版本：`26.12.1-beta` / 协议 `aim.v1`
 结构：Go Core → `libaim.so`（C ABI）→ JNI (`aim_jni.c`) → Kotlin 门面；媒体由 LiveKit Android SDK 承担。
 
 > 交付边界：本机有 Android SDK 与 Java 11，但**没有 Gradle、没有 NDK**，`aim-sdk` 未编译、未产出 AAR、未在真机/模拟器运行。以下命令需在具备 NDK/Gradle 的环境执行。
@@ -23,7 +23,7 @@ dependencies {
 或使用预构建 AAR（需自行产出）：
 
 ```kotlin
-implementation(files("libs/aim-sdk-26.12.0-beta"))
+implementation(files("libs/aim-sdk-26.12.1-beta"))
 ```
 
 要求：`compileSdk 34`、`minSdk 24`、Kotlin 1.9.x、AGP 8.1.x、NDK + CMake。
@@ -171,8 +171,8 @@ cd platforms/android
 ## 13. 发布
 
 - Maven（私有仓库或本地 `mavenLocal`）：
-  `im.aim:aim-sdk:26.12.0-beta`，POM 需声明 `io.livekit:livekit-android` 与 Kotlin stdlib。
-- 版本与 Core 对齐：`26.12.0-beta` ↔ `aim.v1`。
+  `im.aim:aim-sdk:26.12.1-beta`，POM 需声明 `io.livekit:livekit-android` 与 Kotlin stdlib。
+- 版本与 Core 对齐：`26.12.1-beta` ↔ `aim.v1`。
 - 未发布到公共仓库。
 
 ## 14. 已知风险（未验证项）
@@ -196,3 +196,4 @@ gradle :aim-sdk:test
 ```
 
 - 详见 `reports/AIM_P7E_CROSS_PLATFORM_TEST_REPORT.md`。
+

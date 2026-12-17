@@ -9,7 +9,7 @@
 
 AIM Core SDK 是 AIM 即时通讯系统的客户端核心库，使用 Go 实现，独立于 AIM Server 仓库维护。
 
-- 当前产品版本：`26.12.0-beta`（见根目录 `AIM_VERSION`）
+- 当前产品版本：`26.12.1-beta`（见根目录 `AIM_VERSION`）
 - Go 模块：`aim/aim-sdk-core`
 - Go 版本：1.27（验证使用 go1.27.5）
 - 许可证：AGPL-3.0，来源与义务见 `NOTICE`、`docs/LEGAL_AND_LICENSES.md`
@@ -37,3 +37,4 @@ make build-capi
 ```
 
 完整说明见 `docs/BUILD.md`、`docs/PLATFORM_SUPPORT.md`、`docs/BINDINGS.md`。
+

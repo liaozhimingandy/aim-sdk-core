@@ -1,6 +1,6 @@
 {
   "name": "@aim-im/aim-sdk",
-  "version": "26.12.0-beta",
+  "version": "26.12.1-beta",
   "description": "AIM SDK Node.js binding for the C ABI shared library",
   "main": "aim_sdk.js",
   "types": "aim_sdk.d.ts",
@@ -12,3 +12,4 @@
   },
   "license": "Apache-2.0"
 }
+

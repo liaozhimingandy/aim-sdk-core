@@ -1,6 +1,6 @@
 # AIM iOS SDK（Swift）
 
-版本：`26.12.0-beta` / 协议 `aim.v1`
+版本：`26.12.1-beta` / 协议 `aim.v1`
 结构：Go Core → C ABI（`aim_unified_*`）→ Swift 门面 `AIMSDK`；媒体由 LiveKit Swift SDK 承担。
 
 > 交付边界：本机为 Windows，**没有 Xcode/swift 工具链**，以下代码未经 `swift build` 编译、未经真机验证。文中命令需在 macOS 上执行。
@@ -158,7 +158,7 @@ xcodebuild -create-xcframework \
 ## 12. 发布
 
 - 分发形式：Swift Package（源码）+ `AIMCore.xcframework`（二进制）。
-- 版本必须与 Core 对齐：`26.12.0-beta` ↔ `aim.v1`。
+- 版本必须与 Core 对齐：`26.12.1-beta` ↔ `aim.v1`。
 - 未发布到公共仓库；`Package.swift` 未打 tag。
 
 ## 13. 已知风险（未验证项）
@@ -179,3 +179,4 @@ swift test  --package-path platforms/ios
 ```
 
 - 详见 `reports/AIM_P7E_CROSS_PLATFORM_TEST_REPORT.md`。
+

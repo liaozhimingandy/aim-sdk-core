@@ -1,22 +1,30 @@
+version = "26.12.1-beta"
+
 plugins {
     id("com.android.library") version "9.5.3"
 }
 
+val skipNative = providers.gradleProperty("aimSkipNative").orNull == "true"
+
 android {
     namespace = "im.aim.sdk"
     compileSdk = 36
-    // CI installs only this NDK; without an explicit version AGP looks for its
-    // own default NDK and fails before CMake even starts.
-    ndkVersion = "27.0.12077973"
+    if (!skipNative) {
+        // CI installs only this NDK; without an explicit version AGP looks for its
+        // own default NDK and fails before CMake even starts.
+        ndkVersion = "27.0.12077973"
+    }
 
     defaultConfig {
         minSdk = 24
         consumerProguardFiles("consumer-rules.pro")
 
-        externalNativeBuild {
-            cmake {
-                cppFlags += "-std=c11"
-                arguments += "-DANDROID_STL=c++_shared"
+        if (!skipNative) {
+            externalNativeBuild {
+                cmake {
+                    cppFlags += "-std=c11"
+                    arguments += "-DANDROID_STL=c++_shared"
+                }
             }
         }
         ndk {
@@ -25,10 +33,12 @@ android {
         }
     }
 
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
+    if (!skipNative) {
+        externalNativeBuild {
+            cmake {
+                path = file("src/main/cpp/CMakeLists.txt")
+                version = "3.22.1"
+            }
         }
     }
 
@@ -49,3 +59,4 @@ dependencies {
     // LiveKit 官方 Android SDK：媒体采集/渲染/播放全部由它负责。
     api("io.livekit:livekit-android:2.4.0")
 }
+

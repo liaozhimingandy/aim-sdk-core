@@ -1,6 +1,6 @@
 # AIM SDK 统一 API 参考（`aim.v1`）
 
-版本：`26.12.0-beta`（协议 `aim.v1`）
+版本：`26.12.1-beta`（协议 `aim.v1`）
 唯一真源：`bindings/unified/protocol.go` + `core.go`；机器可读清单：`spec/aim-protocol.json`（`go run ./tools/genprotocol`）。
 
 ## 统一模型
@@ -126,3 +126,4 @@ AIMClient
 | `close` | `client.close()` | `client.close()` (async) | `client.close()` (suspend) | `client.close()` | `client.close()` |
 
 命名差异只影响书写方式，不影响参数名、业务语义、返回结构与错误码。
+

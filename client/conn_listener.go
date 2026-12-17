@@ -23,6 +23,10 @@ type connListener struct {
 	log  core.Logger
 	mu   syncMutex
 	user aim_sdk_callback.OnConnListener
+
+	everConnected bool
+	reconnecting  bool
+	attempts      int
 }
 
 func newConnListener(bus *event.Bus, logger ...core.Logger) *connListener {
@@ -67,18 +71,57 @@ func (l *connListener) notify(name string, fn func(aim_sdk_callback.OnConnListen
 }
 
 func (l *connListener) OnConnecting() {
-	l.emit("connecting", "", nil)
+	l.mu.Lock()
+	l.attempts++
+	attempt := l.attempts
+	reconnect := l.everConnected || l.reconnecting
+	if reconnect {
+		l.reconnecting = true
+	}
+	l.mu.Unlock()
+	l.emit("connecting", "", map[string]interface{}{"attempt": attempt})
+	if reconnect {
+		l.emit("reconnecting", "", map[string]interface{}{"attempt": attempt})
+	}
 	l.notify("OnConnecting", func(u aim_sdk_callback.OnConnListener) { u.OnConnecting() })
 }
 
 func (l *connListener) OnConnectSuccess() {
+	l.mu.Lock()
+	wasReconnect := l.reconnecting || (l.everConnected && l.attempts > 1)
+	l.everConnected = true
+	l.reconnecting = false
+	l.attempts = 0
+	l.mu.Unlock()
 	l.emit("connected", "", nil)
+	if wasReconnect {
+		l.emit("reconnect_success", "", nil)
+	}
 	l.notify("OnConnectSuccess", func(u aim_sdk_callback.OnConnListener) { u.OnConnectSuccess() })
 }
 
 func (l *connListener) OnConnectFailed(errCode int32, errMsg string) {
-	l.emit("failed", "", map[string]interface{}{"errCode": errCode, "errMsg": errMsg})
+	l.mu.Lock()
+	ever := l.everConnected
+	wasReconnect := l.reconnecting || l.everConnected
+	l.mu.Unlock()
+	payload := map[string]interface{}{"errCode": errCode, "errMsg": errMsg}
+	l.emit("failed", "", payload)
+	if wasReconnect && ever {
+		l.emit("reconnect_failed", "", payload)
+	}
 	l.notify("OnConnectFailed", func(u aim_sdk_callback.OnConnListener) { u.OnConnectFailed(errCode, errMsg) })
+}
+
+// OnDisconnected 由长连接管理器在连接意外断开（读错误/服务端关闭）时调用。
+func (l *connListener) OnDisconnected(errCode int32, errMsg string) {
+	l.mu.Lock()
+	ever := l.everConnected
+	l.mu.Unlock()
+	if !ever {
+		return
+	}
+	l.emit("disconnected", "", map[string]interface{}{"errCode": errCode, "errMsg": errMsg})
 }
 
 func (l *connListener) OnKickedOffline() {
@@ -107,11 +150,11 @@ func newMessageBridge(bus *event.Bus, user aim_sdk_callback.OnAdvancedMsgListene
 	return &messageBridge{bus: bus, user: user}
 }
 
-func (b *messageBridge) emit(t string, payload interface{}) {
+func (b *messageBridge) emit(t string, payload string) {
 	if b.bus == nil {
 		return
 	}
-	b.bus.Emit(event.Event{Category: event.CategoryIM, Type: "im." + t, Payload: payload})
+	b.bus.Emit(event.Event{Category: event.CategoryIM, Type: "im." + t, Payload: rawOrString(payload)})
 }
 
 func (b *messageBridge) OnRecvNewMessage(message string) {
@@ -169,7 +212,11 @@ func (b *conversationBridge) emit(t string, payload interface{}) {
 	if b.bus == nil {
 		return
 	}
-	b.bus.Emit(event.Event{Category: event.CategoryIM, Type: "im.conversation." + t, Payload: payload})
+	value := payload
+	if s, ok := payload.(string); ok {
+		value = rawOrString(s)
+	}
+	b.bus.Emit(event.Event{Category: event.CategoryIM, Type: "im.conversation." + t, Payload: value})
 }
 
 func (b *conversationBridge) OnSyncServerStart(reinstalled bool) {

@@ -32,6 +32,12 @@ type OnConnListener interface {
 	OnUserTokenInvalid(errMsg string)
 }
 
+// OnConnExtendedListener 是 OnConnListener 的可选扩展：长连接断开时通知，
+// 不破坏已有实现者（内部通过类型断言探测）。
+type OnConnExtendedListener interface {
+	OnDisconnected(errCode int32, errMsg string)
+}
+
 type OnGroupListener interface {
 	OnJoinedGroupAdded(groupInfo string)
 	OnJoinedGroupDeleted(groupInfo string)

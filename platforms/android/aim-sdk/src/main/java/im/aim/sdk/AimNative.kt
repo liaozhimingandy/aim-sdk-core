@@ -3,7 +3,8 @@ package im.aim.sdk
 /** C ABI 声明层：与 platforms/android/aim-sdk/src/main/cpp/aim_jni.c 一一对应。 */
 object AimNative {
     init {
-        System.loadLibrary("aim_sdk")
+        // JNI 入口在 libaim_jni.so；它通过 DT_NEEDED 自动加载 libaim_sdk.so（Go Core）。
+        System.loadLibrary("aim_jni")
     }
 
     external fun nativeInit(eventCb: AimEventCallback, engineCb: AimEngineCallback)

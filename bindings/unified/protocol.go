@@ -19,6 +19,7 @@ import (
 
 	"aim/aim-sdk-core/client"
 	"aim/aim-sdk-core/core"
+	"aim/aim-sdk-core/event"
 	"aim/aim-sdk-core/rtc"
 )
 
@@ -216,7 +217,9 @@ func MethodNames() []string {
 func EventNames() []string {
 	return []string{
 		"sdk.initialized",
+		"sdk.init_failed",
 		"sdk.login",
+		"sdk.login_failed",
 		"sdk.logout",
 		"sdk.closed",
 		"sdk.rtc_ready",
@@ -224,32 +227,110 @@ func EventNames() []string {
 		"im.conn.connecting",
 		"im.conn.connected",
 		"im.conn.failed",
+		"im.conn.disconnected",
+		"im.conn.reconnecting",
+		"im.conn.reconnect_success",
+		"im.conn.reconnect_failed",
 		"im.conn.kicked_offline",
+		"im.conn.token_expired",
+		"im.conn.token_invalid",
+
+		// 批量消息（单条或数组）与高级消息监听器事件。
 		"im.message.new",
 		"im.message.offline",
+		"im.message_received",
+		"im.offline_message",
+		"im.online_only_message",
+		"im.read_receipt",
+		"im.message_revoked",
+		"im.message_deleted",
+		// 发送请求状态（与“收到新消息”主动事件分离）。
+		"im.message.send_start",
+		"im.message.send_progress",
+		"im.message.send_success",
+		"im.message.send_failed",
+		"im.business.message_received",
+
+		// 会话同步与变更。
+		"im.conversation.sync_start",
+		"im.conversation.sync_finish",
+		"im.conversation.sync_progress",
+		"im.conversation.sync_failed",
+		"im.conversation.new",
+		"im.conversation.changed",
+		"im.conversation.unread_changed",
+		"im.conversation.typing_changed",
+
+		// 好友与黑名单。
+		"im.friend.application_added",
+		"im.friend.application_deleted",
+		"im.friend.application_accepted",
+		"im.friend.application_rejected",
+		"im.friend.added",
+		"im.friend.deleted",
+		"im.friend.info_changed",
+		"im.friend.black_added",
+		"im.friend.black_deleted",
+
+		// 群组与群成员。
+		"im.group.joined_added",
+		"im.group.joined_deleted",
+		"im.group.member_added",
+		"im.group.member_deleted",
+		"im.group.application_added",
+		"im.group.application_deleted",
+		"im.group.info_changed",
+		"im.group.dismissed",
+		"im.group.member_info_changed",
+		"im.group.application_accepted",
+		"im.group.application_rejected",
+
+		// 用户资料与在线状态。
+		"im.user.self_updated",
+		"im.user.status_changed",
+		"im.user.command_add",
+		"im.user.command_delete",
+		"im.user.command_update",
 
 		"rtc.call.started",
 		"rtc.call.incoming",
 		"rtc.call.accepted",
 		"rtc.call.connected",
+		"rtc.call.reconnecting",
+		"rtc.call.reconnected",
 		"rtc.call.ended",
 		"rtc.call.failed",
 		"rtc.call.participant_joined",
 		"rtc.call.participant_left",
+		"rtc.call.track_subscribed",
 
+		"rtc.group.call.started",
 		"rtc.group.call.incoming",
 		"rtc.group.call.invited",
 		"rtc.group.call.accepted",
 		"rtc.group.call.rejected",
+		"rtc.group.call.joined",
+		"rtc.group.call.left",
 		"rtc.group.call.ended",
 		"rtc.group.call.participant_joined",
 		"rtc.group.call.participant_left",
+		"rtc.group.call.participant_removed",
 		"rtc.group.call.full",
+		"rtc.group.call.state_changed",
+		"rtc.group.call.participant_track_subscribed",
+		"rtc.group.call.peer_joined",
+		"rtc.group.call.peer_left",
 
 		"rtc.media.connected",
 		"rtc.media.disconnected",
 		"rtc.media.failed",
 		"rtc.token.expiring",
+		"rtc.group.media.connected",
+		"rtc.group.media.disconnected",
+		"rtc.group.media.reconnecting",
+		"rtc.group.media.reconnected",
+		"rtc.group.media.failed",
+		"rtc.group.token.expiring",
 	}
 }
 
@@ -259,12 +340,19 @@ func EventNames() []string {
 // `rtc.media.connected` / `im.message.new` 等），Category 区分 im / rtc / system，
 // Key 在有通话时是 CallID。
 type EventEnvelope struct {
-	Protocol string          `json:"protocol"`
-	Handle   string          `json:"handle"`
-	Seq      uint64          `json:"seq"`
-	Category string          `json:"category"`
-	Type     string          `json:"type"`
-	Key      string          `json:"key"`
-	At       int64           `json:"at"`
-	Payload  json.RawMessage `json:"payload,omitempty"`
+	Protocol       string           `json:"protocol"`
+	Handle         string           `json:"handle"`
+	Seq            uint64           `json:"seq"`
+	EventID        string           `json:"eventId,omitempty"`
+	Category       string           `json:"category"`
+	Type           string           `json:"type"`
+	Key            string           `json:"key"`
+	At             int64            `json:"at"`
+	AccountID      string           `json:"accountId,omitempty"`
+	ConversationID string           `json:"conversationId,omitempty"`
+	ClientMsgID    string           `json:"clientMsgID,omitempty"`
+	ServerMsgID    string           `json:"serverMsgID,omitempty"`
+	CorrelationID  string           `json:"correlationId,omitempty"`
+	Error          *event.ErrorInfo `json:"error,omitempty"`
+	Payload        json.RawMessage  `json:"payload,omitempty"`
 }

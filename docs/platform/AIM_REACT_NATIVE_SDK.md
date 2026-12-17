@@ -1,6 +1,6 @@
 # AIM React Native SDK（TypeScript）
 
-版本：`26.12.0-beta` / 协议 `aim.v1`
+版本：`26.12.1-beta` / 协议 `aim.v1`
 结构：JS/TS API → `NativeModules.AimSdk`（Kotlin / Swift 原生模块）→ Go Core C ABI；媒体由 `@livekit/react-native`（`livekit-client` Room）承担。
 
 > 交付边界：本机无 Gradle/Xcode，TS 包**未执行 `tsc`**、原生模块未编译、未在模拟器或真机运行。
@@ -151,7 +151,7 @@ npm run build          # tsc → dist
 ## 12. 发布
 
 - npm 包：`@aim-im/sdk-react-native`，`dist/` + `android/` + `ios/` + podspec。
-- 版本与 Core 对齐：`26.12.0-beta` ↔ `aim.v1`。
+- 版本与 Core 对齐：`26.12.1-beta` ↔ `aim.v1`。
 - 未发布到公共仓库。
 
 ## 13. 已知风险（未验证项）
@@ -166,3 +166,4 @@ npm run build          # tsc → dist
 - 原生构建：`BLOCKED`（无 Gradle/NDK/Xcode）；`npm test` 无测试用例，未伪造。
 - 真机：`BLOCKED`。
 - 详见 `reports/AIM_P7E_CROSS_PLATFORM_TEST_REPORT.md`。
+

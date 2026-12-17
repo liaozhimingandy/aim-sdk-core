@@ -161,28 +161,38 @@ func (c *Client) buildGroupManager(sig rtc.GroupSignaling, engine rtc.MediaEngin
 // IM 运行时若不支持设置业务监听器（自实现），群通话事件仍可通过
 // RTC.HandleGroupBusinessNotification 手动投喂，不会静默丢事件。
 func (c *Client) attachBusinessRouter(st *rtcState) {
-	setter, ok := c.imRuntime.(interface {
-		SetBusinessListener(aim_sdk_callback.OnCustomBusinessListener)
-	})
-	if !ok || st == nil {
+	if st == nil {
 		return
 	}
-	b := &groupBusinessBridge{}
+	c.mu.Lock()
+	b := c.business
+	if b == nil {
+		b = &groupBusinessBridge{bus: c.events}
+		c.business = b
+	}
+	c.mu.Unlock()
 	b.setGroup(st.group)
 	st.mu.Lock()
 	st.business = b
 	st.mu.Unlock()
-	setter.SetBusinessListener(b)
+	if setter, ok := c.imRuntime.(interface {
+		SetBusinessListener(aim_sdk_callback.OnCustomBusinessListener)
+	}); ok {
+		setter.SetBusinessListener(b)
+	}
 }
 
 func (c *Client) detachBusinessRouter(st *rtcState) {
-	setter, ok := c.imRuntime.(interface {
-		SetBusinessListener(aim_sdk_callback.OnCustomBusinessListener)
-	})
-	if !ok || st == nil {
+	if st == nil {
 		return
 	}
-	setter.SetBusinessListener(nil)
+	c.mu.RLock()
+	b := c.business
+	c.mu.RUnlock()
+	if b != nil {
+		// 只摘除群通话路由，保留业务通知桥，避免登出/重登后自定义业务事件丢失。
+		b.setGroup(nil)
+	}
 }
 
 func (c *Client) stopRTC() {

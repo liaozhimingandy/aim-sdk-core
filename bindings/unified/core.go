@@ -169,13 +169,20 @@ func (c *Core) forward(inst *instance, evt event.Event) {
 		return
 	}
 	env := EventEnvelope{
-		Protocol: ProtocolVersion,
-		Handle:   inst.handle,
-		Seq:      atomic.AddUint64(&c.seq, 1),
-		Category: string(evt.Category),
-		Type:     evt.Type,
-		Key:      evt.Key,
-		At:       evt.At.UnixMilli(),
+		Protocol:       ProtocolVersion,
+		Handle:         inst.handle,
+		Seq:            atomic.AddUint64(&c.seq, 1),
+		EventID:        evt.ID,
+		Category:       string(evt.Category),
+		Type:           evt.Type,
+		Key:            evt.Key,
+		At:             evt.At.UnixMilli(),
+		AccountID:      evt.AccountID,
+		ConversationID: evt.ConversationID,
+		ClientMsgID:    evt.ClientMsgID,
+		ServerMsgID:    evt.ServerMsgID,
+		CorrelationID:  evt.CorrelationID,
+		Error:          evt.Error,
 	}
 	if evt.Payload != nil {
 		switch p := evt.Payload.(type) {

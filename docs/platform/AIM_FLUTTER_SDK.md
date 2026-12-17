@@ -1,6 +1,6 @@
 # AIM Flutter SDK（Dart）
 
-版本：`26.12.0-beta` / 协议 `aim.v1`
+版本：`26.12.1-beta` / 协议 `aim.v1`
 结构：Flutter → `dart:ffi`（`NativeCallable.listener`）→ Go Core C ABI；媒体由 `livekit_client` 承担。
 
 > 交付边界：本机无 Dart/Flutter SDK，**未执行 `dart analyze`、未跑 `flutter test`、未构建**。代码按 null-safety 编写，但未经分析器验证。
@@ -138,7 +138,7 @@ flutter build ios --no-codesign
 dart pub publish --dry-run
 ```
 
-包名 `aim_sdk_flutter`，版本 `26.12.0-beta`；未发布到 pub.dev。
+包名 `aim_sdk_flutter`，版本 `26.12.1-beta`；未发布到 pub.dev。
 
 ## 13. FFI 方案评估
 
@@ -160,3 +160,4 @@ flutter pub get && dart analyze && flutter test
 ```
 
 - 详见 `reports/AIM_P7E_CROSS_PLATFORM_TEST_REPORT.md`。
+
