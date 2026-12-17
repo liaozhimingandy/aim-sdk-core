@@ -17,6 +17,7 @@ package interaction
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -167,6 +168,14 @@ func NewLongConnMgr(ctx context.Context, listener aim_sdk_callback.OnConnListene
 
 func (c *LongConnMgr) RegisterSendOrder(lane ccontext.SendOrderLane, seq int64, deadline time.Time) {
 	// no-op after simplification
+}
+
+// SetTLSConfig applies the configured root CA bundle to the websocket dialer.
+// It is safe to call before Run/Dial; nil restores the system root pool.
+func (c *LongConnMgr) SetTLSConfig(cfg *tls.Config) {
+	if d, ok := c.conn.(interface{ SetTLSConfig(*tls.Config) }); ok {
+		d.SetTLSConfig(cfg)
+	}
 }
 
 func (c *LongConnMgr) setClosedErr(err error) {

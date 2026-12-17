@@ -17,6 +17,7 @@ type Config struct {
 	LogFilePath         string
 	OperationID         string
 	DeviceID            string
+	TLSCAPem            string
 }
 
 var ErrInvalidConfig = errors.New("core: invalid config")
@@ -36,6 +37,10 @@ func (c *Config) Validate() error {
 	c.WSURL = strings.TrimSpace(c.WSURL)
 	c.OperationID = strings.TrimSpace(c.OperationID)
 	c.DeviceID = strings.TrimSpace(c.DeviceID)
+	c.TLSCAPem = strings.TrimSpace(c.TLSCAPem)
+	if _, err := NewTLSConfig(c.TLSCAPem); err != nil {
+		return NewError(KindInvalidArgument, 0, "", err.Error(), err)
+	}
 	return nil
 }
 
@@ -46,3 +51,4 @@ func (c *Config) DefaultOperationID() string {
 	}
 	return c.OperationID
 }
+

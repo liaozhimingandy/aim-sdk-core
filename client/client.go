@@ -32,6 +32,8 @@ type Config struct {
 	PlatformID          int32
 	APIURL              string
 	WSURL               string
+	// TLSCAPem is an optional PEM root CA bundle appended to the system pool.
+	TLSCAPem            string
 	DataDir             string
 	LogLevel            uint32
 	IsLogStandardOutput bool
@@ -116,6 +118,7 @@ func NewClient(cfg Config) (*Client, error) {
 		PlatformID:          cfg.PlatformID,
 		APIURL:              cfg.APIURL,
 		WSURL:               cfg.WSURL,
+		TLSCAPem:            cfg.TLSCAPem,
 		DataDir:             cfg.DataDir,
 		LogLevel:            cfg.LogLevel,
 		IsLogStandardOutput: cfg.IsLogStandardOutput,
@@ -128,6 +131,7 @@ func NewClient(cfg Config) (*Client, error) {
 	}
 	cfg.APIURL = cc.APIURL
 	cfg.WSURL = cc.WSURL
+	cfg.TLSCAPem = cc.TLSCAPem
 	cfg.OperationID = cc.OperationID
 	cfg.DeviceID = cc.DeviceID
 	opID := cc.DefaultOperationID()
@@ -176,6 +180,7 @@ func NewClient(cfg Config) (*Client, error) {
 			BaseURL:     cfg.APIURL,
 			Timeout:     10 * time.Second,
 			HTTPClient:  cfg.HTTPClient,
+			TLSCAPem:    cfg.TLSCAPem,
 			TokenSource: auth,
 			Logger:      logger,
 			UserAgent:   "aim-core-sdk",

@@ -347,6 +347,8 @@ type IMConfig struct {
 	IsLogStandardOutput  bool   `json:"isLogStandardOutput"`
 	LogFilePath          string `json:"logFilePath"`
 	IsExternalExtensions bool   `json:"isExternalExtensions"`
+	// TLSCAPem is an optional PEM root CA bundle appended to the system root pool.
+	TLSCAPem string `json:"tlsCaPem"`
 }
 
 type CmdNewMsgComeToConversation struct {
@@ -371,3 +373,4 @@ type PublicUser struct {
 	Ex         string `json:"ex"`
 	CreateTime int64  `json:"createTime"`
 }
+

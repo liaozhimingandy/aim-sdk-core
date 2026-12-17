@@ -167,6 +167,7 @@ func MethodNames() []string {
 		"user.self",
 
 		"im.sendText",
+		"im.sendMessage",
 		"im.history",
 		"im.conversations",
 		"im.friends",

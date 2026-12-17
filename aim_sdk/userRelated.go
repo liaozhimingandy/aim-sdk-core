@@ -16,6 +16,7 @@ package aim_sdk
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"fmt"
 	"runtime/debug"
@@ -30,6 +31,7 @@ import (
 	"aim/aim-sdk-core/internal/relation"
 
 	"aim/aim-sdk-core/aim_sdk_callback"
+	"aim/aim-sdk-core/core"
 	conv "aim/aim-sdk-core/internal/conversation_msg"
 	"aim/aim-sdk-core/internal/group"
 	"aim/aim-sdk-core/internal/interaction"
@@ -125,6 +127,7 @@ type LoginMgr struct {
 
 	ctx       context.Context
 	cancel    context.CancelFunc
+	tlsConfig *tls.Config
 	info      *ccontext.GlobalConfig
 	id2MinSeq map[string]int64
 
@@ -407,9 +410,14 @@ func (u *LoginMgr) InitSDK(config sdk_struct.IMConfig, listener aim_sdk_callback
 	if listener == nil {
 		return false
 	}
+	tlsCfg, err := core.NewTLSConfig(config.TLSCAPem)
+	if err != nil {
+		return false
+	}
 	u.info = &ccontext.GlobalConfig{}
 	u.info.IMConfig = config
 	u.connListener = listener
+	u.tlsConfig = tlsCfg
 	u.initResources()
 	return true
 }
@@ -431,6 +439,7 @@ func (u *LoginMgr) initResources() {
 	u.msgSyncerCh = make(chan common.Cmd2Value, 1000)
 	u.loginMgrCh = make(chan common.Cmd2Value, 1)
 	u.longConnMgr = interaction.NewLongConnMgr(u.ctx, u.connListener, u.userOnlineStatusChange, u.msgSyncerCh, u.loginMgrCh)
+	u.longConnMgr.SetTLSConfig(u.tlsConfig)
 	u.ctx = ccontext.WithApiErrCode(u.ctx, &apiErrCallback{loginMgrCh: u.loginMgrCh, listener: u.connListener})
 	u.setLoginStatus(LogoutStatus)
 }

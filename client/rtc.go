@@ -9,6 +9,7 @@ import (
 	"aim/aim-sdk-core/aim_sdk_callback"
 	"aim/aim-sdk-core/event"
 	"aim/aim-sdk-core/rtc"
+	"aim/aim-sdk-core/transport"
 )
 
 // rtcState 持有一个已绑定登录用户与 token 的 RTC 运行时。
@@ -26,6 +27,24 @@ type rtcState struct {
 	unsubscribeGroup func()
 	// business 是 IM 业务通知到群通话的路由器，登出时摘除。
 	business *groupBusinessBridge
+}
+
+// newRTCSignaling shares the client's transport TLS trust configuration.
+func (c *Client) newRTCSignaling() rtc.Signaling {
+	opts := []rtc.HTTPClientOption{rtc.WithTokenSource(c.auth)}
+	if c.cfg.HTTPClient != nil {
+		opts = append(opts, rtc.WithHTTPClient(c.cfg.HTTPClient))
+	} else if c.cfg.TLSCAPem != "" {
+		opts = append(opts, rtc.WithHTTPClient(transport.NewStdHTTPClient(transport.StdOptions{
+			Timeout:             20 * time.Second,
+			MaxIdleConns:        20,
+			MaxIdleConnsPerHost: 10,
+			IdleConnTimeout:     90 * time.Second,
+			TLSHandshakeTimeout: 5 * time.Second,
+			TLSCAPem:            c.cfg.TLSCAPem,
+		})))
+	}
+	return rtc.NewHTTPClient(c.cfg.APIURL, "", opts...)
 }
 
 // RTC 是统一客户端里的通话模块门面。
@@ -59,7 +78,7 @@ func (r *RTC) Bind(engine rtc.MediaEngine) error {
 	}
 	sig := r.c.rtcCfg.Signaling
 	if sig == nil {
-		sig = rtc.NewHTTPClient(r.c.cfg.APIURL, "", rtc.WithTokenSource(r.c.auth))
+		sig = r.c.newRTCSignaling()
 	}
 	old := r.c.rtc
 	if old != nil && old.manager != nil && !hasActiveCall(old.manager) && !hasActiveGroupCall(old.group) {
@@ -112,7 +131,7 @@ func (c *Client) startRTC(ctx context.Context, userID string) {
 	c.rtc = st
 	sig := c.rtcCfg.Signaling
 	if sig == nil {
-		sig = rtc.NewHTTPClient(c.cfg.APIURL, "", rtc.WithTokenSource(c.auth))
+		sig = c.newRTCSignaling()
 	}
 	eng := newEngineRouter(c.rtcCfg.Engine)
 	st.manager = c.buildManager(sig, eng)

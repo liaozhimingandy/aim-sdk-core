@@ -117,6 +117,7 @@ func (r *legacyIMRuntime) Initialize(ctx context.Context, cfg Config, opID strin
 		PlatformID:          cfg.PlatformID,
 		ApiAddr:             cfg.APIURL,
 		WsAddr:              cfg.WSURL,
+		TLSCAPem:            cfg.TLSCAPem,
 		DataDir:             cfg.DataDir,
 		LogLevel:            cfg.LogLevel,
 		IsLogStandardOutput: cfg.IsLogStandardOutput,

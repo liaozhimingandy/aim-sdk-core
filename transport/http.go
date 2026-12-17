@@ -38,6 +38,8 @@ type Config struct {
 	Logger           core.Logger
 	UserAgent        string
 	MaxResponseBytes int64
+	// TLSCAPem optionally appends a root CA bundle to the system pool.
+	TLSCAPem string
 }
 
 type Client struct {
@@ -119,6 +121,7 @@ func New(cfg Config) *Client {
 		return c
 	}
 	std := NewStdHTTPClient(StdOptions{
+		TLSCAPem:              cfg.TLSCAPem,
 		Timeout:               cfg.Timeout,
 		MaxIdleConns:          100,
 		MaxIdleConnsPerHost:   20,
@@ -128,6 +131,7 @@ func New(cfg Config) *Client {
 	})
 	// Uploads use per-request context deadlines instead of a global client timeout.
 	raw := NewStdHTTPClient(StdOptions{
+		TLSCAPem:              cfg.TLSCAPem,
 		Timeout:             0,
 		MaxIdleConns:        50,
 		MaxIdleConnsPerHost: 10,
@@ -148,6 +152,8 @@ type StdOptions struct {
 	TLSHandshakeTimeout   time.Duration
 	ExpectContinueTimeout time.Duration
 	ResponseHeaderTimeout time.Duration
+	// TLSCAPem optionally appends private root CAs to the system pool.
+	TLSCAPem string
 }
 
 // NewStdHTTPClient centralizes default transport tuning so callers do not duplicate clients.
@@ -171,6 +177,9 @@ func NewStdHTTPClient(opts StdOptions) *http.Client {
 		}
 		if opts.ResponseHeaderTimeout > 0 {
 			cloned.ResponseHeaderTimeout = opts.ResponseHeaderTimeout
+		}
+		if tlsCfg, err := core.NewTLSConfig(opts.TLSCAPem); err == nil && tlsCfg != nil {
+			cloned.TLSClientConfig = tlsCfg
 		}
 		return &http.Client{Timeout: opts.Timeout, Transport: cloned}
 	}
@@ -393,3 +402,4 @@ func (c *Client) RefreshToken(ctx context.Context, failed string) (string, error
 	}
 	return c.token.Refresh(ctx, failed)
 }
+

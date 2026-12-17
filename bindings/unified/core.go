@@ -45,6 +45,7 @@ func WithStorage(s storage.Storage) Option { return func(o *openOptions) { o.sto
 type Config struct {
 	APIURL      string `json:"apiUrl"`
 	WSURL       string `json:"wsUrl"`
+	TLSCAPem    string `json:"tlsCaPem"`
 	SystemType  string `json:"systemType"`
 	PlatformID  int32  `json:"platformID"`
 	DataDir     string `json:"dataDir"`
@@ -115,6 +116,7 @@ func (c *Core) Open(configJSON string) (string, error) {
 		PlatformID:          cfg.PlatformID,
 		APIURL:              cfg.APIURL,
 		WSURL:               cfg.WSURL,
+		TLSCAPem:            cfg.TLSCAPem,
 		DataDir:             cfg.DataDir,
 		LogLevel:            cfg.LogLevel,
 		IsLogStandardOutput: cfg.LogToStdout,
@@ -368,6 +370,44 @@ func (c *Core) dispatch(ctx context.Context, inst *instance, method, argsJSON st
 		if err := json.Unmarshal([]byte(raw), &msg); err != nil {
 			return "", newError(CodeInternal, "internal", "sendText result: "+err.Error())
 		}
+		return marshal(msg)
+
+	case "im.sendMessage":
+		var in struct {
+			Message         json.RawMessage `json:"message"`
+			RecvID          string          `json:"recvID"`
+			GroupID         string          `json:"groupID"`
+			OfflinePushInfo string          `json:"offlinePushInfo"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.sendMessage args: "+err.Error())
+		}
+		rawMsg := in.Message
+		if len(rawMsg) == 0 {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.sendMessage requires message")
+		}
+		if len(rawMsg) > 0 && rawMsg[0] == '"' {
+			var encoded string
+			if err := json.Unmarshal(rawMsg, &encoded); err != nil {
+				return "", newError(CodeInvalidArgument, "invalid_argument", "im.sendMessage message string is invalid")
+			}
+			rawMsg = []byte(encoded)
+		}
+		var draft client.OutgoingMessageDraft
+		if err := json.Unmarshal(rawMsg, &draft); err != nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.sendMessage message: "+err.Error())
+		}
+		result, err := cli.IM().SendMessageDraft(ctx, draft, in.RecvID, in.GroupID)
+		if err != nil {
+			return "", err
+		}
+		// Preserve the runtime result fields (clientMsgID/serverMsgID/seq) and add the terminal status.
+		// The status is produced only after the runtime callback succeeded; no synthetic server state.
+		var msg map[string]interface{}
+		if err := json.Unmarshal([]byte(result), &msg); err != nil || msg == nil {
+			msg = map[string]interface{}{"raw": result}
+		}
+		msg["status"] = "sent"
 		return marshal(msg)
 
 	case "im.history":

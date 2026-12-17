@@ -23,6 +23,8 @@ import (
 	"io"
 	"net/http"
 	"reflect"
+	"strings"
+	"sync"
 	"time"
 
 	"aim/aim-sdk-core/pkg/ccontext"
@@ -40,6 +42,45 @@ import (
 // budgets so a broken network cannot consume the whole request budget before the
 // first byte is sent.
 var apiClient = newAPIClient()
+
+// tlsClients caches one HTTP client per supplied CA bundle. Empty PEM keeps apiClient.
+var (
+	tlsClientsMu sync.RWMutex
+	tlsClients   = map[string]*http.Client{}
+)
+
+func apiClientFor(ctx context.Context) *http.Client {
+	conf, ok := ctx.Value(ccontext.GlobalConfigKey{}).(*ccontext.GlobalConfig)
+	if !ok || conf == nil || strings.TrimSpace(conf.TLSCAPem) == "" {
+		return apiClient
+	}
+	pem := strings.TrimSpace(conf.TLSCAPem)
+	tlsClientsMu.RLock()
+	cli, ok := tlsClients[pem]
+	tlsClientsMu.RUnlock()
+	if ok {
+		return cli
+	}
+	built := transport.NewStdHTTPClient(transport.StdOptions{
+		Timeout:               10 * time.Second,
+		MaxIdleConns:          100,
+		MaxIdleConnsPerHost:   20,
+		IdleConnTimeout:       90 * time.Second,
+		TLSHandshakeTimeout:   5 * time.Second,
+		ExpectContinueTimeout: time.Second,
+		ResponseHeaderTimeout: 10 * time.Second,
+		TLSCAPem:              pem,
+	})
+	tlsClientsMu.Lock()
+	if existing, exists := tlsClients[pem]; exists {
+		cli = existing
+	} else {
+		tlsClients[pem] = built
+		cli = built
+	}
+	tlsClientsMu.Unlock()
+	return cli
+}
 
 func newAPIClient() *http.Client {
 	return transport.NewStdHTTPClient(transport.StdOptions{
@@ -115,7 +156,7 @@ func ApiPost(ctx context.Context, api string, req, resp any) (err error) {
 	request.Header.Set("Accept-Encoding", "gzip")
 
 	// Send the request and receive the response.
-	response, err := apiClient.Do(request)
+	response, err := apiClientFor(ctx).Do(request)
 	if err != nil {
 		log.ZError(ctx, "ApiRequest", err, "type", "network error")
 		return sdkerrs.ErrNetwork.WrapMsg("ApiPost http.Client.Do failed " + err.Error())

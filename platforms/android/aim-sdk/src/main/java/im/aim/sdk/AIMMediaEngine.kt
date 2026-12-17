@@ -11,6 +11,7 @@ import io.livekit.android.room.track.TrackPublication
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -28,6 +29,45 @@ class AIMMediaEngine(private val context: Context) {
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private var previousAudioMode = AudioManager.MODE_NORMAL
 
+    // ---- Public RTC surface (used by host apps to attach native LiveKit video renderers). ----
+
+    /** Whether the underlying LiveKit Room is currently connected. */
+    fun isRoomConnected(): Boolean = room?.state == Room.State.CONNECTED
+
+    /** The active LiveKit Room, if any. Hosts may render tracks but should not call connect/disconnect on it. */
+    fun currentRoom(): Room? = room
+
+    /** Local participant of the active room. */
+    fun localParticipant(): Participant? = room?.localParticipant
+
+    /** Snapshot of remote participants currently known to the room. */
+    fun remoteParticipants(): List<Participant> = room?.remoteParticipants?.values?.toList() ?: emptyList()
+
+    /** Local camera video track, when camera publishing is active. */
+    fun localVideoTrack(): LocalVideoTrack? =
+        room?.localParticipant?.getTrackPublication(Track.Source.CAMERA)?.track as? LocalVideoTrack
+
+    /** Remote camera video tracks paired with their participant identity. */
+    fun remoteVideoTracks(): List<Pair<String, io.livekit.android.room.track.VideoTrack>> =
+        room?.remoteParticipants?.values?.mapNotNull { p ->
+            val track = p.getTrackPublication(Track.Source.CAMERA)?.track as? io.livekit.android.room.track.VideoTrack
+            track?.let { p.identity?.toString().orEmpty() to it }
+        } ?: emptyList()
+
+    /** Whether the given remote track SID is currently subscribed. */
+    fun isTrackSubscribed(trackSID: String): Boolean {
+        val r = room ?: return false
+        return r.remoteParticipants.values.any { p ->
+            p.getTrackPublication(trackSID)?.subscribed == true
+        }
+    }
+
+    /** Release the engine: disconnect the room, abandon audio focus and clear internal state. */
+    suspend fun release() {
+        runCatching { disconnect() }
+        scope.coroutineContext[Job]?.cancel()
+        handle = null
+    }
     internal fun attach(coreHandle: String) {
         handle = coreHandle
     }
@@ -151,3 +191,5 @@ class AIMMediaEngine(private val context: Context) {
         runCatching { AimNative.nativeEngineEvent(h, obj.toString()) }
     }
 }
+
+

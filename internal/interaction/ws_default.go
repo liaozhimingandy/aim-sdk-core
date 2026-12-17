@@ -17,6 +17,7 @@
 package interaction
 
 import (
+	"crypto/tls"
 	"net/http"
 	"time"
 
@@ -27,6 +28,14 @@ type Default struct {
 	ConnType  int
 	conn      *websocket.Conn
 	isSetConf bool
+	tlsConfig *tls.Config
+}
+
+// SetTLSConfig installs an optional TLS configuration used for wss dials.
+// A nil config keeps the default system root pool and hostname verification.
+func (d *Default) SetTLSConfig(cfg *tls.Config) {
+	if cfg == nil { d.tlsConfig = nil; return }
+	d.tlsConfig = cfg.Clone()
 }
 
 func (d *Default) SetReadDeadline(timeout time.Duration) error {
@@ -76,6 +85,9 @@ func (d *Default) Dial(urlStr string, requestHeader http.Header) (*http.Response
 	dialer := *websocket.DefaultDialer
 	if dialer.HandshakeTimeout <= 0 || dialer.HandshakeTimeout > 10*time.Second {
 		dialer.HandshakeTimeout = 10 * time.Second
+	}
+	if d.tlsConfig != nil {
+		dialer.TLSClientConfig = d.tlsConfig.Clone()
 	}
 	conn, httpResp, err := dialer.Dial(urlStr, requestHeader)
 	if err == nil {

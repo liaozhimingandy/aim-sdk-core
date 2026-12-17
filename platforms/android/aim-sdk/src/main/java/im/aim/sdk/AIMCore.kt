@@ -24,6 +24,8 @@ data class AIMConfig(
     val logToStdout: Boolean = false,
     /** "remote" 表示媒体由平台（LiveKit）执行；"none" 表示纯 IM。 */
     val engine: String = "remote",
+    /** 可选自定义根 CA PEM；为空时使用系统根证书。本地明文 HTTP/WS 联调无需设置。 */
+    val tlsCaPem: String? = null,
 ) {
     fun toJson(): JSONObject {
         val obj = JSONObject()
@@ -36,6 +38,7 @@ data class AIMConfig(
         deviceID?.let { obj.put("deviceID", it) }
         dataDir?.let { obj.put("dataDir", it) }
         logLevel?.let { obj.put("logLevel", it) }
+        tlsCaPem?.takeIf { it.isNotBlank() }?.let { obj.put("tlsCaPem", it) }
         return obj
     }
 }
@@ -153,3 +156,4 @@ internal object AimRuntime {
         }
     }
 }
+
