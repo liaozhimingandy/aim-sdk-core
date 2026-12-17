@@ -90,6 +90,20 @@ class UserApi internal constructor(private val core: AIMCore) {
             obj.optString("userID"), obj.optString("deviceID"), obj.optInt("login"), obj.optString("state"),
         )
     }
+
+    /** 通过 SDK Core 查询用户公开资料。 */
+    suspend fun usersInfo(userIDs: List<String>): List<AIMUserProfile> {
+        if (userIDs.isEmpty()) return emptyList()
+        val obj = core.callRaw("user.getUsersInfo", JSONObject().put("userIDs", JSONArray(userIDs)))
+        return AIMUserProfile.list(obj.optJSONArray("usersInfo"))
+    }
+
+    /** 通过 SDK Core 更新当前登录用户资料。 */
+    suspend fun updateSelfInfo(nickname: String, faceURL: String, ex: String? = null) {
+        val args = JSONObject().put("nickname", nickname).put("faceURL", faceURL)
+        if (ex != null) args.put("ex", ex)
+        core.callRaw("user.updateSelfInfo", args)
+    }
 }
 
 class ImApi internal constructor(private val core: AIMCore) {
@@ -98,23 +112,183 @@ class ImApi internal constructor(private val core: AIMCore) {
         return AIMMessage.from(obj)
     }
 
-    suspend fun history(conversationID: String, startClientMsgID: String = "", count: Int = 20): AIMMessagePage =
-        AIMMessagePage.from(
-            core.callRaw(
-                "im.history",
-                JSONObject()
-                    .put("conversationID", conversationID)
-                    .put("startClientMsgID", startClientMsgID)
-                    .put("count", count),
-            ),
+    /** 发送 SDK Core 支持的消息草稿（文本/图片/视频/语音/文件/位置/引用）。 */
+    suspend fun sendMessage(draft: JSONObject, recvID: String = "", groupID: String = ""): JSONObject {
+        val args = JSONObject().put("message", draft)
+        if (recvID.isNotBlank()) args.put("recvID", recvID)
+        if (groupID.isNotBlank()) args.put("groupID", groupID)
+        return core.callRaw("im.sendMessage", args)
+    }
+
+    suspend fun historyRaw(conversationID: String, startClientMsgID: String = "", count: Int = 20): JSONObject =
+        core.callRaw(
+            "im.history",
+            JSONObject()
+                .put("conversationID", conversationID)
+                .put("startClientMsgID", startClientMsgID)
+                .put("count", count),
         )
+
+    suspend fun history(conversationID: String, startClientMsgID: String = "", count: Int = 20): AIMMessagePage =
+        AIMMessagePage.from(historyRaw(conversationID, startClientMsgID, count))
 
     suspend fun conversations(): List<AIMConversation> =
         AIMConversation.list(core.callArray("im.conversations"))
 
-    suspend fun friends(): List<AIMConversation> = AIMConversation.list(core.callArray("im.friends"))
+    suspend fun friends(): List<AIMFriend> =
+        AIMFriend.list(core.callArray("im.friends"))
 
-    suspend fun groups(): List<AIMConversation> = AIMConversation.list(core.callArray("im.groups"))
+    suspend fun groups(): List<AIMGroupInfo> =
+        AIMGroupInfo.list(core.callArray("im.groups"))
+
+    suspend fun friendApplications(): List<AIMFriendRequest> {
+        val obj = core.callRaw("im.friendApplications")
+        return AIMFriendRequest.list(obj.optJSONArray("friendRequests"))
+    }
+
+    suspend fun addFriend(toUserID: String, reqMsg: String) {
+        core.callRaw("im.addFriend", JSONObject().put("toUserID", toUserID).put("reqMsg", reqMsg))
+    }
+
+    suspend fun respondFriendApplication(fromUserID: String, accept: Boolean, handleMsg: String = "") {
+        core.callRaw(
+            "im.respondFriendApplication",
+            JSONObject().put("fromUserID", fromUserID).put("accept", accept).put("handleMsg", handleMsg),
+        )
+    }
+
+    suspend fun deleteFriend(friendUserID: String) {
+        core.callRaw("im.deleteFriend", JSONObject().put("friendUserID", friendUserID))
+    }
+
+    suspend fun updateFriend(friendUserID: String, remark: String? = null, isPinned: Boolean? = null, ex: String? = null) {
+        val args = JSONObject().put("friendUserID", friendUserID)
+        if (remark != null) args.put("remark", remark.trim())
+        if (isPinned != null) args.put("isPinned", isPinned)
+        if (ex != null) args.put("ex", ex)
+        core.callRaw("im.updateFriend", args)
+    }
+
+    suspend fun blacklist(): List<AIMBlacklistEntry> {
+        val obj = core.callRaw("im.blacklist")
+        return AIMBlacklistEntry.list(obj.optJSONArray("blacks"))
+    }
+
+    suspend fun addBlack(blackUserID: String, ex: String = "") {
+        core.callRaw("im.addBlack", JSONObject().put("blackUserID", blackUserID).put("ex", ex))
+    }
+
+    suspend fun removeBlack(blackUserID: String) {
+        core.callRaw("im.removeBlack", JSONObject().put("blackUserID", blackUserID))
+    }
+
+    suspend fun groupsInfo(groupIDs: List<String>): List<AIMGroupInfo> {
+        if (groupIDs.isEmpty()) return emptyList()
+        val obj = core.callRaw("im.groupsInfo", JSONObject().put("groupIDs", JSONArray(groupIDs)))
+        return AIMGroupInfo.list(obj.optJSONArray("groupInfos"))
+    }
+
+    suspend fun groupMembers(groupID: String, filter: Int = 0, offset: Int = 0, count: Int = 500): List<AIMGroupMember> {
+        val obj = core.callRaw(
+            "im.groupMembers",
+            JSONObject().put("groupID", groupID).put("filter", filter).put("offset", offset).put("count", count),
+        )
+        return AIMGroupMember.list(obj.optJSONArray("members"))
+    }
+
+    suspend fun createGroup(groupName: String, memberUserIDs: List<String>): AIMGroupInfo {
+        val obj = core.callRaw(
+            "im.createGroup",
+            JSONObject().put("groupName", groupName).put("memberUserIDs", JSONArray(memberUserIDs)),
+        )
+        return AIMGroupInfo.from(obj.optJSONObject("groupInfo") ?: JSONObject())
+    }
+
+    suspend fun updateGroup(
+        groupID: String,
+        groupName: String? = null,
+        faceURL: String? = null,
+        introduction: String? = null,
+        notification: String? = null,
+    ) {
+        val args = JSONObject().put("groupID", groupID)
+        if (groupName != null) args.put("groupName", groupName)
+        if (faceURL != null) args.put("faceURL", faceURL)
+        if (introduction != null) args.put("introduction", introduction)
+        if (notification != null) args.put("notification", notification)
+        core.callRaw("im.updateGroup", args)
+    }
+
+    suspend fun inviteGroupMembers(groupID: String, userIDs: List<String>, reason: String = "") {
+        core.callRaw(
+            "im.inviteGroupMembers",
+            JSONObject().put("groupID", groupID).put("userIDs", JSONArray(userIDs)).put("reason", reason),
+        )
+    }
+
+    suspend fun kickGroupMember(groupID: String, userID: String, reason: String = "") {
+        core.callRaw(
+            "im.kickGroupMember",
+            JSONObject().put("groupID", groupID).put("userID", userID).put("reason", reason),
+        )
+    }
+
+    suspend fun quitGroup(groupID: String) {
+        core.callRaw("im.quitGroup", JSONObject().put("groupID", groupID))
+    }
+
+    suspend fun dismissGroup(groupID: String) {
+        core.callRaw("im.dismissGroup", JSONObject().put("groupID", groupID))
+    }
+
+    suspend fun setGroupMemberRole(groupID: String, userID: String, roleLevel: Int) {
+        core.callRaw(
+            "im.setGroupMemberRole",
+            JSONObject().put("groupID", groupID).put("userID", userID).put("roleLevel", roleLevel),
+        )
+    }
+
+    suspend fun transferGroupOwner(groupID: String, newOwnerUserID: String) {
+        core.callRaw(
+            "im.transferGroupOwner",
+            JSONObject().put("groupID", groupID).put("newOwnerUserID", newOwnerUserID),
+        )
+    }
+
+    suspend fun markConversationRead(conversationID: String) {
+        core.callRaw("im.markConversationRead", JSONObject().put("conversationID", conversationID))
+    }
+
+    suspend fun setConversation(conversationID: String, isPinned: Boolean? = null, recvMsgOpt: Int? = null) {
+        val args = JSONObject().put("conversationID", conversationID)
+        if (isPinned != null) args.put("isPinned", isPinned)
+        if (recvMsgOpt != null) args.put("recvMsgOpt", recvMsgOpt)
+        core.callRaw("im.setConversation", args)
+    }
+
+    suspend fun setConversationDraft(conversationID: String, draftText: String) {
+        core.callRaw(
+            "im.setConversationDraft",
+            JSONObject().put("conversationID", conversationID).put("draftText", draftText),
+        )
+    }
+
+    suspend fun clearConversation(conversationID: String) {
+        core.callRaw("im.clearConversation", JSONObject().put("conversationID", conversationID))
+    }
+
+    suspend fun uploadFile(path: String, name: String, contentType: String = ""): AIMUploadResult {
+        val obj = core.callRaw(
+            "im.uploadFile",
+            JSONObject().put("path", path).put("name", name).put("contentType", contentType),
+        )
+        return AIMUploadResult(
+            url = obj.optString("url"),
+            name = obj.optString("name").ifBlank { name },
+            size = obj.optLong("size"),
+            contentType = obj.optString("contentType").ifBlank { contentType.ifBlank { "application/octet-stream" } },
+        )
+    }
 
     /** 调用旧注册表同步方法；argsJson 是 JSON 数组字符串。 */
     suspend fun invoke(method: String, argsJson: String = "[]"): JSONObject =

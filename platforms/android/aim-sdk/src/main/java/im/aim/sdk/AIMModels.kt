@@ -184,28 +184,216 @@ data class AIMMessagePage(
     }
 }
 
-/** 会话条目：只声明稳定字段。 */
+/** 会话条目：来自 SDK Core LocalConversation 的稳定字段。 */
 data class AIMConversation(
     val conversationID: String,
     val conversationType: Int,
     val showName: String,
     val unreadCount: Int,
+    val faceURL: String = "",
+    val userID: String = "",
+    val groupID: String = "",
+    val recvMsgOpt: Int = 0,
+    val isPinned: Boolean = false,
+    val draftText: String = "",
+    val latestMsg: String = "",
+    val latestMsgSendTime: Long = 0,
 ) {
     companion object {
         fun list(arr: JSONArray?): List<AIMConversation> {
             if (arr == null) return emptyList()
             return (0 until arr.length()).map { i ->
                 val o = arr.optJSONObject(i) ?: JSONObject()
-                AIMConversation(
-                    conversationID = o.optString("conversationID"),
-                    conversationType = o.optInt("conversationType"),
-                    showName = o.optString("showName"),
-                    unreadCount = o.optInt("unreadCount"),
+                from(o)
+            }
+        }
+
+        fun from(o: JSONObject): AIMConversation = AIMConversation(
+            conversationID = o.optString("conversationID"),
+            conversationType = o.optInt("conversationType"),
+            showName = o.optString("showName"),
+            unreadCount = o.optInt("unreadCount"),
+            faceURL = o.optString("faceURL"),
+            userID = o.optString("userID"),
+            groupID = o.optString("groupID"),
+            recvMsgOpt = o.optInt("recvMsgOpt"),
+            isPinned = o.optBoolean("isPinned"),
+            draftText = o.optString("draftText"),
+            latestMsg = o.optString("latestMsg"),
+            latestMsgSendTime = o.optLong("latestMsgSendTime"),
+        )
+    }
+}
+
+data class AIMUserProfile(
+    val userID: String,
+    val nickname: String = "",
+    val faceURL: String = "",
+    val createTime: Long = 0,
+    val ex: String = "",
+) {
+    companion object {
+        fun from(o: JSONObject): AIMUserProfile = AIMUserProfile(
+            userID = o.optString("userID"),
+            nickname = o.optString("nickname"),
+            faceURL = o.optString("faceURL"),
+            createTime = o.optLong("createTime"),
+            ex = o.optString("ex"),
+        )
+
+        fun list(arr: JSONArray?): List<AIMUserProfile> {
+            if (arr == null) return emptyList()
+            return (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let(::from) }
+        }
+    }
+}
+
+data class AIMFriend(
+    val friendUserID: String,
+    val nickname: String = "",
+    val faceURL: String = "",
+    val remark: String = "",
+    val isPinned: Boolean = false,
+    val ex: String = "",
+    val createTime: Long = 0,
+) {
+    companion object {
+        fun from(o: JSONObject): AIMFriend = AIMFriend(
+            friendUserID = o.optString("friendUserID").ifBlank { o.optString("userID") },
+            nickname = o.optString("nickname"),
+            faceURL = o.optString("faceURL"),
+            remark = o.optString("remark"),
+            isPinned = o.optBoolean("isPinned"),
+            ex = o.optString("ex"),
+            createTime = o.optLong("createTime"),
+        )
+
+        fun list(arr: JSONArray?): List<AIMFriend> {
+            if (arr == null) return emptyList()
+            return (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let(::from) }
+        }
+    }
+}
+
+data class AIMFriendRequest(
+    val fromUserID: String,
+    val toUserID: String = "",
+    val nickname: String = "",
+    val faceURL: String = "",
+    val reqMsg: String = "",
+    val handleResult: Int = 0,
+    val createTime: Long = 0,
+) {
+    companion object {
+        fun list(arr: JSONArray?): List<AIMFriendRequest> {
+            if (arr == null) return emptyList()
+            return (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                AIMFriendRequest(
+                    fromUserID = o.optString("fromUserID"),
+                    toUserID = o.optString("toUserID"),
+                    nickname = o.optString("fromNickname").ifBlank { o.optString("nickname") },
+                    faceURL = o.optString("fromFaceURL").ifBlank { o.optString("faceURL") },
+                    reqMsg = o.optString("reqMsg"),
+                    handleResult = o.optInt("handleResult"),
+                    createTime = o.optLong("createTime"),
                 )
             }
         }
     }
 }
+
+data class AIMBlacklistEntry(
+    val userID: String,
+    val nickname: String = "",
+    val faceURL: String = "",
+    val createTime: Long = 0,
+) {
+    companion object {
+        fun list(arr: JSONArray?): List<AIMBlacklistEntry> {
+            if (arr == null) return emptyList()
+            return (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                AIMBlacklistEntry(
+                    userID = o.optString("userID"),
+                    nickname = o.optString("nickname"),
+                    faceURL = o.optString("faceURL"),
+                    createTime = o.optLong("createTime"),
+                )
+            }
+        }
+    }
+}
+
+data class AIMGroupInfo(
+    val groupID: String,
+    val groupName: String = "",
+    val faceURL: String = "",
+    val ownerUserID: String = "",
+    val memberCount: Int = 0,
+    val introduction: String = "",
+    val notification: String = "",
+    val createTime: Long = 0,
+    val groupType: Int = 0,
+    val status: Int = 0,
+) {
+    companion object {
+        fun from(o: JSONObject): AIMGroupInfo = AIMGroupInfo(
+            groupID = o.optString("groupID"),
+            groupName = o.optString("groupName"),
+            faceURL = o.optString("faceURL"),
+            ownerUserID = o.optString("ownerUserID"),
+            memberCount = o.optInt("memberCount"),
+            introduction = o.optString("introduction"),
+            notification = o.optString("notification"),
+            createTime = o.optLong("createTime"),
+            groupType = o.optInt("groupType"),
+            status = o.optInt("status"),
+        )
+
+        fun list(arr: JSONArray?): List<AIMGroupInfo> {
+            if (arr == null) return emptyList()
+            return (0 until arr.length()).mapNotNull { i ->
+                arr.optJSONObject(i)?.let(::from)?.takeIf { it.groupID.isNotBlank() }
+            }
+        }
+    }
+}
+
+data class AIMGroupMember(
+    val groupID: String,
+    val userID: String,
+    val nickname: String = "",
+    val faceURL: String = "",
+    val roleLevel: Int = 20,
+    val joinTime: Long = 0,
+    val muteEndTime: Long = 0,
+) {
+    companion object {
+        fun list(arr: JSONArray?): List<AIMGroupMember> {
+            if (arr == null) return emptyList()
+            return (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                AIMGroupMember(
+                    groupID = o.optString("groupID"),
+                    userID = o.optString("userID"),
+                    nickname = o.optString("nickname"),
+                    faceURL = o.optString("faceURL"),
+                    roleLevel = o.optInt("roleLevel", 20),
+                    joinTime = o.optLong("joinTime"),
+                    muteEndTime = o.optLong("muteEndTime"),
+                )
+            }
+        }
+    }
+}
+
+data class AIMUploadResult(
+    val url: String,
+    val name: String = "",
+    val size: Long = 0,
+    val contentType: String = "application/octet-stream",
+)
 
 data class AIMDevice(val deviceID: String, val label: String, val kind: String) {
     companion object {

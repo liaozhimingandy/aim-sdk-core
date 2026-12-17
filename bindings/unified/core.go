@@ -454,6 +454,317 @@ func (c *Core) dispatch(ctx context.Context, inst *instance, method, argsJSON st
 		}
 		return cli.IM().InvokeWith(ctx, in.Method, in.Args)
 
+	case "user.getUsersInfo":
+		var in struct {
+			UserIDs []string `json:"userIDs"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "user.getUsersInfo args: "+err.Error())
+		}
+		if len(in.UserIDs) == 0 {
+			return marshal(map[string]interface{}{"usersInfo": []interface{}{}})
+		}
+		return cli.IM().UsersInfo(ctx, in.UserIDs)
+
+	case "user.updateSelfInfo":
+		var in struct {
+			Nickname string  `json:"nickname"`
+			FaceURL  string  `json:"faceURL"`
+			Ex       *string `json:"ex"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "user.updateSelfInfo args: "+err.Error())
+		}
+		if err := cli.IM().UpdateSelfInfo(ctx, in.Nickname, in.FaceURL, in.Ex); err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"ok": true})
+
+	case "im.friendApplications":
+		return cli.IM().FriendApplications(ctx)
+
+	case "im.addFriend":
+		var in struct {
+			ToUserID string `json:"toUserID"`
+			ReqMsg   string `json:"reqMsg"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.ToUserID == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.addFriend requires toUserID")
+		}
+		if err := cli.IM().AddFriend(ctx, in.ToUserID, in.ReqMsg); err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"ok": true})
+
+	case "im.respondFriendApplication":
+		var in struct {
+			FromUserID string `json:"fromUserID"`
+			Accept     bool   `json:"accept"`
+			HandleMsg  string `json:"handleMsg"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.FromUserID == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.respondFriendApplication requires fromUserID")
+		}
+		if err := cli.IM().RespondFriendApplication(ctx, in.FromUserID, in.Accept, in.HandleMsg); err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"ok": true})
+
+	case "im.deleteFriend":
+		var in struct {
+			FriendUserID string `json:"friendUserID"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.FriendUserID == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.deleteFriend requires friendUserID")
+		}
+		if err := cli.IM().DeleteFriend(ctx, in.FriendUserID); err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"ok": true})
+
+	case "im.updateFriend":
+		var in struct {
+			FriendUserID string  `json:"friendUserID"`
+			Remark       *string `json:"remark"`
+			IsPinned     *bool   `json:"isPinned"`
+			Ex           *string `json:"ex"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.FriendUserID == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.updateFriend requires friendUserID")
+		}
+		if in.Remark == nil && in.IsPinned == nil && in.Ex == nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.updateFriend requires remark, isPinned or ex")
+		}
+		if err := cli.IM().UpdateFriend(ctx, in.FriendUserID, in.Remark, in.IsPinned, in.Ex); err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"ok": true})
+
+	case "im.blacklist":
+		return cli.IM().Blacklist(ctx)
+
+	case "im.addBlack":
+		var in struct {
+			BlackUserID string `json:"blackUserID"`
+			Ex          string `json:"ex"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.BlackUserID == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.addBlack requires blackUserID")
+		}
+		if err := cli.IM().AddBlack(ctx, in.BlackUserID, in.Ex); err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"ok": true})
+
+	case "im.removeBlack":
+		var in struct {
+			BlackUserID string `json:"blackUserID"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.BlackUserID == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.removeBlack requires blackUserID")
+		}
+		if err := cli.IM().RemoveBlack(ctx, in.BlackUserID); err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"ok": true})
+
+	case "im.groupsInfo":
+		var in struct {
+			GroupIDs []string `json:"groupIDs"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.groupsInfo args: "+err.Error())
+		}
+		if len(in.GroupIDs) == 0 {
+			return marshal(map[string]interface{}{"groupInfos": []interface{}{}})
+		}
+		return cli.IM().GroupsInfo(ctx, in.GroupIDs)
+
+	case "im.groupMembers":
+		var in struct {
+			GroupID string `json:"groupID"`
+			Filter  int32  `json:"filter"`
+			Offset  int32  `json:"offset"`
+			Count   int32  `json:"count"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.GroupID == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.groupMembers requires groupID")
+		}
+		if in.Count <= 0 {
+			in.Count = 500
+		}
+		return cli.IM().GroupMembers(ctx, in.GroupID, in.Filter, in.Offset, in.Count)
+
+	case "im.createGroup":
+		var in struct {
+			GroupName     string   `json:"groupName"`
+			MemberUserIDs []string `json:"memberUserIDs"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.GroupName == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.createGroup requires groupName")
+		}
+		return cli.IM().CreateGroup(ctx, in.GroupName, in.MemberUserIDs)
+
+	case "im.updateGroup":
+		var in struct {
+			GroupID      string  `json:"groupID"`
+			GroupName    *string `json:"groupName"`
+			FaceURL      *string `json:"faceURL"`
+			Introduction *string `json:"introduction"`
+			Notification *string `json:"notification"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.GroupID == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.updateGroup requires groupID")
+		}
+		if err := cli.IM().UpdateGroupInfo(ctx, in.GroupID, in.GroupName, in.FaceURL, in.Introduction, in.Notification); err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"ok": true})
+
+	case "im.inviteGroupMembers":
+		var in struct {
+			GroupID string   `json:"groupID"`
+			UserIDs []string `json:"userIDs"`
+			Reason  string   `json:"reason"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.GroupID == "" || len(in.UserIDs) == 0 {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.inviteGroupMembers requires groupID and userIDs")
+		}
+		if err := cli.IM().InviteGroupMembers(ctx, in.GroupID, in.UserIDs, in.Reason); err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"ok": true})
+
+	case "im.kickGroupMember":
+		var in struct {
+			GroupID string `json:"groupID"`
+			UserID  string `json:"userID"`
+			Reason  string `json:"reason"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.GroupID == "" || in.UserID == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.kickGroupMember requires groupID and userID")
+		}
+		if err := cli.IM().KickGroupMember(ctx, in.GroupID, []string{in.UserID}, in.Reason); err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"ok": true})
+
+	case "im.quitGroup":
+		var in struct {
+			GroupID string `json:"groupID"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.GroupID == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.quitGroup requires groupID")
+		}
+		if err := cli.IM().QuitGroup(ctx, in.GroupID); err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"ok": true})
+
+	case "im.dismissGroup":
+		var in struct {
+			GroupID string `json:"groupID"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.GroupID == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.dismissGroup requires groupID")
+		}
+		if err := cli.IM().DismissGroup(ctx, in.GroupID); err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"ok": true})
+
+	case "im.setGroupMemberRole":
+		var in struct {
+			GroupID   string `json:"groupID"`
+			UserID    string `json:"userID"`
+			RoleLevel int32  `json:"roleLevel"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.GroupID == "" || in.UserID == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.setGroupMemberRole requires groupID and userID")
+		}
+		if err := cli.IM().SetGroupMemberRole(ctx, in.GroupID, in.UserID, in.RoleLevel); err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"ok": true})
+
+	case "im.transferGroupOwner":
+		var in struct {
+			GroupID        string `json:"groupID"`
+			NewOwnerUserID string `json:"newOwnerUserID"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.GroupID == "" || in.NewOwnerUserID == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.transferGroupOwner requires groupID and newOwnerUserID")
+		}
+		if err := cli.IM().TransferGroupOwner(ctx, in.GroupID, in.NewOwnerUserID); err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"ok": true})
+
+	case "im.markConversationRead":
+		var in struct {
+			ConversationID string `json:"conversationID"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.ConversationID == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.markConversationRead requires conversationID")
+		}
+		if err := cli.IM().MarkConversationRead(ctx, in.ConversationID); err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"ok": true})
+
+	case "im.setConversation":
+		var in struct {
+			ConversationID string `json:"conversationID"`
+			IsPinned       *bool  `json:"isPinned"`
+			RecvMsgOpt     *int32 `json:"recvMsgOpt"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.ConversationID == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.setConversation requires conversationID")
+		}
+		if in.IsPinned == nil && in.RecvMsgOpt == nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.setConversation requires isPinned or recvMsgOpt")
+		}
+		if err := cli.IM().SetConversation(ctx, in.ConversationID, in.IsPinned, in.RecvMsgOpt); err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"ok": true})
+
+	case "im.setConversationDraft":
+		var in struct {
+			ConversationID string `json:"conversationID"`
+			DraftText      string `json:"draftText"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.ConversationID == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.setConversationDraft requires conversationID")
+		}
+		if err := cli.IM().SetConversationDraft(ctx, in.ConversationID, in.DraftText); err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"ok": true})
+
+	case "im.clearConversation":
+		var in struct {
+			ConversationID string `json:"conversationID"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.ConversationID == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.clearConversation requires conversationID")
+		}
+		if err := cli.IM().ClearConversation(ctx, in.ConversationID); err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"ok": true})
+
+	case "im.uploadFile":
+		var in struct {
+			Path        string `json:"path"`
+			Name        string `json:"name"`
+			ContentType string `json:"contentType"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.Path == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.uploadFile requires path")
+		}
+		return cli.IM().UploadFile(ctx, in.Path, in.Name, in.ContentType)
+
 	case "rtc.startCall":
 		var in struct {
 			CalleeID string `json:"calleeID"`

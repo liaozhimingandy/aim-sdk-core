@@ -30,7 +30,12 @@ func TestMethodNamesStable(t *testing.T) {
 	}
 	required := []string{
 		"client.status", "auth.login", "auth.logout", "client.close",
-		"im.sendText", "im.history", "im.conversations",
+		"user.getUsersInfo", "user.updateSelfInfo",
+		"im.sendText", "im.history", "im.conversations", "im.friends", "im.groups",
+		"im.friendApplications", "im.addFriend", "im.updateFriend", "im.blacklist",
+		"im.groupsInfo", "im.groupMembers", "im.createGroup", "im.updateGroup",
+		"im.markConversationRead", "im.setConversation", "im.setConversationDraft", "im.clearConversation",
+		"im.uploadFile",
 		"rtc.startCall", "rtc.acceptCall", "rtc.endCall", "rtc.media.microphone",
 		"rtc.group.start", "rtc.group.join", "rtc.group.accept", "rtc.group.end",
 		"rtc.group.participants", "rtc.group.mediaState",
