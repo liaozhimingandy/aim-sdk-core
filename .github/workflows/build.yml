@@ -243,6 +243,7 @@ jobs:
           echo "version=${version}" >> "$GITHUB_OUTPUT"
           echo "version=${version}"
       - uses: actions/setup-go@v7
+        id: setup-go
         with:
           go-version: "1.27.x"
           cache: true
@@ -257,7 +258,9 @@ jobs:
         run: |
           export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export PATH="${{ steps.setup-go.outputs.GOROOT }}/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          echo "using go: $(command -v go) ($(go version))"
+          go version | grep -q 'go1\.27\.'
           yes | sdkmanager --licenses >/dev/null || true
           sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
           echo "NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
