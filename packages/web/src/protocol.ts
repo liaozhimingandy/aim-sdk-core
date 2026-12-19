@@ -76,6 +76,7 @@ export const METHODS = [
   "im.setConversation",
   "im.setConversationDraft",
   "im.clearConversation",
+  "im.revokeMessage",
   "im.uploadFile",
   "rtc.startCall",
   "rtc.acceptCall",

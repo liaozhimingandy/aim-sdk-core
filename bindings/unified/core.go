@@ -754,6 +754,19 @@ func (c *Core) dispatch(ctx context.Context, inst *instance, method, argsJSON st
 		}
 		return marshal(map[string]interface{}{"ok": true})
 
+	case "im.revokeMessage":
+		var in struct {
+			ConversationID string `json:"conversationID"`
+			ClientMsgID    string `json:"clientMsgID"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.ConversationID == "" || in.ClientMsgID == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.revokeMessage requires conversationID and clientMsgID")
+		}
+		if err := cli.IM().RevokeMessage(ctx, in.ConversationID, in.ClientMsgID); err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"ok": true})
+
 	case "im.uploadFile":
 		var in struct {
 			Path        string `json:"path"`

@@ -120,6 +120,14 @@ class ImApi internal constructor(private val core: AIMCore) {
         return core.callRaw("im.sendMessage", args)
     }
 
+    /** 撤回本人发送成功且仍在 2 分钟窗口内的消息；Core 负责更新本地缓存并发出撤回事件。 */
+    suspend fun revokeMessage(conversationID: String, clientMsgID: String) {
+        core.callRaw(
+            "im.revokeMessage",
+            JSONObject().put("conversationID", conversationID).put("clientMsgID", clientMsgID),
+        )
+    }
+
     suspend fun historyRaw(conversationID: String, startClientMsgID: String = "", count: Int = 20): JSONObject =
         core.callRaw(
             "im.history",

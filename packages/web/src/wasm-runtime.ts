@@ -76,6 +76,7 @@ export class WasmRuntime {
   private nextCbID = 1;
   private pending = new Map<number, PendingCall>();
   private eventSink?: (env: EventEnvelope) => void;
+  private handleSinks = new Map<string, Set<(env: EventEnvelope) => void>>();
   private engineHandler?: EngineCommandHandler;
 
   async start(source: WasmSource): Promise<void> {
@@ -196,11 +197,28 @@ export class WasmRuntime {
       }
     };
     anyGlobal.__aimUnifiedEvent = (envelopeJSON: string) => {
+      let env: EventEnvelope;
+      try {
+        env = JSON.parse(envelopeJSON) as EventEnvelope;
+      } catch {
+        return; // 事件解析失败不能影响 Go runtime。
+      }
+      // 共享 runtime 时按句柄路由，避免后初始化的 Client 覆盖前一个 Client 的事件。
+      const perHandle = env.handle ? this.handleSinks.get(env.handle) : undefined;
+      if (perHandle) {
+        for (const sink of [...perHandle]) {
+          try {
+            sink(env);
+          } catch {
+            // 单个订阅者异常不能影响其它 Client / 事件分发。
+          }
+        }
+      }
       if (!this.eventSink) return;
       try {
-        this.eventSink(JSON.parse(envelopeJSON) as EventEnvelope);
+        this.eventSink(env);
       } catch {
-        // 事件解析失败不能影响 Go runtime。
+        // 同上。
       }
     };
     anyGlobal.__aimEngineSend = (cmdID: number, method: string, paramsJSON: string) => {
@@ -227,6 +245,23 @@ export class WasmRuntime {
 
   setEventSink(sink: ((env: EventEnvelope) => void) | undefined): void {
     this.eventSink = sink;
+  }
+
+  /**
+   * 按 Client 句柄注册事件接收器。同一 runtime 可被多个 Client 共享，
+   * 每个 Client 只会收到 handle 与自身一致的事件。
+   */
+  addEventSink(handle: string, sink: (env: EventEnvelope) => void): () => void {
+    let set = this.handleSinks.get(handle);
+    if (!set) {
+      set = new Set();
+      this.handleSinks.set(handle, set);
+    }
+    set.add(sink);
+    return () => {
+      set!.delete(sink);
+      if (set!.size === 0) this.handleSinks.delete(handle);
+    };
   }
 
   setEngineHandler(handler: EngineCommandHandler | undefined): void {
@@ -281,6 +316,7 @@ export class WasmRuntime {
     delete anyGlobal.__aimEngineSend;
     delete anyGlobal.__aimUnifiedEvent;
     this.eventSink = undefined;
+    this.handleSinks.clear();
     this.engineHandler = undefined;
     this.started = false;
     this.starting = undefined;

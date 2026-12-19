@@ -198,6 +198,7 @@ func MethodNames() []string {
 		"im.setConversation",
 		"im.setConversationDraft",
 		"im.clearConversation",
+		"im.revokeMessage",
 		"im.uploadFile",
 
 		"rtc.startCall",

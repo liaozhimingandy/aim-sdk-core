@@ -36,6 +36,9 @@
     bootFailure: '',
     handler: null,
     listeners: [],
+    typed: { exact: Object.create(null), prefixes: [], any: [] },
+    recentEvents: [],
+    stats: { emitted: 0, delivered: 0, failed: 0 },
     operationSeq: 0
   };
 
@@ -197,14 +200,171 @@
 
   /* ---------------- 事件 ---------------- */
 
+  function addTyped(container, handler) {
+    if (typeof handler !== 'function') throw new Error('event handler must be a function');
+    if (container.indexOf(handler) < 0) container.push(handler);
+    return function () {
+      var index = container.indexOf(handler);
+      if (index >= 0) container.splice(index, 1);
+    };
+  }
+
+  function addExact(type, handler, once) {
+    if (typeof handler !== 'function') throw new Error('event handler must be a function');
+    var list = state.typed.exact[type] || (state.typed.exact[type] = []);
+    var wrapper = once ? function (payload) {
+      offExact(type, wrapper);
+      handler(payload);
+    } : handler;
+    list.push(wrapper);
+    return function () { offExact(type, wrapper); };
+  }
+
+  function offExact(type, handler) {
+    var list = state.typed.exact[type];
+    if (!list) return;
+    if (!handler) { delete state.typed.exact[type]; return; }
+    var index = list.indexOf(handler);
+    if (index >= 0) list.splice(index, 1);
+    if (list.length === 0) delete state.typed.exact[type];
+  }
+
+  /** 订阅事件：'*' 等价于 onAny；'im.*' 等价于 onPrefix('im.')；其余为精确事件名。 */
+  function onEvent(type, handler) {
+    if (typeof type === 'function') return addTyped(state.typed.any, type); // 兼容旧版 onEvent(listener)
+    if (!type || type === '*') return addTyped(state.typed.any, handler);
+    if (typeof type === 'string' && type.slice(-2) === '.*') {
+      return addPrefix(type.slice(0, -1), handler);
+    }
+    return addExact(type, handler, false);
+  }
+
+  function onceEvent(type, handler) {
+    if (typeof type === 'string' && type.slice(-2) === '.*') {
+      var prefix = type.slice(0, -1);
+      var wrapper = function (payload) {
+        offPrefix(prefix, wrapper);
+        handler(payload);
+      };
+      return addPrefix(prefix, wrapper);
+    }
+    return addExact(type, handler, true);
+  }
+
+  function onPrefix(prefix, handler) {
+    if (typeof handler !== 'function') throw new Error('event handler must be a function');
+    var entry = { prefix: prefix, handler: handler };
+    state.typed.prefixes.push(entry);
+    return function () { offPrefix(prefix, handler); };
+  }
+
+  function offPrefix(prefix, handler) {
+    state.typed.prefixes = state.typed.prefixes.filter(function (entry) {
+      if (!handler) return entry.prefix !== prefix;
+      return !(entry.prefix === prefix && entry.handler === handler);
+    });
+  }
+
+  function offEvent(type, handler) {
+    if (typeof type === 'function') {
+      var fi = state.typed.any.indexOf(type);
+      if (fi >= 0) state.typed.any.splice(fi, 1);
+      return;
+    }
+    if (!type || type === '*') {
+      if (!handler) { state.typed.any = []; return; }
+      var ai = state.typed.any.indexOf(handler);
+      if (ai >= 0) state.typed.any.splice(ai, 1);
+      return;
+    }
+    if (type.slice(-2) === '.*') { offPrefix(type.slice(0, -1), handler); return; }
+    offExact(type, handler);
+  }
+
+  function waitForEvent(type, options) {
+    var opt = options || {};
+    var timeoutMs = typeof opt.timeoutMs === 'number' ? opt.timeoutMs : 10000;
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      var timer = null;
+      var off = null;
+      function finish(fn, value) {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
+        if (opt.signal && opt.signal.removeEventListener) opt.signal.removeEventListener('abort', onAbort);
+        if (off) off();
+        fn(value);
+      }
+      function onAbort() { finish(reject, new Error('waitFor(' + type + ') aborted')); }
+      if (opt.signal && opt.signal.aborted) { reject(new Error('waitFor(' + type + ') aborted')); return; }
+      if (opt.signal && opt.signal.addEventListener) opt.signal.addEventListener('abort', onAbort, { once: true });
+      timer = setTimeout(function () { finish(reject, new Error('waitFor(' + type + ') timed out after ' + timeoutMs + 'ms')); }, timeoutMs);
+      off = onEvent(type, function (payload) {
+        if (opt.predicate) {
+          var matched = false;
+          try { matched = !!opt.predicate(payload); } catch (error) { finish(reject, error); return; }
+          if (!matched) return;
+        }
+        finish(resolve, payload);
+      });
+    });
+  }
+
+  function invokeListener(listener, payload) {
+    try {
+      listener(payload);
+      state.stats.delivered += 1;
+    } catch (error) {
+      state.stats.failed += 1;
+      if (global.console) console.error('[aim-sdk] listener error', error);
+    }
+  }
+
   function dispatch(json) {
     var payload;
-    try { payload = JSON.parse(json); } catch (e) { payload = { event: 'unknown', raw: json }; }
-    state.listeners.slice().forEach(function (listener) {
-      try { listener(payload); } catch (error) {
-        if (global.console) console.error('[aim-sdk] listener error', error);
-      }
-    });
+    if (typeof json === 'string') {
+      try { payload = JSON.parse(json); } catch (e) { payload = { event: 'unknown', raw: json }; }
+    } else if (json && typeof json === 'object') {
+      payload = json;
+    } else {
+      payload = { event: 'unknown', raw: String(json) };
+    }
+    state.stats.emitted += 1;
+    state.recentEvents.push(payload);
+    if (state.recentEvents.length > 100) state.recentEvents.splice(0, state.recentEvents.length - 100);
+    var type = payload && payload.event ? String(payload.event) : 'unknown';
+    // 固定分发顺序：精确订阅 → 前缀订阅（按注册顺序）→ 通配订阅 → 旧版全量监听。
+    var exact = (state.typed.exact[type] || []).slice();
+    for (var i = 0; i < exact.length; i += 1) invokeListener(exact[i], payload);
+    var prefixes = state.typed.prefixes.slice();
+    for (var p = 0; p < prefixes.length; p += 1) {
+      if (type.indexOf(prefixes[p].prefix) === 0) invokeListener(prefixes[p].handler, payload);
+    }
+    var any = state.typed.any.slice();
+    for (var a = 0; a < any.length; a += 1) invokeListener(any[a], payload);
+    var legacy = state.listeners.slice();
+    for (var l = 0; l < legacy.length; l += 1) invokeListener(legacy[l], payload);
+  }
+
+  function getEventStats() {
+    var exactCount = 0;
+    Object.keys(state.typed.exact).forEach(function (k) { exactCount += state.typed.exact[k].length; });
+    return {
+      emitted: state.stats.emitted,
+      delivered: state.stats.delivered,
+      failed: state.stats.failed,
+      recent: state.recentEvents.length,
+      exactListeners: exactCount,
+      prefixListeners: state.typed.prefixes.length,
+      anyListeners: state.typed.any.length,
+      legacyListeners: state.listeners.length
+    };
+  }
+
+  function getRecentEvents(limit) {
+    var count = typeof limit === 'number' && limit > 0 ? limit : 100;
+    return state.recentEvents.slice(-count);
   }
 
   function bindHandler() {
@@ -251,17 +411,20 @@
       ready: false
     };
 
-    session.on = function (listener) {
-      state.listeners.push(listener);
-      return function () {
-        var index = state.listeners.indexOf(listener);
-        if (index >= 0) state.listeners.splice(index, 1);
-      };
+    session.on = function (type, handler) {
+      if (typeof type === 'function') return addTyped(state.listeners, type);
+      return onEvent(type, handler);
     };
 
-    session.off = function (listener) {
-      var index = state.listeners.indexOf(listener);
-      if (index >= 0) state.listeners.splice(index, 1);
+    session.once = onceEvent;
+
+    session.off = function (type, handler) {
+      if (typeof type === 'function') {
+        var index = state.listeners.indexOf(type);
+        if (index >= 0) state.listeners.splice(index, 1);
+        return;
+      }
+      offEvent(type, handler);
     };
 
     session.call = function (name) {
@@ -317,6 +480,9 @@
           session.getConversations = function () { return parseMaybeJson(rawCall('getAllConversationList', [])); };
           session.getHistory = function (params) { return parseMaybeJson(rawCall('getAdvancedHistoryMessageList', [JSON.stringify(params || {})])); };
           session.markAsRead = function (conversationID) { return rawCall('markConversationMessageAsRead', [conversationID]); };
+          session.revokeMessage = function (conversationID, clientMsgID) {
+            return rawCall('revokeMessage', [conversationID, clientMsgID]);
+          };
           session.getTotalUnread = function () { return rawCall('getTotalUnreadMsgCount', []); };
           session.getFriends = function () { return parseMaybeJson(rawCall('getFriendList', [])); };
           session.getGroups = function () { return parseMaybeJson(rawCall('getJoinedGroupList', [])); };
@@ -353,13 +519,15 @@
     },
     unwrap: unwrap,
     bindHandler: bindHandler,
-    onEvent: function (listener) {
-      state.listeners.push(listener);
-      return function () {
-        var index = state.listeners.indexOf(listener);
-        if (index >= 0) state.listeners.splice(index, 1);
-      };
-    },
+    on: onEvent,
+    onEvent: onEvent,
+    onPrefix: onPrefix,
+    onAny: function (handler) { return addTyped(state.typed.any, handler); },
+    once: onceEvent,
+    off: offEvent,
+    waitFor: waitForEvent,
+    getEventStats: getEventStats,
+    getRecentEvents: getRecentEvents,
     getRuntimeFailure: function () { return state.bootFailure; },
     readLogs: readLogs,
     isReady: function () { return !!state.loaded && typeof global.initSDK === 'function'; }

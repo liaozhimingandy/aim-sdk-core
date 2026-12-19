@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"sync"
 	"time"
 
@@ -391,10 +390,7 @@ func newSendResultCallback() *sendResultCallback {
 
 func (c *sendResultCallback) deliver(res sendResult) {
 	c.once.Do(func() {
-		select {
-		case c.ch <- res:
-		default:
-		}
+		c.ch <- res
 	})
 }
 
@@ -445,7 +441,8 @@ func (r *legacyIMRuntime) SendMessage(ctx context.Context, message, recvID, grou
 		"contentType": msg.ContentType,
 	})
 	lastProgress := -1
-	cb := &sendResultCallback{onProgress: func(progress int) {
+	cb := newSendResultCallback()
+	cb.onProgress = func(progress int) {
 		if progress < 0 {
 			progress = 0
 		}
@@ -462,7 +459,7 @@ func (r *legacyIMRuntime) SendMessage(ctx context.Context, message, recvID, grou
 			"groupID":     groupID,
 			"progress":    progress,
 		})
-	}}
+	}
 	base := ccontext.WithOperationID(mgr.Context(), r.opID)
 	base = ccontext.WithSendMessageCallback(base, cb)
 	sendCtx, cancel := context.WithTimeout(base, defaultSendTimeout)
@@ -661,5 +658,5 @@ func mapLegacyError(err error) error {
 	if errors.As(err, &ce) {
 		return &sdkError{Code: int32(ce.Code()), Msg: ce.Error()}
 	}
-	return &sdkError{Code: sdkerrs.UnknownCode, Msg: fmt.Sprintf("error %T not implement CodeError: %s", err, err)}
+	return &sdkError{Code: sdkerrs.UnknownCode, Msg: err.Error()}
 }

@@ -358,6 +358,17 @@ func (i *IM) ClearConversation(ctx context.Context, conversationID string) error
 	return mapLegacyError(mgr.Conversation().ClearConversationAndDeleteAllMsg(opCtx, conversationID))
 }
 
+// RevokeMessage 撤回当前账号发送成功且仍在 2 分钟窗口内的消息。
+// 成功时 Core 会更新本地消息/会话缓存并触发 im.message_revoked 事件。
+func (i *IM) RevokeMessage(ctx context.Context, conversationID, clientMsgID string) error {
+	mgr, opCtx, cancel, err := i.withManager(ctx, func(m *aim_sdk.LoginMgr) bool { return m.Conversation() != nil })
+	if err != nil {
+		return err
+	}
+	defer cancel()
+	return mapLegacyError(mgr.Conversation().RevokeMessage(opCtx, conversationID, clientMsgID))
+}
+
 // UploadFile uploads a local file through the SDK Core file manager and returns
 // the public object URL. Platforms only handle local path/file selection.
 func (i *IM) UploadFile(ctx context.Context, path, name, contentType string) (string, error) {

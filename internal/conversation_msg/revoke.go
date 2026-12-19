@@ -31,6 +31,9 @@ import (
 	"github.com/aim-im/aim-tools/log"
 )
 
+// messageRevokeWindowMs 是 SDK Core 统一的撤回时间窗口：仅允许撤回 2 分钟内发送成功的消息。
+const messageRevokeWindowMs int64 = 2 * 60 * 1000
+
 func (c *Conversation) doRevokeMsg(ctx context.Context, msg *sdkws.MsgData) error {
 	var tips sdkws.RevokeMsgTips
 	if err := utils.UnmarshalNotificationElem(msg.Content, &tips); err != nil {
@@ -228,6 +231,9 @@ func (c *Conversation) revokeOneMessage(ctx context.Context, conversationID, cli
 				return errors.New("only group admin can revoke message")
 			}
 		}
+	}
+	if message.SendTime <= 0 || utils.GetCurrentTimestampByMill()-message.SendTime > messageRevokeWindowMs {
+		return errors.New("message revoke window exceeded: only messages sent within 2 minutes can be revoked")
 	}
 
 	err = c.revokeMessageFromServer(ctx, conversationID, message.Seq)

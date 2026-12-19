@@ -9,7 +9,7 @@
  *   await client.rtc.startCall(calleeID, 1);
  */
 
-import { EventBus, type Unsubscribe } from "./events.js";
+import { EventBus, type Unsubscribe, type WaitForOptions } from "./events.js";
 import { LiveKitMediaEngine, type LiveKitModuleLike, type MediaCommand } from "./livekit-media.js";
 import {
   AIMError,
@@ -94,6 +94,122 @@ export class IMAPI {
 
   sendText(recvID: string, text: string): Promise<{ clientMsgID: string }> {
     return this.call("im.sendText", { recvID, text });
+  }
+
+  /** 通用发消息：content 为 Core 约定的 JSON 结构，clientMsgID 可由宿主生成用于乐观更新/撤回。 */
+  sendMessage(input: {
+    recvID?: string;
+    groupID?: string;
+    contentType: number;
+    content: unknown;
+    clientMsgID?: string;
+    ex?: string;
+  }): Promise<Record<string, unknown>> {
+    return this.call("im.sendMessage", input);
+  }
+
+  /** 撤回消息（默认 2 分钟窗口由 Go Core 校验，客户端 UI 需同步做倒计时/禁用）。 */
+  revokeMessage(conversationID: string, clientMsgID: string): Promise<{ ok: boolean }> {
+    return this.call("im.revokeMessage", { conversationID, clientMsgID });
+  }
+
+  markConversationRead(conversationID: string): Promise<{ ok: boolean }> {
+    return this.call("im.markConversationRead", { conversationID });
+  }
+
+  setConversation(conversationID: string, patch: { isPinned?: boolean; recvMsgOpt?: number }): Promise<{ ok: boolean }> {
+    return this.call("im.setConversation", { conversationID, ...patch });
+  }
+
+  setConversationDraft(conversationID: string, draftText: string): Promise<{ ok: boolean }> {
+    return this.call("im.setConversationDraft", { conversationID, draftText });
+  }
+
+  clearConversation(conversationID: string): Promise<{ ok: boolean }> {
+    return this.call("im.clearConversation", { conversationID });
+  }
+
+  getUsersInfo<T = Record<string, unknown>>(userIDs: string[]): Promise<T> {
+    return this.call("user.getUsersInfo", { userIDs });
+  }
+
+  updateSelfInfo(nickname: string, faceURL = "", ex?: string): Promise<{ ok: boolean }> {
+    return this.call("user.updateSelfInfo", ex === undefined ? { nickname, faceURL } : { nickname, faceURL, ex });
+  }
+
+  friendApplications<T = unknown[]>(_unused?: never): Promise<T> {
+    return this.call("im.friendApplications");
+  }
+
+  addFriend(toUserID: string, reqMsg = ""): Promise<{ ok: boolean }> {
+    return this.call("im.addFriend", { toUserID, reqMsg });
+  }
+
+  respondFriendApplication(fromUserID: string, accept: boolean, handleMsg = ""): Promise<{ ok: boolean }> {
+    return this.call("im.respondFriendApplication", { fromUserID, accept, handleMsg });
+  }
+
+  deleteFriend(friendUserID: string): Promise<{ ok: boolean }> {
+    return this.call("im.deleteFriend", { friendUserID });
+  }
+
+  updateFriend(friendUserID: string, patch: { remark?: string; isPinned?: boolean; ex?: string }): Promise<{ ok: boolean }> {
+    return this.call("im.updateFriend", { friendUserID, ...patch });
+  }
+
+  blacklist<T = unknown[]>(): Promise<T> {
+    return this.call("im.blacklist");
+  }
+
+  addBlack(blackUserID: string, ex = ""): Promise<{ ok: boolean }> {
+    return this.call("im.addBlack", { blackUserID, ex });
+  }
+
+  removeBlack(blackUserID: string): Promise<{ ok: boolean }> {
+    return this.call("im.removeBlack", { blackUserID });
+  }
+
+  groupsInfo<T = unknown[]>(groupIDs: string[]): Promise<T> {
+    return this.call("im.groupsInfo", { groupIDs });
+  }
+
+  groupMembers<T = unknown[]>(groupID: string, filter = 0, offset = 0, count = 500): Promise<T> {
+    return this.call("im.groupMembers", { groupID, filter, offset, count });
+  }
+
+  createGroup(groupName: string, memberUserIDs: string[]): Promise<Record<string, unknown>> {
+    return this.call("im.createGroup", { groupName, memberUserIDs });
+  }
+
+  updateGroup(
+    groupID: string,
+    patch: { groupName?: string; faceURL?: string; introduction?: string; notification?: string },
+  ): Promise<{ ok: boolean }> {
+    return this.call("im.updateGroup", { groupID, ...patch });
+  }
+
+  inviteGroupMembers(groupID: string, userIDs: string[], reason = ""): Promise<{ ok: boolean }> {
+    return this.call("im.inviteGroupMembers", { groupID, userIDs, reason });
+  }
+
+  kickGroupMember(groupID: string, userID: string, reason = ""): Promise<{ ok: boolean }> {
+    return this.call("im.kickGroupMember", { groupID, userID, reason });
+  }
+
+  quitGroup(groupID: string): Promise<{ ok: boolean }> {
+    return this.call("im.quitGroup", { groupID });
+  }
+
+  dismissGroup(groupID: string): Promise<{ ok: boolean }> {
+    return this.call("im.dismissGroup", { groupID });
+  }
+
+  setGroupMemberRole(groupID: string, userID: string, roleLevel: number): Promise<{ ok: boolean }> {
+    return this.call("im.setGroupMemberRole", { groupID, userID, roleLevel });
+  }
+
+  transferGroupOwner(groupID: string, newOwnerUserID: string): Promise<{ ok: boolean }> {
+    return this.call("im.transferGroupOwner", { groupID, newOwnerUserID });
   }
 
   history<T = Record<string, unknown>>(
@@ -272,6 +388,7 @@ export class AIMClient {
   private handle?: string;
   private media?: MediaAdapter;
   private lifecycleUnbind?: () => void;
+  private eventSinkUnbind?: () => void;
   private closed = false;
 
   constructor(config: AIMClientOptions) {
@@ -299,7 +416,8 @@ export class AIMClient {
   async initialize(): Promise<void> {
     if (this.handle) return;
     await this.runtime.start(this.config.wasm ?? {});
-    this.runtime.setEventSink((env) => this.events.emit(env));
+    this.eventSinkUnbind?.();
+    this.eventSinkUnbind = undefined;
 
     if (this.config.engine !== "none") {
       this.media =
@@ -326,6 +444,8 @@ export class AIMClient {
       engine: this.config.engine ?? "remote",
     };
     this.handle = await this.runtime.open(JSON.stringify(payload));
+    // 按 handle 订阅，多个 Client 共享 runtime 时事件不会串到其它实例。
+    this.eventSinkUnbind = this.runtime.addEventSink(this.handle, (env) => this.events.emit(env));
     this.closed = false;
   }
 
@@ -349,6 +469,18 @@ export class AIMClient {
 
   onAny(handler: (env: EventEnvelope) => void): Unsubscribe {
     return this.events.onAny(handler);
+  }
+
+  once(type: string, handler: (env: EventEnvelope) => void): Unsubscribe {
+    return this.events.once(type, handler);
+  }
+
+  onPrefix(prefix: string, handler: (env: EventEnvelope) => void): Unsubscribe {
+    return this.events.onPrefix(prefix, handler);
+  }
+
+  waitFor<T = unknown>(type: string, options?: WaitForOptions<T>): Promise<EventEnvelope<T>> {
+    return this.events.waitFor<T>(type, options);
   }
 
   /**
@@ -388,6 +520,8 @@ export class AIMClient {
     this.closed = true;
     this.lifecycleUnbind?.();
     this.lifecycleUnbind = undefined;
+    this.eventSinkUnbind?.();
+    this.eventSinkUnbind = undefined;
     const handle = this.handle;
     this.handle = undefined;
     if (handle) {
