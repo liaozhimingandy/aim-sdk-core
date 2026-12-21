@@ -160,8 +160,8 @@ const (
 	NormalGroup                       = 0
 	SuperGroup                        = 1
 	WorkingGroup                      = 2
-	SuperGroupErrChatLogsTableNamePre = "local_sg_err_chat_logs_"
-	ChatLogsTableNamePre              = "chat_logs_"
+	SuperGroupErrChatLogsTableNamePre = "im_message_err_"
+	ChatLogsTableNamePre              = "im_message_"
 )
 
 const (

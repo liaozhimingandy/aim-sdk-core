@@ -17,21 +17,40 @@
   var ERROR_CODE = 10001;
   var STORE = 'kv';
 
+  // 表名与 SDK Core SQLite 保持一致：单数、im_ 前缀、向服务端表名靠齐。
   var T = {
-    users: 'local_users',
-    conversations: 'local_conversations',
-    messages: 'local_chat_logs',
-    friends: 'local_friends',
-    groups: 'local_groups',
-    groupMembers: 'local_group_members',
-    blacks: 'local_blacks',
-    unread: 'local_conversation_unread_messages',
-    notifications: 'local_notification_seqs',
-    uploads: 'local_uploads',
-    sending: 'local_sending_messages',
-    userCommands: 'local_user_command',
-    versionSync: 'local_sync_version',
-    appVersions: 'local_app_sdk_version'
+    users: 'im_user',
+    conversations: 'im_conversation',
+    messages: 'im_message',
+    friends: 'im_friend',
+    groups: 'im_group',
+    groupMembers: 'im_group_member',
+    blacks: 'im_blacklist',
+    unread: 'im_conversation_unread_message',
+    notifications: 'im_notification_seq',
+    uploads: 'im_upload',
+    sending: 'im_sending_message',
+    userCommands: 'im_user_command',
+    versionSync: 'im_sync_version',
+    appVersions: 'im_app_sdk_version'
+  };
+
+  // 旧版本写入 IndexedDB 的表前缀；打开数据库时自动迁移到新表名，保留已有浏览器本地数据。
+  var LEGACY_T = {
+    local_users: 'im_user',
+    local_conversations: 'im_conversation',
+    local_chat_logs: 'im_message',
+    local_friends: 'im_friend',
+    local_groups: 'im_group',
+    local_group_members: 'im_group_member',
+    local_blacks: 'im_blacklist',
+    local_conversation_unread_messages: 'im_conversation_unread_message',
+    local_notification_seqs: 'im_notification_seq',
+    local_uploads: 'im_upload',
+    local_sending_messages: 'im_sending_message',
+    local_user_command: 'im_user_command',
+    local_sync_version: 'im_sync_version',
+    local_app_sdk_version: 'im_app_sdk_version'
   };
 
   var state = {
@@ -212,20 +231,31 @@
     return new Promise(function (resolve) {
       var loaded = Object.create(null);
       try {
-        var tx = db.transaction(STORE, 'readonly');
+        var tx = db.transaction(STORE, 'readwrite');
         var store = tx.objectStore(STORE);
         var cursorReq = store.openCursor();
         cursorReq.onsuccess = function (ev) {
           var cursor = ev.target.result;
-          if (!cursor) { resolve(loaded); return; }
+          if (!cursor) { return; }
           var rec = cursor.value;
           if (rec && rec.t && rec.v) {
-            if (!loaded[rec.t]) loaded[rec.t] = [];
-            loaded[rec.t].push(rec.v);
+            var newT = LEGACY_T[rec.t] || rec.t;
+            if (newT !== rec.t) {
+              // 旧表前缀迁移：写到新表 key 并删除旧记录
+              try {
+                store.put({ k: newT + '|' + keyOfMem(newT, rec.v), t: newT, v: rec.v });
+                cursor.delete();
+              } catch (e) { /* 迁移失败时仍按新表名加载到内存 */ }
+            }
+            if (!loaded[newT]) loaded[newT] = [];
+            loaded[newT].push(rec.v);
           }
           cursor.continue();
         };
         cursorReq.onerror = function () { resolve(loaded); };
+        tx.oncomplete = function () { resolve(loaded); };
+        tx.onerror = function () { resolve(loaded); };
+        tx.onabort = function () { resolve(loaded); };
       } catch (e) { resolve(loaded); }
     });
   }

@@ -168,6 +168,11 @@ func (d *DataBase) initDB(ctx context.Context, logLevel int) error {
 	sqlDB.SetConnMaxIdleTime(time.Minute * 10)
 	d.conn = db
 
+	// 历史版本建的是 local_* / 复数表名，先原地重命名为单数 im_* 表，保留既有本地数据。
+	if err = d.migrateLegacyTableNames(ctx); err != nil {
+		return err
+	}
+
 	// base
 	if err = db.AutoMigrate(&model_struct.LocalAppSDKVersion{}); err != nil {
 		return err

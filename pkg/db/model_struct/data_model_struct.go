@@ -36,7 +36,11 @@ type LocalFriend struct {
 }
 
 func (LocalFriend) TableName() string {
-	return "local_friends"
+	return "im_friend"
+}
+
+func (LocalFriendRequest) TableName() string {
+	return "im_friend_request"
 }
 
 type LocalFriendRequest struct {
@@ -83,7 +87,7 @@ type LocalGroup struct {
 }
 
 func (LocalGroup) TableName() string {
-	return "local_groups"
+	return "im_group"
 }
 
 type LocalGroupMember struct {
@@ -102,7 +106,7 @@ type LocalGroupMember struct {
 }
 
 func (LocalGroupMember) TableName() string {
-	return "local_group_members"
+	return "im_group_member"
 }
 
 type LocalGroupRequest struct {
@@ -135,6 +139,10 @@ type LocalGroupRequest struct {
 	InviterUserID string `gorm:"column:inviter_user_id;size:64"  json:"inviterUserID"`
 }
 
+func (LocalGroupRequest) TableName() string {
+	return "im_group_request"
+}
+
 type LocalUser struct {
 	UserID           string `gorm:"column:user_id;primary_key;type:varchar(64)" json:"userID"`
 	Nickname         string `gorm:"column:name;type:varchar(255)" json:"nickname"`
@@ -144,6 +152,10 @@ type LocalUser struct {
 	Ex               string `gorm:"column:ex;type:varchar(1024)" json:"ex"`
 	AttachedInfo     string `gorm:"column:attached_info;type:varchar(1024)" json:"attachedInfo"`
 	GlobalRecvMsgOpt int32  `gorm:"column:global_recv_msg_opt" json:"globalRecvMsgOpt"`
+}
+
+func (LocalUser) TableName() string {
+	return "im_user"
 }
 
 type LocalBlack struct {
@@ -159,14 +171,26 @@ type LocalBlack struct {
 	AttachedInfo   string `gorm:"column:attached_info;type:varchar(1024)" json:"attachedInfo"`
 }
 
+func (LocalBlack) TableName() string {
+	return "im_blacklist"
+}
+
 type LocalSeqData struct {
 	UserID string `gorm:"column:user_id;primary_key;type:varchar(64)"`
 	Seq    uint32 `gorm:"column:seq"`
 }
 
+func (LocalSeqData) TableName() string {
+	return "im_seq_data"
+}
+
 type LocalSeq struct {
 	ID     string `gorm:"column:id;primary_key;type:varchar(64)"`
 	MinSeq uint32 `gorm:"column:min_seq"`
+}
+
+func (LocalSeq) TableName() string {
+	return "im_seq"
 }
 
 type LocalChatLog struct {
@@ -189,6 +213,10 @@ type LocalChatLog struct {
 	AttachedInfo     string `gorm:"column:attached_info;type:varchar(1024)" json:"attachedInfo"`
 	Ex               string `gorm:"column:ex;type:varchar(1024)" json:"ex"`
 	LocalEx          string `gorm:"column:local_ex;type:varchar(1024)" json:"localEx"`
+}
+
+func (LocalChatLog) TableName() string {
+	return "im_message"
 }
 
 type LocalConversation struct {
@@ -219,7 +247,7 @@ type LocalConversation struct {
 }
 
 func (LocalConversation) TableName() string {
-	return "local_conversations"
+	return "im_conversation"
 }
 
 type LocalConversationUnreadMessage struct {
@@ -229,13 +257,25 @@ type LocalConversationUnreadMessage struct {
 	Ex             string `gorm:"column:ex;type:varchar(1024)" json:"ex"`
 }
 
+func (LocalConversationUnreadMessage) TableName() string {
+	return "im_conversation_unread_message"
+}
+
 type LocalAdminGroupRequest struct {
 	LocalGroupRequest
+}
+
+func (LocalAdminGroupRequest) TableName() string {
+	return "im_admin_group_request"
 }
 
 type LocalChatLogReactionExtensions struct {
 	ClientMsgID             string `gorm:"column:client_msg_id;primary_key;type:char(64)" json:"clientMsgID"`
 	LocalReactionExtensions []byte `gorm:"column:local_reaction_extensions" json:"localReactionExtensions"`
+}
+
+func (LocalChatLogReactionExtensions) TableName() string {
+	return "im_message_reaction_extension"
 }
 
 type NotificationSeqs struct {
@@ -244,7 +284,7 @@ type NotificationSeqs struct {
 }
 
 func (NotificationSeqs) TableName() string {
-	return "local_notification_seqs"
+	return "im_notification_seq"
 }
 
 type LocalUpload struct {
@@ -256,7 +296,7 @@ type LocalUpload struct {
 }
 
 func (LocalUpload) TableName() string {
-	return "local_uploads"
+	return "im_upload"
 }
 
 type LocalStranger struct {
@@ -271,7 +311,7 @@ type LocalStranger struct {
 }
 
 func (LocalStranger) TableName() string {
-	return "local_stranger"
+	return "im_stranger"
 }
 
 type LocalSendingMessages struct {
@@ -281,7 +321,7 @@ type LocalSendingMessages struct {
 }
 
 func (LocalSendingMessages) TableName() string {
-	return "local_sending_messages"
+	return "im_sending_message"
 }
 
 type LocalUserCommand struct {
@@ -294,7 +334,7 @@ type LocalUserCommand struct {
 }
 
 func (LocalUserCommand) TableName() string {
-	return "local_user_command"
+	return "im_user_command"
 }
 
 type StringArray []string
@@ -321,7 +361,7 @@ type LocalVersionSync struct {
 }
 
 func (LocalVersionSync) TableName() string {
-	return "local_sync_version"
+	return "im_sync_version"
 }
 
 type LocalAppSDKVersion struct {
@@ -330,5 +370,5 @@ type LocalAppSDKVersion struct {
 }
 
 func (LocalAppSDKVersion) TableName() string {
-	return "local_app_sdk_version"
+	return "im_app_sdk_version"
 }

@@ -305,7 +305,7 @@ func (d *DataBase) SetConversationDraftDB(ctx context.Context, conversationID, d
 	d.mRWMutex.Lock()
 	defer d.mRWMutex.Unlock()
 	nowTime := utils.GetCurrentTimestampByMill()
-	t := d.conn.WithContext(ctx).Exec("update local_conversations set draft_text=?,draft_text_time=?,latest_msg_send_time=case when latest_msg_send_time=? then ? else latest_msg_send_time  end where conversation_id=?",
+	t := d.conn.WithContext(ctx).Exec("update im_conversation set draft_text=?,draft_text_time=?,latest_msg_send_time=case when latest_msg_send_time=? then ? else latest_msg_send_time  end where conversation_id=?",
 		draftText, nowTime, 0, nowTime, conversationID)
 	if t.RowsAffected == 0 {
 		return errs.WrapMsg(errors.New("RowsAffected == 0"), "no update")
@@ -327,7 +327,7 @@ func (d *DataBase) RemoveConversationDraft(ctx context.Context, conversationID, 
 func (d *DataBase) UnPinConversation(ctx context.Context, conversationID string, isPinned int) error {
 	d.mRWMutex.Lock()
 	defer d.mRWMutex.Unlock()
-	t := d.conn.WithContext(ctx).Exec("update local_conversations set is_pinned=?,draft_text_time=case when draft_text=? then ? else draft_text_time  end where conversation_id=?",
+	t := d.conn.WithContext(ctx).Exec("update im_conversation set is_pinned=?,draft_text_time=case when draft_text=? then ? else draft_text_time  end where conversation_id=?",
 		isPinned, "", 0, conversationID)
 	if t.RowsAffected == 0 {
 		return errs.WrapMsg(errors.New("RowsAffected == 0"), "no update")
