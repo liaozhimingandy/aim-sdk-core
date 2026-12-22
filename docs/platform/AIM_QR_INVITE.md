@@ -56,7 +56,7 @@ Server 生成并返回的正式格式为 `/invite/{token}`（配置 `AIM_QR_BASE
 
 - 裸 43 位 Token（`[A-Za-z0-9_-]{43}`）；
 - 相对路径 `/invite/{token}`；
-- 官方 HTTPS 域名下的 `/invite/{token}`：`www.alsoapp.com`、`im.alsoapp.com`、`alsoapp.com`；
+- 官方 HTTPS 域名下的 `/invite/{token}`：`aim.alsoapp.com`、`www.alsoapp.com`、`im.alsoapp.com`、`alsoapp.com`；
 - 上述链接可带一个尾斜杠，以及 query / fragment（解析时丢弃）。
 
 拒绝：

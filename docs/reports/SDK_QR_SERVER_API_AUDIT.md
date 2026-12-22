@@ -90,7 +90,7 @@ SDK 的增加字段：
 
 ## 5. 协议差异记录
 
-1. **邀请链接域名**：Server 当前未配置 `AIM_QR_BASE_URL` 时返回相对路径 `/invite/{token}`；Server 文档/测试示例使用 `https://www.alsoapp.com/invite/{token}`，历史 Android 文档使用 `https://im.alsoapp.com/invite/{token}/`。SDK 以 Server 实际输出 `/invite/{token}` 为规范，并允许官方域名 `www.alsoapp.com`、`im.alsoapp.com`、`alsoapp.com` 的 HTTPS 链接，兼容一个尾斜杠。若 Server 后续配置其他域名，需要同步更新 SDK 域名白名单。
+1. **邀请链接域名**：Server 当前未配置 `AIM_QR_BASE_URL` 时返回相对路径 `/invite/{token}`；Server 文档/测试示例使用 `https://www.alsoapp.com/invite/{token}`，任务文档同时提到 `https://aim.alsoapp.com/invite/{token}/` 与历史 `im.alsoapp.com`。SDK 以 Server 实际输出 `/invite/{token}` 为规范，并允许官方域名 `aim.alsoapp.com`、`www.alsoapp.com`、`im.alsoapp.com`、`alsoapp.com` 的 HTTPS 链接，兼容一个尾斜杠。若 Server 后续配置其他域名，需要同步更新 SDK 域名白名单。
 2. **旧协议 `aim-qr://`**：SDK 明确拒绝，不静默接受。
 3. **Resolve 状态字段**：Server 的成功响应没有显式 `invite_status` / `target_id`，SDK 用成功响应推导为 `active` 与目标资料 ID；失效场景走错误码而非成功数据。
 4. **未修改 Server**：本次任务未修改 `aim-server` 任何 QR 业务代码、接口协议或数据库表。

@@ -16,9 +16,9 @@ gradle :aim-sdk:assembleRelease --no-daemon -PaimSkipNative=true
 
 - 结果：`BUILD SUCCESSFUL`
 - 产物路径：`platforms/android/aim-sdk/build/outputs/aar/aim-sdk-release.aar`
-- 构建时间：2026-12-22 18:19:06 +08:00
-- 大小：24,611,229 字节
-- SHA256：`5e025ddad544a8dfeb3710cc100cf13be7bd0e620a6053c914ca2bac44181a03`
+- 构建时间：2026-12-22 18:39:49 +08:00
+- 大小：24,610,847 字节
+- SHA256：`c6d3711f6782c32c98b1a3c6828d344d380f358bd977c3ec5a040ff90a28ad26`
 
 AAR 内容检查：
 
@@ -40,9 +40,9 @@ CGO_ENABLED=1 GOOS=android GOARCH=amd64 CC=x64-cc.bat go build -tags aim_sdk -tr
 
 | ABI | 路径 | 大小 | SHA256 |
 |---|---|---|---|
-| arm64-v8a | `platforms/android/aim-sdk/src/main/jniLibs/arm64-v8a/libaim_sdk.so` | 22,862,304 | `3b7dc316f9aaf2b74d9eb61831494b9e17d26672239a1610a25f672ac70acc41` |
-| armeabi-v7a | `platforms/android/aim-sdk/src/main/jniLibs/armeabi-v7a/libaim_sdk.so` | 22,148,232 | `c6e601fc686828900597c252340cec634f58ce8c23bed805cec71f15621c36ab` |
-| x86_64 | `platforms/android/aim-sdk/src/main/jniLibs/x86_64/libaim_sdk.so` | 24,327,888 | `3c15715f037043f3960707761b41702fefb94b840eb295794cc6e117f67039dc` |
+| arm64-v8a | `platforms/android/aim-sdk/src/main/jniLibs/arm64-v8a/libaim_sdk.so` | 22,862,368 | `5f4293911c288408df1b4319bf32605c66cc7447f21d017276017a2ba8902bdb` |
+| armeabi-v7a | `platforms/android/aim-sdk/src/main/jniLibs/armeabi-v7a/libaim_sdk.so` | 22,148,296 | `5469cff9437183adb0e10b94bea2dc091c4db30644d5a3611349e212fd4f0071` |
+| x86_64 | `platforms/android/aim-sdk/src/main/jniLibs/x86_64/libaim_sdk.so` | 24,327,984 | `5f473304176d53ed5d7dc84c6efad8dbe469bf35d716434e42811709368e3e87` |
 
 `llvm-nm -D --defined-only` 确认三架构均导出 `aim_unified_call_engine`、`aim_call_event`、`aim_call_result` 等 C ABI 符号。
 

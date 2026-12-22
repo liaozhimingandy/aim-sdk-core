@@ -28,7 +28,7 @@ ok  aim/aim-sdk-core/platform          (cached)
 
 | 测试 | 覆盖 |
 |---|---|
-| `TestParseInviteTokenValid` | 裸 43 位 Token、相对路径、官方域名、尾斜杠、query/fragment |
+| `TestParseInviteTokenValid` | 裸 43 位 Token、相对路径、官方域名（含 `aim.alsoapp.com`）、尾斜杠、query/fragment |
 | `TestParseInviteTokenInvalid` | 空值、旧 `aim-qr://`、`http`、非白名单域名、端口、userinfo、额外路径、42/44 位 Token、非法字符 |
 | `TestInviteErrorKind` | `1901–1910` 错误 kind 映射、`4001`/`1001` invalid_argument、未知码默认 kind |
 | `TestQRApiRoutesAndMethods` | 8 个接口的 HTTP 方法、路径、请求字段、鉴权头、GET query 参数 |

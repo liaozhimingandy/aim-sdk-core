@@ -17,6 +17,7 @@ var inviteTokenPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
 // invitation links. Keep this list intentionally narrow; an arbitrary host is
 // rejected even when its path looks like /invite/{token}.
 var officialInviteHosts = map[string]struct{}{
+	"aim.alsoapp.com": {},
 	"www.alsoapp.com": {},
 	"im.alsoapp.com":  {},
 	"alsoapp.com":     {},

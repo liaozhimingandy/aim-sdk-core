@@ -16,6 +16,8 @@ func TestParseInviteTokenValid(t *testing.T) {
 		"https://www.alsoapp.com/invite/" + testToken + "/",
 		"https://www.alsoapp.com/invite/" + testToken + "?from=qr",
 		"https://www.alsoapp.com/invite/" + testToken + "#scan",
+		"https://aim.alsoapp.com/invite/" + testToken,
+		"https://aim.alsoapp.com/invite/" + testToken + "/",
 		"https://im.alsoapp.com/invite/" + testToken,
 		"https://alsoapp.com/invite/" + testToken,
 		"HTTPS://WWW.ALSOAPP.COM/invite/" + testToken,

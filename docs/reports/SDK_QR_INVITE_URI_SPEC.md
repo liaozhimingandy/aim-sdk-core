@@ -25,6 +25,7 @@
 1. 裸 Token：43 位 `[A-Za-z0-9_-]`。
 2. 相对路径：`/invite/{token}`。
 3. 绝对 HTTPS 链接：`https://<official-host>/invite/{token}`，官方域名白名单：
+   - `aim.alsoapp.com`（任务文档列出的邀请域名）
    - `www.alsoapp.com`
    - `im.alsoapp.com`
    - `alsoapp.com`
@@ -55,4 +56,4 @@
 
 ## 5. 待确认项
 
-- 生产最终邀请域名（`www.alsoapp.com` vs `im.alsoapp.com`）需由 Server 配置确认；当前 SDK 兼容两者及 `alsoapp.com`，正式对外文档应以最终 `AIM_QR_BASE_URL` 为准。
+- 生产最终邀请域名需由 Server `AIM_QR_BASE_URL` 配置确认；当前 SDK 兼容任务文档中的 `aim.alsoapp.com` 以及 `www.alsoapp.com`、`im.alsoapp.com`、`alsoapp.com`，正式对外文档应以最终 `AIM_QR_BASE_URL` 为准。
