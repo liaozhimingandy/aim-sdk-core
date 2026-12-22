@@ -39,14 +39,14 @@ rm -rf "$OUT_DIR"
 mkdir -p "$OUT_DIR/ios-device" "$OUT_DIR/ios-sim" "$OUT_DIR/headers"
 
 build_slice() {
-  local goarch="$1" sdk="$2" clang="$3" target="$4" outdir="$5"
+  local goarch="$1" sdk="$2" clang="$3" target="$4" arch="$5" outdir="$6"
   local log="${outdir}/go-build-${goarch}-$(echo "$target" | tr -c 'a-zA-Z0-9.-' '_').log"
   echo "==> GOOS=ios GOARCH=${goarch} target=${target} (日志: $log)"
   if ! (
     cd "$ROOT"
     CGO_ENABLED=1 GOOS=ios GOARCH="$goarch" CC="$clang" \
-    CGO_CFLAGS="-target ${target} -isysroot ${sdk}" \
-    CGO_LDFLAGS="-target ${target} -isysroot ${sdk}" \
+    CGO_CFLAGS="-target ${target} -arch ${arch} -isysroot ${sdk}" \
+    CGO_LDFLAGS="-target ${target} -arch ${arch} -isysroot ${sdk}" \
     go build \
       -tags "$GO_TAGS" \
       -trimpath \
@@ -62,9 +62,9 @@ build_slice() {
   fi
 }
 
-build_slice arm64 "$DEVICE_SDK" "$CLANG_DEVICE" "arm64-apple-ios${IOS_MIN}" "$OUT_DIR/ios-device"
-build_slice arm64 "$SIM_SDK" "$CLANG_SIM" "arm64-apple-ios${IOS_MIN}-simulator" "$OUT_DIR/ios-sim"
-build_slice amd64 "$SIM_SDK" "$CLANG_SIM" "x86_64-apple-ios${IOS_MIN}-simulator" "$OUT_DIR/ios-sim"
+build_slice arm64 "$DEVICE_SDK" "$CLANG_DEVICE" "arm64-apple-ios${IOS_MIN}" arm64 "$OUT_DIR/ios-device"
+build_slice arm64 "$SIM_SDK" "$CLANG_SIM" "arm64-apple-ios${IOS_MIN}-simulator" arm64 "$OUT_DIR/ios-sim"
+build_slice amd64 "$SIM_SDK" "$CLANG_SIM" "x86_64-apple-ios${IOS_MIN}-simulator" x86_64 "$OUT_DIR/ios-sim"
 
 # c-archive 会顺带生成 libaim_sdk_<arch>.h，统一改成 libaim_sdk.h
 DEVICE_H="$OUT_DIR/ios-device/libaim_sdk_arm64.h"

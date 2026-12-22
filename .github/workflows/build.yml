@@ -275,6 +275,12 @@ jobs:
           cp /tmp/ios-build.log ios-xcframework-build.log 2>/dev/null || true
           if [ $code -ne 0 ]; then
             echo "::error::iOS 构建失败，退出码 $code"
+            # Actions 的 step 日志在仓库未登录时不可见，且大日志会被截断；
+            # 这里把末尾几行转成 annotation（可通过 API 读取），便于远程定位。
+            tail -n 9 /tmp/ios-build.log | while IFS= read -r line; do
+              esc=$(printf '%s' "$line" | sed -e 's/%/%25/g' -e 's/\r//g' | cut -c1-900)
+              echo "::error::${esc}"
+            done
             {
               echo "## iOS 构建失败（退出码 $code）"
               echo '```text'

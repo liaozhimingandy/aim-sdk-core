@@ -106,12 +106,19 @@ def parse_macho(data):
 
 
 def iter_ar_members(blob):
+    """遍历 ar 归档成员，兼容 GNU 与 BSD 两种长文件名编码。
+
+    BSD ar（macOS `ar`/`libtool` 的默认格式）把长文件名放在成员数据开头，
+    头部只写 `#1/<len>`；GNU ar 则把长文件名放进 `//` 字符串表并用 `/<offset>` 引用。
+    只按 `!<arch>` 头部名字判断会把 BSD 成员误当成"不是 Mach-O"。
+    """
     if not blob.startswith(b"!<arch>\n"):
         return
     pos = 8
+    longnames = b""
     while pos + 60 <= len(blob):
         header = blob[pos:pos + 60]
-        name = header[0:16].decode("ascii", "replace").strip()
+        raw_name = header[0:16].decode("ascii", "replace").rstrip()
         size_field = header[48:58].decode("ascii", "replace").strip()
         if not size_field.isdigit():
             return
@@ -120,8 +127,43 @@ def iter_ar_members(blob):
         end = start + size
         if end > len(blob):
             return
-        yield name, blob[start:end]
+        data = blob[start:end]
         pos = end + (size % 2)
+
+        if raw_name == "//":            # GNU 长名表
+            longnames = data
+            continue
+        if raw_name in ("/", "/SYM64/"):  # 符号表
+            continue
+        if raw_name.startswith("#1/"):   # BSD 扩展名：名字在数据开头
+            try:
+                name_len = int(raw_name[3:])
+            except ValueError:
+                name_len = 0
+            name = data[:name_len].decode("utf-8", "replace").strip("\x00").strip()
+            data = data[name_len:]
+        elif raw_name.startswith("/") and raw_name[1:].isdigit() and longnames:
+            offset = int(raw_name[1:])
+            stop = longnames.find(b"\n", offset)
+            name = longnames[offset:stop if stop >= 0 else len(longnames)].decode("utf-8", "replace").strip()
+        else:
+            name = raw_name.rstrip("/")
+        yield name, data
+
+
+MACHO_MAGICS = (b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe")
+
+
+def parse_macho_anywhere(data):
+    """解析成员里的 Mach-O；容忍成员数据前带文件名等前缀。"""
+    parsed = parse_macho(data)
+    if parsed:
+        return parsed
+    limit = min(len(data), 512) - 4
+    for offset in range(0, max(limit, 0) + 1):
+        if data[offset:offset + 4] in MACHO_MAGICS:
+            return parse_macho(data[offset:])
+    return None
 
 
 def split_slices(blob):
@@ -156,7 +198,7 @@ def inspect_slice(blob):
     else:
         candidates = [("file", blob)]
     for _name, member in candidates:
-        parsed = parse_macho(member)
+        parsed = parse_macho_anywhere(member)
         if not parsed:
             continue
         platform, minos, cputype, _filetype = parsed
