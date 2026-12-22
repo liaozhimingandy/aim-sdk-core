@@ -33,12 +33,33 @@ GOARCH=amd64 gomobile bind -androidapi 21 -trimpath \
 
 ## 4. iOS
 
-前置：macOS + Xcode + gomobile。
+前置：macOS + Xcode（含 iPhoneOS SDK）+ Go。
 
 ```bash
-make ios
-# GOARCH=arm64 gomobile bind -trimpath -o build/AIMCore.xcframework -target=ios ./aim_sdk/ ./aim_sdk_callback/
+make ios      # = bash scripts/build-ios-xcframework.sh
+# 指定版本：
+bash scripts/build-ios-xcframework.sh 26.12.1-beta
 ```
+
+产出（`c-archive` 静态库，非 dylib）：
+
+- `build/AIMCore.xcframework`：`ios-arm64`（真机）+ `ios-arm64_x86_64-simulator`（模拟器）；
+- `dist/aim-sdk-ios-<version>/`：可直接被 App 以 `.package(path:)` 引用的 SwiftPM 包；
+- `dist/aim-sdk-ios-<version>.zip` + `.zip.sha256`：二进制分发用。
+
+构建结束会自动跑 `scripts/ci/verify-apple-staticlib.py` 校验切片平台/架构/最低版本，
+不通过即失败。App 侧只链接这份预编译产物，构建 App 时不会再编译 Go SDK。
+
+细节、故障排查与集成示例：`docs/platform/AIM_IOS_SDK.md`。
+
+```bash
+# 只跑 macOS 上的 Swift 门面单测（用宿主 dylib，不产出 iOS 产物）
+bash scripts/build-capi.sh build/ios
+DYLD_LIBRARY_PATH=$PWD/build/ios swift test --package-path platforms/ios
+```
+
+> 历史遗留：`make ios-gomobile` 仍保留旧 gomobile 绑定（`aim_sdk/` 目录，旧 API 面），
+> 仅供早期接入方使用，新接入一律走 `make ios`。
 
 ## 5. WASM
 

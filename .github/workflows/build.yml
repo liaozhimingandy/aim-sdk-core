@@ -158,7 +158,12 @@ jobs:
           go run ./tools/genprotocol -check
           node tools/consistency/check.mjs
 
-  ios:
+  # ---------------------------------------------------------------------------
+  # macOS 宿主任务：给 `swift test`（Swift 门面单测）提供可 dlopen 的动态库。
+  # 注意：这里产出的是 **macOS arm64 dylib**（LC_BUILD_VERSION.platform=1），
+  # 只能在本机测试里用，**不能**给 iOS App 链接。iOS 产物见 `ios-xcframework` job。
+  # ---------------------------------------------------------------------------
+  macos-test:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -178,7 +183,7 @@ jobs:
         with:
           go-version: "1.27.x"
           cache: true
-      - name: build C ABI
+      - name: build C ABI (host macOS)
         env:
           MACOSX_DEPLOYMENT_TARGET: "11.0"
           CGO_LDFLAGS: "-mmacosx-version-min=11.0"
@@ -204,7 +209,7 @@ jobs:
           set -o pipefail
           swift build --package-path platforms/ios 2>&1 | tee -a /tmp/ios-build.log
           swift test --package-path platforms/ios 2>&1 | tee -a /tmp/ios-build.log
-      - name: ios failure diagnostics
+      - name: macos test failure diagnostics
         if: failure()
         run: |
           if [ -f /tmp/ios-build.log ]; then
@@ -212,19 +217,112 @@ jobs:
             grep -nE "error:|fatal error|Undefined symbols|ld: |ld64|linker command|library not found|cannot find|building for|failed" /tmp/ios-build.log | tail -n 80 || true
             echo "::error::$(grep -E "error:|fatal error|Undefined symbols|ld: |ld64|linker command|library not found|cannot find|building for|failed" /tmp/ios-build.log | tail -n 40 | tr '\n' ' ' | cut -c1-8000)"
           fi
-      - name: package iOS artifact
+      - name: package host dylib (NOT for iOS)
         run: |
-          mkdir -p "artifact-ios/${VERSION}"
-          cp build/ios/libaim_sdk.dylib build/ios/aim_sdk.h "artifact-ios/${VERSION}/"
-          cp platforms/ios/Sources/CAIM/include/aim_unified.h "artifact-ios/${VERSION}/"
-          bash scripts/ci/write-build-meta.sh "artifact-ios/${VERSION}" ios "$(uname -m)"
-      - name: upload iOS artifact
+          mkdir -p "artifact-macos/${VERSION}"
+          cp build/ios/libaim_sdk.dylib build/ios/aim_sdk.h "artifact-macos/${VERSION}/"
+          cp platforms/ios/Sources/CAIM/include/aim_unified.h "artifact-macos/${VERSION}/"
+          printf '%s\n' \
+            "本目录是 macOS (arm64) 动态库，仅供 macOS 上的 swift test 使用。" \
+            "iOS App 请使用 aim-sdk-ios-xcframework 产物（AIMCore.xcframework，静态库）。" \
+            > "artifact-macos/${VERSION}/README.txt"
+          bash scripts/ci/write-build-meta.sh "artifact-macos/${VERSION}" macos "$(uname -m)"
+      - name: upload host dylib
         uses: actions/upload-artifact@v7
         with:
-          name: aim-sdk-ios-dylib
-          path: artifact-ios
+          name: aim-sdk-macos-dylib
+          path: artifact-macos
           retention-days: 14
           if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  # iOS 正式产物：AIMCore.xcframework（静态库，device arm64 + simulator arm64/x86_64）。
+  # 产出后立即校验 Mach-O 平台，避免再次出现"名字叫 ios、其实是 macOS"的产物。
+  # ---------------------------------------------------------------------------
+  ios-xcframework:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: compute version
+        id: version
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            version="${{ github.ref_name }}"
+            version="${version#v}"
+          else
+            version="sha-$(git rev-parse --short=6 HEAD)"
+          fi
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "version=${version}"
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.x"
+          cache: true
+      - name: show toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          clang --version | head -n 2
+          go version
+      - name: build iOS xcframework + dist package
+        env:
+          IOS_MIN: "16.0"
+        run: bash scripts/build-ios-xcframework.sh "$VERSION"
+      - name: verify artifact platform / arch / minos
+        run: |
+          python3 scripts/ci/verify-apple-staticlib.py build/AIMCore.xcframework --min-ios 16.0
+          python3 scripts/ci/verify-apple-staticlib.py build/ios-static/ios-device/libaim_sdk.a \
+            --expect-platform ios --expect-arch arm64 --min-ios 16.0
+          python3 scripts/ci/verify-apple-staticlib.py build/ios-static/ios-sim/libaim_sdk.a \
+            --expect-platform ios-simulator --expect-arch arm64,x86_64 --min-ios 16.0
+      - name: compile-check the dist package for iOS simulator
+        # 只做"能不能被 Xcode 编译"的验证；失败不阻断产物上传，但会在 summary 里留痕。
+        continue-on-error: true
+        id: dist_compile
+        run: |
+          set -o pipefail
+          cd "dist/aim-sdk-ios-${VERSION}"
+          xcodebuild -list 2>&1 | head -n 40
+          xcodebuild -scheme AIMSDK -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" build 2>&1 | tee /tmp/dist-compile.log | tail -n 120
+      - name: package artifacts
+        run: |
+          mkdir -p artifact-ios-xcframework
+          cp "dist/aim-sdk-ios-${VERSION}.zip" "dist/aim-sdk-ios-${VERSION}.zip.sha256" artifact-ios-xcframework/
+          ditto -c -k --sequesterRsrc --keepParent build/AIMCore.xcframework \
+            "artifact-ios-xcframework/AIMCore-${VERSION}.xcframework.zip"
+      - name: write job summary
+        run: |
+          {
+            echo "### iOS SDK 产物 (\`${VERSION}\`)"
+            echo
+            echo '```'
+            python3 scripts/ci/verify-apple-staticlib.py build/AIMCore.xcframework --min-ios 16.0 || true
+            echo '```'
+            echo
+            echo "zip: \`aim-sdk-ios-${VERSION}.zip\` (sha256 见 .sha256 文件)"
+            echo
+            echo "dist 包编译自检: ${{ steps.dist_compile.outcome }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: upload iOS SDK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: aim-sdk-ios-xcframework
+          path: artifact-ios-xcframework
+          retention-days: 30
+          if-no-files-found: error
+      - name: upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-xcframework-diagnostics
+          path: |
+            build/ios-static/**
+            dist/**
+          retention-days: 7
+          if-no-files-found: ignore
+
 
   android:
     runs-on: ubuntu-latest

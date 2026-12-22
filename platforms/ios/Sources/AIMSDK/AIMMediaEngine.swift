@@ -21,6 +21,12 @@ public final class AIMMediaEngine: NSObject, @unchecked Sendable {
     private var lkRoom: Room?
     #endif
 
+    /// App 侧必须能自行创建引擎实例再交给 `AIMClient.setMediaEngine(_:)`；
+    /// NSObject 在 Swift 里若不显式声明 init，跨模块调用方无法构造。
+    public override init() {
+        super.init()
+    }
+
     /// 供 AIMCore 注册的命令处理函数。
     func handleCommand(cmdID: Int, method: String, paramsJSON: String, reply: @escaping (String?, String?) -> Void) {
         let params = (try? JSONSerialization.jsonObject(with: Data(paramsJSON.utf8))) as? [String: Any] ?? [:]

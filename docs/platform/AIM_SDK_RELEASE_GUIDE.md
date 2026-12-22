@@ -27,8 +27,9 @@
 | Web 包 | `npx tsc -p tsconfig.json && npm pack` | Node | `BUILD_PASS` |
 | C ABI (Linux) | `CGO_ENABLED=1 go build -buildmode=c-shared -o libaim.so ./capi` | gcc/clang | 容器内已验证（P7-B） |
 | C ABI (Android) | `GOOS=android GOARCH=arm64 CC=<ndk>/aarch64-linux-android24-clang go build -buildmode=c-shared -o libaim.so ./capi` | NDK r26+ | `BLOCKED`（无 NDK） |
-| C ABI (iOS) | `GOOS=ios GOARCH=arm64 CC=<xcrun clang> go build -buildmode=c-archive -o libaim.a ./capi` | Xcode | `BLOCKED` |
-| iOS 包 | `swift build --package-path platforms/ios` | macOS + Xcode | `BLOCKED` |
+| C ABI (iOS) | `bash scripts/build-ios-staticlib.sh`（内部固定 `-target …-ios16.0` + `-buildmode=c-archive`） | Xcode | `CI`（`ios-xcframework` job） |
+| iOS 产物 | `bash scripts/build-ios-xcframework.sh` → `AIMCore.xcframework` + `dist/aim-sdk-ios-<ver>.zip` | macOS + Xcode | `CI`（`ios-xcframework` job，含切片校验） |
+| iOS 单测 | `swift test --package-path platforms/ios`（需宿主 dylib） | macOS + Xcode | `CI`（`macos-test` job） |
 | Android 包 | `gradle :aim-sdk:assembleRelease` | Gradle + NDK | `BLOCKED` |
 | Flutter 包 | `flutter pub get && flutter build apk` | Flutter SDK | `BLOCKED` |
 | RN 类型 | `npx tsc -p packages/react-native/tsconfig.json --noEmit` | Node | `BUILD_PASS`（类型层） |
@@ -82,8 +83,10 @@ npm install @aim-im/sdk-react-native @livekit/react-native livekit-client
 # Android (Gradle)
 implementation("im.aim:aim-sdk:26.12.1-beta")
 
-# iOS (Swift Package)
-.package(url: "<private-repo>/aim-ios-sdk.git", from: "26.12.1-beta")
+# iOS (SwiftPM，内置发布包)
+#   1) 取 dist/aim-sdk-ios-<version>/ 放进 App 仓库（如 sdk/aim-sdk-ios）
+.package(path: "sdk/aim-sdk-ios")
+#   2) 或者用 zip 作为 binaryTarget(url:checksum:)，见 docs/platform/AIM_IOS_SDK.md
 
 # Flutter
 dependencies:

@@ -1,0 +1,13 @@
+# 只约束"会被直接执行/解析"的脚本类型，避免全仓库重新归一化。
+# 这些文件若在 Windows 上被 checkout 成 CRLF，CI（Linux/macOS）会报
+# `bad interpreter: /usr/bin/env bash^M`。
+*.sh text eol=lf
+*.py text eol=lf
+*.mjs text eol=lf
+Makefile text eol=lf
+
+*.a binary
+*.dylib binary
+*.zip binary
+*.wasm binary
+*.aar binary

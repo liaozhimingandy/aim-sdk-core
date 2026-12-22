@@ -202,5 +202,7 @@ aim/
 
 # 本地构建缓存与生成头文件（不入库）
 /build/
+# iOS SDK 发布包产物（由 scripts/build-ios-xcframework.sh 生成）
+/dist/
 platforms/android/aim-sdk/src/main/jniLibs/**/*.h
 

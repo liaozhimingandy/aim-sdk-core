@@ -2,14 +2,18 @@
 import Foundation
 import PackageDescription
 
-// AIM SDK for iOS / macOS。
+// AIM SDK 的**开发/测试**包清单（macOS 上用 `swift build` / `swift test` 跑单测）。
 //
 // 结构：
-//   - CAIM：C ABI 头（aim_unified.h）+ 链接 libaim_sdk（由 Go Core 以 -buildmode=c-shared 产出）
+//   - CAIM：C ABI 头（aim_unified.h）+ 链接 libaim_sdk（macOS 宿主 dylib，由 scripts/build-capi.sh 产出）
 //   - AIMSDK：Swift 门面（AIMClient + IM/RTC/Group/Event/Lifecycle）
 //
-// 说明：libaim_sdk 不在 SwiftPM 里重新编译（需要 Go + cgo），构建流程见
-// docs/platform/AIM_IOS_SDK.md 与 scripts/build-ios-xcframework.sh。
+// ⚠️ 这不是给 App 用的清单：
+//   这里的 linkerSettings 用 unsafeFlags 指到 `build/ios` 下的 **macOS dylib**，
+//   只能在同一台 macOS 上 `swift test` 使用，iOS 设备链不上，也不能作为 SwiftPM 依赖被引用。
+//   App 集成请使用 `scripts/build-ios-xcframework.sh` 产出的发布包
+//   （`dist/aim-sdk-ios-<version>/`，内部是 binaryTarget + AIMCore.xcframework），
+//   见 docs/platform/AIM_IOS_SDK.md。
 let packageDirectory = URL(fileURLWithPath: #filePath).deletingLastPathComponent().path
 let cAbiDirectory = "\(packageDirectory)/../../build/ios"
 

@@ -8,7 +8,8 @@
 | --- | --- | --- | --- |
 | Go | Go module | `import ".../aim_sdk"` | 已测试 |
 | Android Java/Kotlin | `aim_sdk.aar` | `make android`（gomobile，含 `aim_sdk_callback`） | 需 NDK，未实测 |
-| iOS Swift/ObjC | `build/AIMCore.xcframework` | `make ios`（gomobile） | 需 macOS/Xcode，未实测 |
+| iOS Swift/ObjC | `AIMCore.xcframework`（静态库）+ SwiftPM 包 | `make ios`（`scripts/build-ios-xcframework.sh`） | 需 macOS/Xcode；CI 构建并校验切片 |
+| iOS（旧） | gomobile 绑定 | `make ios-gomobile` | 旧 API 面，仅兼容早期接入 |
 | Web JS | `aim.wasm` | `wasm_exec.js` + `initSDK` | 需按 WASM 目标构建 |
 | C / C++ / Qt | `aim_sdk.dll`、`libaim_sdk.so`、`libaim_sdk.dylib` + `aim_sdk.h` | C ABI | Linux 已实测；Windows/macOS 有构建脚本/CI |
 | C# / .NET | 同 C ABI + `AimSdk.cs` | P/Invoke | Linux .NET 8 已实测 |

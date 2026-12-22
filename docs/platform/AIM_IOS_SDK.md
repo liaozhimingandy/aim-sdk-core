@@ -3,27 +3,80 @@
 版本：`26.12.1-beta` / 协议 `aim.v1`
 结构：Go Core → C ABI（`aim_unified_*`）→ Swift 门面 `AIMSDK`；媒体由 LiveKit Swift SDK 承担。
 
-> 交付边界：本机为 Windows，**没有 Xcode/swift 工具链**，以下代码未经 `swift build` 编译、未经真机验证。文中命令需在 macOS 上执行。
+**产物形态**：`AIMCore.xcframework`（**静态库**，切片 `ios-arm64` + `ios-arm64_x86_64-simulator`），
+由 `scripts/build-ios-xcframework.sh` 在 macOS 上一次构建好。App 侧只链接这份预编译产物，
+**不会、也不需要**在 App 构建时重新编译 Go SDK（无需 Go / cgo 工具链）。
 
-## 1. 安装
+> 验证状态：本仓库 CI（GitHub Actions `macos-latest`）负责构建与切片校验，命令见第 11 节；
+> 当前开发机为 Windows，无 Xcode/swift，本地未执行 `swift build`。
 
-Swift Package（本地/私有仓库均可）：
+## 1. 获取产物
 
-```swift
-// Package.swift
-dependencies: [
-  .package(path: "../aim-core-sdk/platforms/ios"),
-  .package(url: "https://github.com/livekit/client-sdk-swift.git", from: "2.0.0"),
-]
+三选一：
+
+| 方式 | 怎么拿 | 适用 |
+| --- | --- | --- |
+| CI artifact | Actions 里 `build.yml` 的 `ios-xcframework` job → `aim-sdk-ios-xcframework`（含 zip 与 sha256，保留 30 天） | 联调、内部试用 |
+| 本地构建 | macOS 上 `make ios`（= `bash scripts/build-ios-xcframework.sh`） | 需要改 Go Core / 打正式包 |
+| 正式分发 | 把 `dist/aim-sdk-ios-<version>.zip` 挂到 GitHub Release，App 侧用 `binaryTarget(url:checksum:)` 引用 | 长期版本固定 |
+
+产物内含：
+
+```
+aim-sdk-ios-<version>/
+├── Package.swift              # binaryTarget 引用 AIMCore.xcframework
+├── AIMCore.xcframework/       # Go Core 静态库（device + simulator，含 aim_unified.h）
+├── Sources/CAIM/              # C 头模块（module.modulemap + aim_unified.h）
+├── Sources/AIMSDK/            # Swift 门面源码（随 App 编译，很薄）
+├── build-info.json            # 版本 / commit / Go 版本 / 切片 / minos
+├── SHA256SUMS                 # 文件级校验和
+├── verify-artifact.py         # 校验切片平台与架构
+└── README.md                  # 该版本的使用说明
 ```
 
-需要随包分发三样东西：
+### 集成方式 A：内置到 App 仓库（推荐）
 
-1. `libaim.dylib` / 静态库（由 Go 在 macOS 上 `-buildmode=c-shared` 或 `c-archive` 产出）；
-2. 头文件 `aim_unified.h`（仓库内 `platforms/ios/Sources/CAIM/include/` 已附副本）；
-3. `module.modulemap`（已附，模块名 `CAIM`）。
+把整个 `aim-sdk-ios-<version>/` 拷进 App 仓库（例如 `sdk/aim-sdk-ios/`），然后：
 
-`Package.swift` 里 `CAIM` 是 `systemLibrary`，链接参数由宿主 App 的 `OTHER_LDFLAGS` 或 xcframework 提供。
+```swift
+// App 工程的 Package.swift / Xcode「Add Local Package」
+.package(path: "sdk/aim-sdk-ios")
+```
+
+```yaml
+# 或用 XcodeGen（project.yml）
+packages:
+  AIMSDK:
+    path: sdk/aim-sdk-ios
+```
+
+好处：不依赖网络、版本随 App 仓库一起评审；升级 SDK = 换一个目录（见第 12 节）。
+
+### 集成方式 B：远程二进制
+
+在一个壳包仓库里声明二进制目标，App 只依赖这个壳包：
+
+```swift
+// 壳包 Package.swift
+let package = Package(
+    name: "AIMSDKBinary",
+    platforms: [.iOS(.v16)],
+    products: [.library(name: "AIMCore", targets: ["AIMCore"])],
+    targets: [
+        .binaryTarget(
+            name: "AIMCore",
+            url: "https://github.com/<org>/<repo>/releases/download/<tag>/aim-sdk-ios-<version>.zip",
+            checksum: "<zip 的 sha256>"
+        ),
+    ]
+)
+```
+
+`checksum` 取 `aim-sdk-ios-<version>.zip.sha256` 的前半段。SwiftPM 会校验失败即拒绝解析，
+这正好防止"发布包被替换"。
+
+> 注意：SwiftPM 的 `url` 指到的是**包**（git 仓库），`binaryTarget(url:)` 才接受 zip。
+> 直接拿 zip 当 `.package(url:)` 会报错。
 
 ## 2. 初始化
 
@@ -34,8 +87,9 @@ let config = AIMConfig(
     apiURL: "https://im.example.com",
     wsURL: "wss://im.example.com/ws",
     systemType: "iOS",
+    deviceID: stableDeviceID,   // 首次安装生成，之后不变（Keychain 持久化）
     logToStdout: false,
-    engine: "remote"          // "none" = 纯 IM
+    engine: "remote"            // "none" = 纯 IM，不建媒体连接
 )
 let client = try await AIMClient(config: config)
 ```
@@ -51,7 +105,7 @@ try await client.logout()
 let status = try await client.status()
 ```
 
-Token 必须由服务端签发；App 内不得内置 LiveKit Secret。
+Token 必须由服务端签发，App 内不得内置 LiveKit Secret。Token 存 Keychain，不要进 `UserDefaults`。
 
 ## 4. IM
 
@@ -65,7 +119,16 @@ let selfInfo = try await client.user.self()
 
 返回类型：`AIMMessage`、`AIMMessagePage`（`messageList/isEnd`）、`[AIMConversation]`、`AIMIdentity`。
 
+`sendText` 的返回可能只带消息 id（服务端 ack 形态），需要完整消息体时用本地草稿补全，或按 id 拉历史。
+
 ## 5. RTC 一对一
+
+需要先把媒体引擎交给 SDK（否则 Core 下发的媒体命令无人执行）：
+
+```swift
+let engine = AIMMediaEngine()
+client.setMediaEngine(engine)
+```
 
 ```swift
 let call = try await client.rtc.startCall(calleeID: "u2", callType: 2)
@@ -80,7 +143,8 @@ try await client.media.videoQuality("high")
 let devices = try await client.media.devices()
 ```
 
-媒体连接由 `AIMMediaEngine`（内部用 LiveKit Swift）执行；Core 通过引擎回调下发 `connect/disconnect/publish*/set*Enabled/...`，Swift 执行后 `aim_unified_engine_reply` 回灌结果。
+媒体连接由 `AIMMediaEngine`（内部用 LiveKit Swift）执行；Core 通过引擎回调下发
+`connect/disconnect/publish*/set*Enabled/...`，Swift 执行后 `aim_unified_engine_reply` 回灌结果。
 
 ## 6. 群通话
 
@@ -136,47 +200,117 @@ client.installLifecycle()   // 注册通知：进入后台关摄像头，回前�
 - 进入后台：关闭本地摄像头采集，保持音频会话可用（VoIP 场景）。
 - 通话结束/挂断：`AIMLifecycle` 调用 `AVAudioSession.setActive(false)`，避免残留占用。
 - `client.close()` 幂等；关闭时退订事件、断开 LiveKit、释放句柄。
-- CallKit：**未接入**。方案：`CXProvider` 上报来电 → 用户接听后调用 `rtc.acceptCall`；挂断走 `CXEndCallAction` → `rtc.endCall`。需在真机与 PushKit 环境下单独验证，P7-D 未落地。
+- CallKit：**未接入**。方案：`CXProvider` 上报来电 → 用户接听后调用 `rtc.acceptCall`；
+  挂断走 `CXEndCallAction` → `rtc.endCall`。需在真机与 PushKit 环境下单独验证。
 
-## 11. 构建
+## 11. 构建产物（SDK 维护者）
 
-```bash
-# 在 macOS 上
-cd platforms/ios
-swift build                     # 需要先把 libaim 放到链接路径
-swift test                      # AIMProtocolTests：41 方法/错误码
-```
-
-XCFramework：
+### 11.1 命令
 
 ```bash
-xcodebuild -create-xcframework \
-  -library build/libaim.a -headers Sources/CAIM/include \
-  -output AIMCore.xcframework
+# 需要 macOS + Xcode（含 iPhoneOS SDK）
+make ios                              # 等价于下面这行
+bash scripts/build-ios-xcframework.sh # 版本号缺省为 sha-<commit>
+bash scripts/build-ios-xcframework.sh 26.12.1-beta
 ```
 
-## 12. 发布
+输出：`build/AIMCore.xcframework`、`dist/aim-sdk-ios-<version>/`、`dist/aim-sdk-ios-<version>.zip`。
 
-- 分发形式：Swift Package（源码）+ `AIMCore.xcframework`（二进制）。
-- 版本必须与 Core 对齐：`26.12.1-beta` ↔ `aim.v1`。
-- 未发布到公共仓库；`Package.swift` 未打 tag。
+分步：
 
-## 13. 已知风险（未验证项）
+| 脚本 | 作用 |
+| --- | --- |
+| `scripts/build-ios-staticlib.sh` | 用 `-buildmode=c-archive` 交叉编译 device(arm64) 与 simulator(arm64+x86_64) 静态库 |
+| `scripts/build-ios-xcframework.sh` | 组装 XCFramework + SwiftPM 发布包 + zip + 校验和 |
+| `scripts/ci/verify-apple-staticlib.py` | 读 Mach-O 头校验平台/架构/最低版本（CI 与本地都用它） |
 
-1. LiveKit Swift 2.x 的 `RoomDelegate` 方法签名未在本机核对；`room.name` 已在 2.x 移除，代码按 2.x 编写但未编译。
-2. C 回调跨线程：`CallBox` 使用 `CheckedContinuation`，需保证每个回调只 resume 一次；未经运行验证。
-3. 静态库符号导出与 `-all_load` 配置未实测。
+### 11.2 为什么必须显式 `-target`（历史事故）
 
-## P7-E 验证状态（2026-12-16）
+Go 用 cgo 交叉编译时，**只设 `-isysroot` / `-arch` 是不够的**：clang 仍可能按宿主 macOS 目标链接，
+产出一个 `LC_BUILD_VERSION.platform=1`（macOS）的库。这种文件：
 
-- 本阶段未构建：当前环境为 Windows，无 `swift` / `xcodebuild` / `xcrun`，`swift build` 与 `swift test` 均未执行，未产出 XCFramework。
+- 文件名 `libaim_sdk.dylib`、`build-info.json` 里写着 `"platform": "ios"`，肉眼完全看不出问题；
+- 在 Xcode 里链接会报 `building for iOS, but linking in dylib built for macOS`；
+- 在 macOS 上 `swift test` 却能跑通 —— 所以单靠测试无法暴露。
+
+现在脚本按切片固定传：
+
+```bash
+CGO_ENABLED=1 GOOS=ios GOARCH=arm64 \
+CGO_CFLAGS="-target arm64-apple-ios16.0 -isysroot $DEVICE_SDK" \
+CGO_LDFLAGS="-target arm64-apple-ios16.0 -isysroot $DEVICE_SDK" \
+go build -tags aim_sdk -trimpath -buildmode=c-archive -o libaim_sdk.a ./capi
+```
+
+模拟器切片用 `-target arm64-apple-ios16.0-simulator` / `x86_64-apple-ios16.0-simulator`，
+两个架构各自编完再 `lipo -create` 合并。构建完立即跑
+`verify-apple-staticlib.py`，平台不符直接失败，不产出"看起来能用"的包。
+
+### 11.3 校验自己手里的产物
+
+```bash
+python3 scripts/ci/verify-apple-staticlib.py build/AIMCore.xcframework --min-ios 16.0
+python3 scripts/ci/verify-apple-staticlib.py some/libaim_sdk.dylib --expect-platform ios
+```
+
+期望输出（device 切片）：
+
+```
+  slice=thin   macho_members=...  platforms={'iOS': N} archs={'arm64': N} minos={'16.0.0': N}
+RESULT: ok
+```
+
+如果 `platforms={'macOS': ...}`，这个产物就不能给 iOS 用，必须重编。
+
+### 11.4 CI
+
+`.github/workflows/build.yml`：
+
+| job | 产出 | 用途 |
+| --- | --- | --- |
+| `ios-xcframework` | `aim-sdk-ios-xcframework`（zip + sha256 + xcframework） | **iOS App 用它** |
+| `macos-test` | `aim-sdk-macos-dylib` | 仅 macOS 上 `swift test` 跑 Swift 门面单测 |
+
+两个 job 分开是刻意的：macOS 宿主 dylib 不能再被当成 iOS 产物发布（旧版 `ios` job 的缺陷）。
+
+## 12. 版本与升级
+
+- SDK 版本 = Go Core 版本（`AIM_VERSION` / tag）。Core 改了协议就必须重新出 iOS 产物。
+- 版本号写在 `build-info.json` 与 `dist/aim-sdk-ios-<version>/README.md`；发布包与 commit 一一对应
+  （`git_commit` 字段），可反查。
+- 升级流程（内置方式）：
+  1. 取新版本 zip → 解压到 `sdk/aim-sdk-ios-<newversion>/`；
+  2. 改 App 工程的包路径（`path: sdk/aim-sdk-ios-<newversion>`）；
+  3. 跑一次编译 + 单测，通过后删旧目录，提交。
+- 升级流程（二进制方式）：替换 `binaryTarget` 的 `url` + `checksum` 两个字段即可，其余不动。
+- 不要手工编辑 `AIMCore.xcframework` 里的内容，也不要把它从 `dist` 目录拎出来单独放进 Xcode 的
+  "Embed Frameworks" —— 它是静态库，只需链接，不需要 embed（也不需要签名）。
+- `platforms/ios/Package.swift` 是开发/测试清单（用 `unsafeFlags` 链 macOS dylib），
+  **不要**把它当作 App 依赖。
+
+## 13. 常见问题
+
+| 现象 | 原因 | 处理 |
+| --- | --- | --- |
+| `building for iOS, but linking in dylib built for macOS` | 用了 macOS 宿主产物 | 换 `ios-xcframework` job 的产物，或本地 `make ios` |
+| `Undefined symbols: _aim_unified_open` 等 | `AIMCore` 没被链接（漏了 binaryTarget） | 检查 `Package.swift` 的 `dependencies` 是否含 `AIMCore` |
+| `no such module 'CAIM'` | `Sources/CAIM` 缺失或 `module.modulemap` 未被识别 | 用 dist 目录里的 `Sources/CAIM` 原样拷贝 |
+| `AIMMediaEngine` 无法实例化 | 老版本 SDK 缺 `public override init()` | 升级到含该修复的版本 |
+| 模拟器上跑不起来 | 缺 arm64-simulator / x86_64-simulator 切片 | 用 `verify-apple-staticlib.py` 检查切片 |
+| `The package product 'AIMSDK' requires minimum platform version 16.0` | App deployment target 过低 | 把 App 的 iOS 最低版本提到 16.0 |
+
+## 14. 已知风险（未验证项）
+
+1. LiveKit Swift 2.x 的 `RoomDelegate` 方法签名未在本机核对；代码按 2.9.0 公开 API 编写。
+2. C 回调跨线程：`CallBox` 使用 `CheckedContinuation`，需保证每个回调只 resume 一次。
+3. 静态库 + `-all_load` 相关配置未在真机上验证；若出现符号被优化掉，检查 `OTHER_LDFLAGS`
+   是否需要 `-force_load $(BUILT_PRODUCTS_DIR)/.../AIMCore.a`。
+4. 未做 App Store 上传验证（需要签名与审核环境）。
+
+## 15. P7-E 验证状态（2026-12-16，历史记录）
+
+- 当时在 Windows 上，无 `swift` / `xcodebuild` / `xcrun`，`swift build` 与 `swift test` 未执行。
 - 状态：构建 `BLOCKED`、单测 `BLOCKED`、真机 `BLOCKED`；源码为 `SOURCE_COMPLETE`。
-- 可复现命令（macOS）：
 
-```bash
-swift build --package-path platforms/ios
-swift test  --package-path platforms/ios
-```
-
-- 详见 `reports/AIM_P7E_CROSS_PLATFORM_TEST_REPORT.md`。
-
+> 2026-12-22 更新：构建方式已改为 iOS 原生 c-archive + XCFramework，并带切片校验；
+> CI 在 `macos-latest` 上执行构建与 `swift test`。真实构建结果以 CI 运行记录为准。

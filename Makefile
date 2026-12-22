@@ -181,9 +181,17 @@ reset_remote_branch:
 	git reset --hard $(remote_branch)
 	git pull $(remote_branch)
 
-## ios: Build the iOS framework
+## ios: Build the iOS SDK (AIMCore.xcframework + SwiftPM dist package)
+##   Requires macOS + Xcode. Produces dist/aim-sdk-ios-<version>/ and .zip
+##   which apps link directly (no Go/cgo rebuild on the app side).
 .PHONY: ios
 ios:
+	@bash scripts/build-ios-xcframework.sh
+
+## ios-gomobile: [legacy] gomobile-bound framework from ./aim_sdk (old API surface)
+##   Kept only for older integrations; new work must use `make ios`.
+.PHONY: ios-gomobile
+ios-gomobile:
 	go get golang.org/x/mobile
 	rm -rf build/ aim_sdk/t_friend_sdk.go aim_sdk/t_group_sdk.go  aim_sdk/ws_wrapper/
 	GOARCH=arm64 gomobile bind -v -trimpath -ldflags "-s -w" -o build/AIMCore.xcframework -target=ios ./aim_sdk/ ./aim_sdk_callback/
