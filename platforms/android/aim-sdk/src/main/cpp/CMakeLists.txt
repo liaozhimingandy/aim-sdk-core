@@ -14,9 +14,12 @@ add_library(aim_jni SHARED
 )
 
 # libaim_sdk.so 由 Go Core 预构建，位于 jniLibs/<abi>/libaim_sdk.so。
+# IMPORTED_NO_SONAME 让链接器写入 DT_NEEDED=libaim_sdk.so；否则 CMake 会把
+# 构建机上的绝对路径写进 libaim_jni.so，安装到真机后 dlopen 会找不到库。
 add_library(aim_sdk SHARED IMPORTED)
 set_target_properties(aim_sdk PROPERTIES
     IMPORTED_LOCATION ${CMAKE_CURRENT_SOURCE_DIR}/../jniLibs/${ANDROID_ABI}/libaim_sdk.so
+    IMPORTED_NO_SONAME TRUE
 )
 
 target_link_libraries(aim_jni aim_sdk log)
