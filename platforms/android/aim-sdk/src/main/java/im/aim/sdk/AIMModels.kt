@@ -419,3 +419,185 @@ data class AIMStatus(
 
 /** user.self：Core 自身身份视图，不含昵称/头像等资料。 */
 data class AIMIdentity(val userID: String, val deviceID: String, val login: Int, val state: String)
+
+/** QR 邀请凭证（不包含明文 Token；Token 只在创建/刷新结果中返回）。 */
+data class AIMInviteCode(
+    val id: Long,
+    val inviteType: Int,
+    val inviteTypeName: String = "",
+    val creatorUserID: String = "",
+    val targetID: String = "",
+    val expireAt: Long = 0,
+    val usageLimit: Int = 0,
+    val usageCount: Int = 0,
+    val approvalRequired: Boolean = false,
+    val status: Int = 0,
+    val statusName: String = "",
+    val createdAt: Long = 0,
+    val updatedAt: Long = 0,
+) {
+    companion object {
+        fun from(o: JSONObject?): AIMInviteCode? {
+            if (o == null) return null
+            return AIMInviteCode(
+                id = o.optLong("id"),
+                inviteType = o.optInt("inviteType"),
+                inviteTypeName = o.optString("inviteTypeName"),
+                creatorUserID = o.optString("creatorUserID"),
+                targetID = o.optString("targetID"),
+                expireAt = o.optLong("expireAt"),
+                usageLimit = o.optInt("usageLimit"),
+                usageCount = o.optInt("usageCount"),
+                approvalRequired = o.optBoolean("approvalRequired"),
+                status = o.optInt("status"),
+                statusName = o.optString("statusName"),
+                createdAt = o.optLong("createdAt"),
+                updatedAt = o.optLong("updatedAt"),
+            )
+        }
+
+        fun list(arr: JSONArray?): List<AIMInviteCode> {
+            if (arr == null) return emptyList()
+            return (0 until arr.length()).mapNotNull { i -> from(arr.optJSONObject(i)) }
+        }
+    }
+}
+
+/** 创建/刷新邀请结果：uri 为 Server 返回的邀请链接或路径。 */
+data class AIMInviteCreateResult(
+    val token: String,
+    val uri: String,
+    val invite: AIMInviteCode? = null,
+    val reused: Boolean = false,
+    val revokedOld: Int = 0,
+) {
+    companion object {
+        fun from(o: JSONObject): AIMInviteCreateResult = AIMInviteCreateResult(
+            token = o.optString("token"),
+            uri = o.optString("uri"),
+            invite = AIMInviteCode.from(o.optJSONObject("invite")),
+            reused = o.optBoolean("reused"),
+            revokedOld = o.optInt("revokedOld"),
+        )
+    }
+}
+
+data class AIMInviteUserProfile(
+    val userID: String,
+    val nickname: String = "",
+    val faceURL: String = "",
+) {
+    companion object {
+        fun from(o: JSONObject?): AIMInviteUserProfile? {
+            if (o == null) return null
+            return AIMInviteUserProfile(
+                userID = o.optString("userID"),
+                nickname = o.optString("nickname"),
+                faceURL = o.optString("faceURL"),
+            )
+        }
+    }
+}
+
+data class AIMInviteGroupProfile(
+    val groupID: String,
+    val groupName: String = "",
+    val faceURL: String = "",
+    val notification: String = "",
+    val introduction: String = "",
+    val ownerUserID: String = "",
+    val memberCount: Int = 0,
+    val status: Int = 0,
+    val needVerification: Int = 0,
+) {
+    companion object {
+        fun from(o: JSONObject?): AIMInviteGroupProfile? {
+            if (o == null) return null
+            return AIMInviteGroupProfile(
+                groupID = o.optString("groupID"),
+                groupName = o.optString("groupName"),
+                faceURL = o.optString("faceURL"),
+                notification = o.optString("notification"),
+                introduction = o.optString("introduction"),
+                ownerUserID = o.optString("ownerUserID"),
+                memberCount = o.optInt("memberCount"),
+                status = o.optInt("status"),
+                needVerification = o.optInt("needVerification"),
+            )
+        }
+    }
+}
+
+data class AIMInviteResolveResult(
+    val inviteType: Int,
+    val inviteTypeName: String = "",
+    val inviteStatus: Int = 0,
+    val targetID: String = "",
+    val user: AIMInviteUserProfile? = null,
+    val group: AIMInviteGroupProfile? = null,
+    val approvalRequired: Boolean = false,
+    val expireAt: Long = 0,
+    val usageLimit: Int = 0,
+    val remainingUses: Int = 0,
+) {
+    companion object {
+        fun from(o: JSONObject): AIMInviteResolveResult = AIMInviteResolveResult(
+            inviteType = o.optInt("inviteType"),
+            inviteTypeName = o.optString("inviteTypeName"),
+            inviteStatus = o.optInt("inviteStatus"),
+            targetID = o.optString("targetID"),
+            user = AIMInviteUserProfile.from(o.optJSONObject("user")),
+            group = AIMInviteGroupProfile.from(o.optJSONObject("group")),
+            approvalRequired = o.optBoolean("approvalRequired"),
+            expireAt = o.optLong("expireAt"),
+            usageLimit = o.optInt("usageLimit"),
+            remainingUses = o.optInt("remainingUses"),
+        )
+    }
+}
+
+data class AIMInviteAcceptFriendResult(
+    val status: String,
+    val targetUserID: String = "",
+    val needApproval: Boolean = false,
+) {
+    companion object {
+        fun from(o: JSONObject): AIMInviteAcceptFriendResult = AIMInviteAcceptFriendResult(
+            status = o.optString("status"),
+            targetUserID = o.optString("targetUserID"),
+            needApproval = o.optBoolean("needApproval"),
+        )
+    }
+}
+
+data class AIMInviteAcceptGroupResult(
+    val status: String,
+    val groupID: String = "",
+    val needApproval: Boolean = false,
+) {
+    companion object {
+        fun from(o: JSONObject): AIMInviteAcceptGroupResult = AIMInviteAcceptGroupResult(
+            status = o.optString("status"),
+            groupID = o.optString("groupID"),
+            needApproval = o.optBoolean("needApproval"),
+        )
+    }
+}
+
+data class AIMInviteRevokeResult(val revoked: Boolean) {
+    companion object {
+        fun from(o: JSONObject): AIMInviteRevokeResult = AIMInviteRevokeResult(revoked = o.optBoolean("revoked"))
+    }
+}
+
+data class AIMInviteListResult(
+    val total: Long = 0,
+    val list: List<AIMInviteCode> = emptyList(),
+) {
+    companion object {
+        fun from(o: JSONObject): AIMInviteListResult = AIMInviteListResult(
+            total = o.optLong("total"),
+            list = AIMInviteCode.list(o.optJSONArray("list")),
+        )
+    }
+}

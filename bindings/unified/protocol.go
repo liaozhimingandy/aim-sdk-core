@@ -52,6 +52,18 @@ const (
 	CodeGroupForbidden     = 1813
 	CodeEngineNotReady     = 1820
 	CodeMediaNotConnected  = 1821
+
+	// QR / Invite 业务错误码（与服务端 1901-1910 对齐）。
+	CodeInviteNotFound            = 1901
+	CodeInviteExpired             = 1902
+	CodeInviteRevoked             = 1903
+	CodeInviteExhausted           = 1904
+	CodeInviteNoPermission        = 1905
+	CodeInviteTargetNotFound      = 1906
+	CodeInviteFriendRequestExists = 1907
+	CodeInviteGroupMemberExists   = 1908
+	CodeInviteGroupFull           = 1909
+	CodeInviteGroupMemberBanned   = 1910
 )
 
 // Error 是跨语言错误对象。Code 稳定，Message 面向人，Kind 面向程序分支。
@@ -200,6 +212,15 @@ func MethodNames() []string {
 		"im.clearConversation",
 		"im.revokeMessage",
 		"im.uploadFile",
+
+		"im.createFriendInvite",
+		"im.refreshFriendInvite",
+		"im.createGroupInvite",
+		"im.resolveInvite",
+		"im.acceptFriendInvite",
+		"im.acceptGroupInvite",
+		"im.revokeInvite",
+		"im.getInviteList",
 
 		"rtc.startCall",
 		"rtc.acceptCall",

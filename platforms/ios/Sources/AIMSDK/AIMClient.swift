@@ -47,6 +47,7 @@ public final class AIMClient: @unchecked Sendable {
     public let group: GroupNamespace
     public let user: UserNamespace
     public let media: MediaNamespace
+    public let qr: QRNamespace
 
     private let lock = NSLock()
     private var closed = false
@@ -62,6 +63,7 @@ public final class AIMClient: @unchecked Sendable {
         self.group = GroupNamespace(core: core)
         self.user = UserNamespace(core: core)
         self.media = MediaNamespace(core: core)
+        self.qr = QRNamespace(core: core)
     }
 
     // MARK: 生命周期
@@ -172,9 +174,83 @@ public struct IMNamespace: Sendable {
         try await core.call("im.groups", as: [AIMConversation].self)
     }
 
+    /// QR / Invite 子 API；同时可通过 `client.qr` 或 `client.im.qr` 访问。
+    public var qr: QRNamespace { QRNamespace(core: core) }
+
     /// 调用旧注册表里的同步方法；argsJSON 是 JSON 数组字符串（旧 SDK 约定）。
     public func invoke(_ method: String, argsJSON: String = "[]") async throws -> Data {
         try await core.callRaw("im.invoke", args: ["method": method, "args": argsJSON])
+    }
+}
+
+public struct QRNamespace: Sendable {
+    let core: AIMCore
+
+    public func createFriendInvite() async throws -> AIMInviteCreateResult {
+        try await core.call("im.createFriendInvite", args: [:], as: AIMInviteCreateResult.self)
+    }
+
+    public func refreshFriendInvite() async throws -> AIMInviteCreateResult {
+        try await core.call("im.refreshFriendInvite", args: [:], as: AIMInviteCreateResult.self)
+    }
+
+    public func createGroupInvite(
+        groupID: String,
+        expireAt: Int64 = 0,
+        expireSeconds: Int64 = 0,
+        usageLimit: Int = 0,
+        approvalRequired: Bool = false
+    ) async throws -> AIMInviteCreateResult {
+        var args: [String: Any] = ["groupID": groupID]
+        if expireAt > 0 { args["expireAt"] = expireAt }
+        if expireSeconds > 0 { args["expireSeconds"] = expireSeconds }
+        if usageLimit > 0 { args["usageLimit"] = usageLimit }
+        if approvalRequired { args["approvalRequired"] = true }
+        return try await core.call("im.createGroupInvite", args: args, as: AIMInviteCreateResult.self)
+    }
+
+    public func resolveInvite(tokenOrURI: String) async throws -> AIMInviteResolveResult {
+        try await core.call("im.resolveInvite", args: ["token": tokenOrURI], as: AIMInviteResolveResult.self)
+    }
+
+    public func acceptFriendInvite(
+        tokenOrURI: String,
+        reqMsg: String = "",
+        ex: String = ""
+    ) async throws -> AIMInviteAcceptFriendResult {
+        try await core.call(
+            "im.acceptFriendInvite",
+            args: ["token": tokenOrURI, "reqMsg": reqMsg, "ex": ex],
+            as: AIMInviteAcceptFriendResult.self
+        )
+    }
+
+    public func acceptGroupInvite(
+        tokenOrURI: String,
+        reqMsg: String = "",
+        ex: String = ""
+    ) async throws -> AIMInviteAcceptGroupResult {
+        try await core.call(
+            "im.acceptGroupInvite",
+            args: ["token": tokenOrURI, "reqMsg": reqMsg, "ex": ex],
+            as: AIMInviteAcceptGroupResult.self
+        )
+    }
+
+    public func revokeInvite(inviteID: Int64) async throws -> AIMInviteRevokeResult {
+        try await core.call("im.revokeInvite", args: ["inviteID": inviteID], as: AIMInviteRevokeResult.self)
+    }
+
+    public func getInviteList(
+        page: Int = 1,
+        pageSize: Int = 20,
+        inviteType: Int = 0,
+        status: Int = 0
+    ) async throws -> AIMInviteListResult {
+        var args: [String: Any] = ["page": page, "pageSize": pageSize]
+        if inviteType > 0 { args["inviteType"] = inviteType }
+        if status > 0 { args["status"] = status }
+        return try await core.call("im.getInviteList", args: args, as: AIMInviteListResult.self)
     }
 }
 

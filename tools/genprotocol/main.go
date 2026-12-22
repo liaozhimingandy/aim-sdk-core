@@ -57,6 +57,16 @@ func build() spec {
 			{"groupForbidden", unified.CodeGroupForbidden},
 			{"engineNotReady", unified.CodeEngineNotReady},
 			{"mediaNotConnected", unified.CodeMediaNotConnected},
+			{"inviteNotFound", unified.CodeInviteNotFound},
+			{"inviteExpired", unified.CodeInviteExpired},
+			{"inviteRevoked", unified.CodeInviteRevoked},
+			{"inviteExhausted", unified.CodeInviteExhausted},
+			{"inviteNoPermission", unified.CodeInviteNoPermission},
+			{"inviteTargetNotFound", unified.CodeInviteTargetNotFound},
+			{"inviteFriendRequestExists", unified.CodeInviteFriendRequestExists},
+			{"inviteGroupMemberExists", unified.CodeInviteGroupMemberExists},
+			{"inviteGroupFull", unified.CodeInviteGroupFull},
+			{"inviteGroupMemberBanned", unified.CodeInviteGroupMemberBanned},
 		},
 	}
 }

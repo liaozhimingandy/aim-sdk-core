@@ -14,6 +14,7 @@ import (
 	"aim/aim-sdk-core/core"
 	"aim/aim-sdk-core/event"
 	"aim/aim-sdk-core/platform"
+	"aim/aim-sdk-core/qr"
 	"aim/aim-sdk-core/rtc"
 	"aim/aim-sdk-core/storage"
 )
@@ -777,6 +778,152 @@ func (c *Core) dispatch(ctx context.Context, inst *instance, method, argsJSON st
 			return "", newError(CodeInvalidArgument, "invalid_argument", "im.uploadFile requires path")
 		}
 		return cli.IM().UploadFile(ctx, in.Path, in.Name, in.ContentType)
+
+	case "im.createFriendInvite":
+		res, err := cli.IM().CreateFriendInvite(ctx)
+		if err != nil {
+			return "", err
+		}
+		return marshal(res)
+
+	case "im.refreshFriendInvite":
+		res, err := cli.IM().RefreshFriendInvite(ctx)
+		if err != nil {
+			return "", err
+		}
+		return marshal(res)
+
+	case "im.createGroupInvite":
+		var in struct {
+			GroupID          string `json:"groupID"`
+			ExpireAt         int64  `json:"expireAt"`
+			ExpireSeconds    int64  `json:"expireSeconds"`
+			UsageLimit       int32  `json:"usageLimit"`
+			ApprovalRequired bool   `json:"approvalRequired"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.GroupID == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.createGroupInvite requires groupID")
+		}
+		res, err := cli.IM().CreateGroupInvite(ctx, &qr.CreateGroupInviteRequest{
+			GroupID:          in.GroupID,
+			ExpireAt:         in.ExpireAt,
+			ExpireSeconds:    in.ExpireSeconds,
+			UsageLimit:       in.UsageLimit,
+			ApprovalRequired: in.ApprovalRequired,
+		})
+		if err != nil {
+			return "", err
+		}
+		return marshal(res)
+
+	case "im.resolveInvite":
+		var in struct {
+			Token string `json:"token"`
+			URI   string `json:"uri"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.resolveInvite args: "+err.Error())
+		}
+		raw := in.Token
+		if raw == "" {
+			raw = in.URI
+		}
+		if raw == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.resolveInvite requires token or uri")
+		}
+		res, err := cli.IM().ResolveInvite(ctx, raw)
+		if err != nil {
+			return "", err
+		}
+		return marshal(res)
+
+	case "im.acceptFriendInvite":
+		var in struct {
+			Token  string `json:"token"`
+			URI    string `json:"uri"`
+			ReqMsg string `json:"reqMsg"`
+			Ex     string `json:"ex"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.acceptFriendInvite args: "+err.Error())
+		}
+		raw := in.Token
+		if raw == "" {
+			raw = in.URI
+		}
+		if raw == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.acceptFriendInvite requires token or uri")
+		}
+		res, err := cli.IM().AcceptFriendInvite(ctx, raw, in.ReqMsg, in.Ex)
+		if err != nil {
+			return "", err
+		}
+		return marshal(res)
+
+	case "im.acceptGroupInvite":
+		var in struct {
+			Token  string `json:"token"`
+			URI    string `json:"uri"`
+			ReqMsg string `json:"reqMsg"`
+			Ex     string `json:"ex"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.acceptGroupInvite args: "+err.Error())
+		}
+		raw := in.Token
+		if raw == "" {
+			raw = in.URI
+		}
+		if raw == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.acceptGroupInvite requires token or uri")
+		}
+		res, err := cli.IM().AcceptGroupInvite(ctx, raw, in.ReqMsg, in.Ex)
+		if err != nil {
+			return "", err
+		}
+		return marshal(res)
+
+	case "im.revokeInvite":
+		var in struct {
+			InviteID int64 `json:"inviteID"`
+			ID       int64 `json:"id"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.revokeInvite args: "+err.Error())
+		}
+		inviteID := in.InviteID
+		if inviteID == 0 {
+			inviteID = in.ID
+		}
+		if inviteID <= 0 {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.revokeInvite requires inviteID")
+		}
+		res, err := cli.IM().RevokeInvite(ctx, inviteID)
+		if err != nil {
+			return "", err
+		}
+		return marshal(res)
+
+	case "im.getInviteList":
+		var in struct {
+			Page       int   `json:"page"`
+			PageSize   int   `json:"pageSize"`
+			InviteType int32 `json:"inviteType"`
+			Status     int32 `json:"status"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.getInviteList args: "+err.Error())
+		}
+		res, err := cli.IM().GetInviteList(ctx, &qr.GetInviteListRequest{
+			Page:       in.Page,
+			PageSize:   in.PageSize,
+			InviteType: in.InviteType,
+			Status:     in.Status,
+		})
+		if err != nil {
+			return "", err
+		}
+		return marshal(res)
 
 	case "rtc.startCall":
 		var in struct {

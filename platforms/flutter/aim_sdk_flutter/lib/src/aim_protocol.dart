@@ -43,6 +43,14 @@ const List<String> aimMethods = <String>[
   'im.clearConversation',
   'im.revokeMessage',
   'im.uploadFile',
+  'im.createFriendInvite',
+  'im.refreshFriendInvite',
+  'im.createGroupInvite',
+  'im.resolveInvite',
+  'im.acceptFriendInvite',
+  'im.acceptGroupInvite',
+  'im.revokeInvite',
+  'im.getInviteList',
   'rtc.startCall',
   'rtc.acceptCall',
   'rtc.rejectCall',
@@ -98,6 +106,16 @@ abstract final class AimErrorCode {
   static const int groupForbidden = 1813;
   static const int engineNotReady = 1820;
   static const int mediaNotConnected = 1821;
+  static const int inviteNotFound = 1901;
+  static const int inviteExpired = 1902;
+  static const int inviteRevoked = 1903;
+  static const int inviteExhausted = 1904;
+  static const int inviteNoPermission = 1905;
+  static const int inviteTargetNotFound = 1906;
+  static const int inviteFriendRequestExists = 1907;
+  static const int inviteGroupMemberExists = 1908;
+  static const int inviteGroupFull = 1909;
+  static const int inviteGroupMemberBanned = 1910;
 }
 
 class AimException implements Exception {

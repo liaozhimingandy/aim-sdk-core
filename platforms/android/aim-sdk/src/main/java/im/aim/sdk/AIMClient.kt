@@ -298,6 +298,77 @@ class ImApi internal constructor(private val core: AIMCore) {
         )
     }
 
+    /** 创建或复用当前用户个人邀请二维码；有效邀请复用，不会在每次调用时生成新 Token。 */
+    suspend fun createFriendInvite(): AIMInviteCreateResult =
+        AIMInviteCreateResult.from(core.callRaw("im.createFriendInvite"))
+
+    /** 刷新个人邀请：撤销旧邀请并生成新凭证，旧二维码立即失效。 */
+    suspend fun refreshFriendInvite(): AIMInviteCreateResult =
+        AIMInviteCreateResult.from(core.callRaw("im.refreshFriendInvite"))
+
+    /** 创建或复用群邀请二维码。groupID 必填，有效期与次数由服务端校验。 */
+    suspend fun createGroupInvite(
+        groupID: String,
+        expireAt: Long = 0,
+        expireSeconds: Long = 0,
+        usageLimit: Int = 0,
+        approvalRequired: Boolean = false,
+    ): AIMInviteCreateResult {
+        val args = JSONObject().put("groupID", groupID)
+        if (expireAt > 0) args.put("expireAt", expireAt)
+        if (expireSeconds > 0) args.put("expireSeconds", expireSeconds)
+        if (usageLimit > 0) args.put("usageLimit", usageLimit)
+        if (approvalRequired) args.put("approvalRequired", true)
+        return AIMInviteCreateResult.from(core.callRaw("im.createGroupInvite", args))
+    }
+
+    /** 解析 Token 或统一邀请链接；先做本地链接校验，再通过 Core 调用 Server /qr/resolve。 */
+    suspend fun resolveInvite(tokenOrUri: String): AIMInviteResolveResult =
+        AIMInviteResolveResult.from(core.callRaw("im.resolveInvite", JSONObject().put("token", tokenOrUri)))
+
+    /** 接受好友邀请；不自动调用，必须由用户在资料预览页确认后触发。 */
+    suspend fun acceptFriendInvite(
+        tokenOrUri: String,
+        reqMsg: String = "",
+        ex: String = "",
+    ): AIMInviteAcceptFriendResult =
+        AIMInviteAcceptFriendResult.from(
+            core.callRaw(
+                "im.acceptFriendInvite",
+                JSONObject().put("token", tokenOrUri).put("reqMsg", reqMsg).put("ex", ex),
+            ),
+        )
+
+    /** 接受群邀请；不自动调用，必须由用户确认后触发。 */
+    suspend fun acceptGroupInvite(
+        tokenOrUri: String,
+        reqMsg: String = "",
+        ex: String = "",
+    ): AIMInviteAcceptGroupResult =
+        AIMInviteAcceptGroupResult.from(
+            core.callRaw(
+                "im.acceptGroupInvite",
+                JSONObject().put("token", tokenOrUri).put("reqMsg", reqMsg).put("ex", ex),
+            ),
+        )
+
+    /** 撤销本人创建的邀请。 */
+    suspend fun revokeInvite(inviteID: Long): AIMInviteRevokeResult =
+        AIMInviteRevokeResult.from(core.callRaw("im.revokeInvite", JSONObject().put("inviteID", inviteID)))
+
+    /** 分页查询本人创建的邀请；inviteType/status 传 0 表示不筛选。 */
+    suspend fun getInviteList(
+        page: Int = 1,
+        pageSize: Int = 20,
+        inviteType: Int = 0,
+        status: Int = 0,
+    ): AIMInviteListResult {
+        val args = JSONObject().put("page", page).put("pageSize", pageSize)
+        if (inviteType > 0) args.put("inviteType", inviteType)
+        if (status > 0) args.put("status", status)
+        return AIMInviteListResult.from(core.callRaw("im.getInviteList", args))
+    }
+
     /** 调用旧注册表同步方法；argsJson 是 JSON 数组字符串。 */
     suspend fun invoke(method: String, argsJson: String = "[]"): JSONObject =
         core.callRaw("im.invoke", JSONObject().put("method", method).put("args", argsJson))

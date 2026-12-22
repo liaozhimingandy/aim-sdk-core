@@ -40,6 +40,14 @@
     "im.clearConversation",
     "im.revokeMessage",
     "im.uploadFile",
+    "im.createFriendInvite",
+    "im.refreshFriendInvite",
+    "im.createGroupInvite",
+    "im.resolveInvite",
+    "im.acceptFriendInvite",
+    "im.acceptGroupInvite",
+    "im.revokeInvite",
+    "im.getInviteList",
     "rtc.startCall",
     "rtc.acceptCall",
     "rtc.rejectCall",
@@ -260,6 +268,46 @@
     {
       "name": "mediaNotConnected",
       "value": 1821
+    },
+    {
+      "name": "inviteNotFound",
+      "value": 1901
+    },
+    {
+      "name": "inviteExpired",
+      "value": 1902
+    },
+    {
+      "name": "inviteRevoked",
+      "value": 1903
+    },
+    {
+      "name": "inviteExhausted",
+      "value": 1904
+    },
+    {
+      "name": "inviteNoPermission",
+      "value": 1905
+    },
+    {
+      "name": "inviteTargetNotFound",
+      "value": 1906
+    },
+    {
+      "name": "inviteFriendRequestExists",
+      "value": 1907
+    },
+    {
+      "name": "inviteGroupMemberExists",
+      "value": 1908
+    },
+    {
+      "name": "inviteGroupFull",
+      "value": 1909
+    },
+    {
+      "name": "inviteGroupMemberBanned",
+      "value": 1910
     }
   ]
 }

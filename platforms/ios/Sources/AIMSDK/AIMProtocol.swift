@@ -48,6 +48,14 @@ public enum AIMProtocol {
         "im.clearConversation",
         "im.revokeMessage",
         "im.uploadFile",
+        "im.createFriendInvite",
+        "im.refreshFriendInvite",
+        "im.createGroupInvite",
+        "im.resolveInvite",
+        "im.acceptFriendInvite",
+        "im.acceptGroupInvite",
+        "im.revokeInvite",
+        "im.getInviteList",
         "rtc.startCall",
         "rtc.acceptCall",
         "rtc.rejectCall",
@@ -105,6 +113,16 @@ public enum AIMErrorCode: Int, Sendable {
     case groupForbidden = 1813
     case engineNotReady = 1820
     case mediaNotConnected = 1821
+    case inviteNotFound = 1901
+    case inviteExpired = 1902
+    case inviteRevoked = 1903
+    case inviteExhausted = 1904
+    case inviteNoPermission = 1905
+    case inviteTargetNotFound = 1906
+    case inviteFriendRequestExists = 1907
+    case inviteGroupMemberExists = 1908
+    case inviteGroupFull = 1909
+    case inviteGroupMemberBanned = 1910
 }
 
 /// 统一错误对象（Swift 侧不可变，语义与 Go `unified.Error` 一致）。

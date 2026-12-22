@@ -119,3 +119,82 @@ public struct AIMIdentity: Decodable, Sendable {
     public let login: Int
     public let state: String
 }
+
+// MARK: - QR / Invite 模型
+
+/// 邀请凭证（不包含明文 Token；Token 只在创建/刷新结果中返回）。
+public struct AIMInvite: Decodable, Sendable {
+    public let id: Int64
+    public let inviteType: Int
+    public let inviteTypeName: String?
+    public let creatorUserID: String?
+    public let targetID: String?
+    public let expireAt: Int64
+    public let usageLimit: Int
+    public let usageCount: Int
+    public let approvalRequired: Bool
+    public let status: Int
+    public let statusName: String?
+    public let createdAt: Int64
+    public let updatedAt: Int64
+}
+
+public struct AIMInviteCreateResult: Decodable, Sendable {
+    public let token: String
+    public let uri: String
+    public let invite: AIMInvite?
+    public let reused: Bool
+    public let revokedOld: Int
+}
+
+public struct AIMInviteUserProfile: Decodable, Sendable {
+    public let userID: String
+    public let nickname: String
+    public let faceURL: String
+}
+
+public struct AIMInviteGroupProfile: Decodable, Sendable {
+    public let groupID: String
+    public let groupName: String
+    public let faceURL: String
+    public let notification: String
+    public let introduction: String
+    public let ownerUserID: String
+    public let memberCount: Int
+    public let status: Int
+    public let needVerification: Int
+}
+
+public struct AIMInviteResolveResult: Decodable, Sendable {
+    public let inviteType: Int
+    public let inviteTypeName: String?
+    public let inviteStatus: Int
+    public let targetID: String?
+    public let user: AIMInviteUserProfile?
+    public let group: AIMInviteGroupProfile?
+    public let approvalRequired: Bool
+    public let expireAt: Int64
+    public let usageLimit: Int
+    public let remainingUses: Int
+}
+
+public struct AIMInviteAcceptFriendResult: Decodable, Sendable {
+    public let status: String
+    public let targetUserID: String
+    public let needApproval: Bool
+}
+
+public struct AIMInviteAcceptGroupResult: Decodable, Sendable {
+    public let status: String
+    public let groupID: String
+    public let needApproval: Bool
+}
+
+public struct AIMInviteListResult: Decodable, Sendable {
+    public let total: Int64
+    public let list: [AIMInvite]
+}
+
+public struct AIMInviteRevokeResult: Decodable, Sendable {
+    public let revoked: Bool
+}

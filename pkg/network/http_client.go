@@ -110,9 +110,18 @@ type ApiResponse struct {
 // req: the request object to be sent to the API.
 // resp: a pointer to the response object where the API response will be unmarshalled.
 // Returns an error if the request fails at any stage.
-func ApiPost(ctx context.Context, api string, req, resp any) (err error) {
-	// Extract operationID from context and validate.
+func ApiPost(ctx context.Context, api string, req, resp any) error {
+	return doApiRequest(ctx, http.MethodPost, api, req, resp)
+}
 
+// ApiGet performs an HTTP GET request using the same HTTP client, auth headers,
+// response envelope parsing and error/logging pipeline as ApiPost.
+func ApiGet(ctx context.Context, api string, resp any) error {
+	return doApiRequest(ctx, http.MethodGet, api, nil, resp)
+}
+
+func doApiRequest(ctx context.Context, method, api string, req, resp any) (err error) {
+	// Extract operationID from context and validate.
 	//If ctx is empty, it may be because the ctx from the cmd's context is not passed in.
 	operationID, _ := ctx.Value("operationID").(string)
 	if operationID == "" {
@@ -131,26 +140,35 @@ func ApiPost(ctx context.Context, api string, req, resp any) (err error) {
 		}
 	}(time.Now())
 
-	// Serialize the request object to JSON.
-	reqBody, err := json.Marshal(req)
-	if err != nil {
-		log.ZError(ctx, "ApiRequest", err, "type", "json.Marshal(req) failed")
-		return sdkerrs.ErrSdkInternal.WrapMsg("json.Marshal(req) failed " + err.Error())
+	var reqBody []byte
+	if method == http.MethodPost {
+		// Serialize the request object to JSON.
+		reqBody, err = json.Marshal(req)
+		if err != nil {
+			log.ZError(ctx, "ApiRequest", err, "type", "json.Marshal(req) failed")
+			return sdkerrs.ErrSdkInternal.WrapMsg("json.Marshal(req) failed " + err.Error())
+		}
 	}
 
 	// Construct the full API URL and create a new HTTP request with context.
 	ctxInfo := ccontext.Info(ctx)
 	reqUrl := ctxInfo.ApiAddr() + api
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, reqUrl, bytes.NewReader(reqBody))
+	var bodyReader io.Reader
+	if method == http.MethodPost {
+		bodyReader = bytes.NewReader(reqBody)
+	}
+	request, err := http.NewRequestWithContext(ctx, method, reqUrl, bodyReader)
 	if err != nil {
 		log.ZError(ctx, "ApiRequest", err, "type", "http.NewRequestWithContext failed")
 		return sdkerrs.ErrSdkInternal.WrapMsg("sdk http.NewRequestWithContext failed " + err.Error())
 	}
 
 	// Set headers for the request.
-	log.ZDebug(ctx, "ApiRequest", "url", reqUrl, "bodyLen", len(reqBody))
-	request.ContentLength = int64(len(reqBody))
-	request.Header.Set("Content-Type", "application/json")
+	log.ZDebug(ctx, "ApiRequest", "method", method, "url", reqUrl, "bodyLen", len(reqBody))
+	if method == http.MethodPost {
+		request.ContentLength = int64(len(reqBody))
+		request.Header.Set("Content-Type", "application/json")
+	}
 	request.Header.Set("operationID", operationID)
 	request.Header.Set("token", ctxInfo.Token())
 	request.Header.Set("Accept-Encoding", "gzip")
@@ -223,6 +241,15 @@ func ApiPost(ctx context.Context, api string, req, resp any) (err error) {
 func CallApi[T any](ctx context.Context, api string, req any) (*T, error) {
 	var resp T
 	if err := ApiPost(ctx, api, req, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+// CallApiGet wraps ApiGet to make a GET API call and unmarshal the response into a new instance of type T.
+func CallApiGet[T any](ctx context.Context, api string) (*T, error) {
+	var resp T
+	if err := ApiGet(ctx, api, &resp); err != nil {
 		return nil, err
 	}
 	return &resp, nil

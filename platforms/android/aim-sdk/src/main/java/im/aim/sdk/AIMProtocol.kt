@@ -45,6 +45,14 @@ object AIMProtocol {
         "im.clearConversation",
         "im.revokeMessage",
         "im.uploadFile",
+        "im.createFriendInvite",
+        "im.refreshFriendInvite",
+        "im.createGroupInvite",
+        "im.resolveInvite",
+        "im.acceptFriendInvite",
+        "im.acceptGroupInvite",
+        "im.revokeInvite",
+        "im.getInviteList",
         "rtc.startCall",
         "rtc.acceptCall",
         "rtc.rejectCall",
@@ -101,6 +109,16 @@ object AIMErrorCode {
     const val GROUP_FORBIDDEN = 1813
     const val ENGINE_NOT_READY = 1820
     const val MEDIA_NOT_CONNECTED = 1821
+    const val INVITE_NOT_FOUND = 1901
+    const val INVITE_EXPIRED = 1902
+    const val INVITE_REVOKED = 1903
+    const val INVITE_EXHAUSTED = 1904
+    const val INVITE_NO_PERMISSION = 1905
+    const val INVITE_TARGET_NOT_FOUND = 1906
+    const val INVITE_FRIEND_REQUEST_EXISTS = 1907
+    const val INVITE_GROUP_MEMBER_EXISTS = 1908
+    const val INVITE_GROUP_FULL = 1909
+    const val INVITE_GROUP_MEMBER_BANNED = 1910
 }
 
 /** 统一错误对象：code 稳定，kind 供程序分支，message 面向人，retryable 表示可重试。 */
