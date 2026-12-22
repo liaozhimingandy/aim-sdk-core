@@ -213,7 +213,7 @@ jobs:
               echo "::error::${esc}"
             done
             {
-              echo "## iOS 构建失败（退出码 $code）"
+              echo "## iOS 构建失败（退出码 ${code}）"
               echo '```text'
               tail -n 120 /tmp/ios-build.log
               echo '```'
