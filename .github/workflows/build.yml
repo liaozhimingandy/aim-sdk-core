@@ -269,8 +269,17 @@ jobs:
         env:
           IOS_MIN: "16.0"
         run: |
-          set -o pipefail
-          bash scripts/build-ios-xcframework.sh "$VERSION" 2>&1 | tee ios-xcframework-build.log
+          set +e
+          bash scripts/build-ios-xcframework.sh "$VERSION" > /tmp/ios-build.log 2>&1
+          code=$?
+          cp /tmp/ios-build.log ios-xcframework-build.log 2>/dev/null || true
+          if [ $code -ne 0 ]; then
+            echo "::error::iOS 构建失败，退出码 $code"
+            echo "===== 日志末尾（完整日志见 artifact ios-xcframework-diagnostics） ====="
+            tail -n 80 /tmp/ios-build.log
+            exit $code
+          fi
+          echo "build ok"
       - name: verify artifact platform / arch / minos
         run: |
           python3 scripts/ci/verify-apple-staticlib.py build/AIMCore.xcframework --min-ios 16.0
