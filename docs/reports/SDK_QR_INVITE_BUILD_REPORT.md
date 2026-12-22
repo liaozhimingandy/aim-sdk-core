@@ -52,14 +52,13 @@ CGO_ENABLED=1 GOOS=android GOARCH=amd64 CC=x64-cc.bat go build -tags aim_sdk -tr
 
 本地 Windows 环境无法执行 `xcodebuild`；已通过推送后的 GitHub Actions macOS 构建验证。
 
-- CI 运行：`https://github.com/liaozhimingandy/aim-sdk-core/actions/runs/51033336162`（run #29）
+- CI 运行：`https://github.com/liaozhimingandy/aim-sdk-core/actions/runs/51036529950`
 - 关键步骤结果：
   - `build iOS xcframework + dist package`：success；
   - `verify artifact platform / arch / minos`：success；
   - `compile-check the dist package for iOS simulator`：success；
-  - `swift build + test (macOS host)`：success；
   - `upload iOS SDK artifact`：success。
-- 远程产物：`aim-sdk-ios-xcframework`，51,046,456 字节，GitHub artifact digest `sha256:85ab12c61171b792d651ecb58f55047dc7bb2617512a3159fccfc36dea740799`。
+- 远程产物：`aim-sdk-ios-xcframework`，51,048,795 字节，GitHub artifact digest `sha256:09baf388283a7f4671a3fa74907b55c43dba1d65de11767ec5e52ea2d0febb3d`。
 - 产物按工作流命名为 `dist/aim-sdk-ios-26.12.1-beta.zip` 与 `AIMCore-26.12.1-beta.xcframework.zip`，可在上述 CI 页面下载。
 
 ## 4. 远程构建其他产物
@@ -68,8 +67,8 @@ CGO_ENABLED=1 GOOS=android GOARCH=amd64 CC=x64-cc.bat go build -tags aim_sdk -tr
 
 | Artifact | 大小 | Digest |
 |---|---|---|
-| `aim-sdk-android-aar` | 50,481,378 | `sha256:3bebb84e524172bc4e60b3f3a780b575f62ad228e91518ee17f02572342270ba` |
-| `aim-sdk-ios-xcframework` | 51,046,456 | `sha256:85ab12c61171b792d651ecb58f55047dc7bb2617512a3159fccfc36dea740799` |
+| `aim-sdk-android-aar` | 50,481,907 | `sha256:4189a92114021f3306bbde33a0ba47865f0568d9a44ef029e8c5402302c4daf8` |
+| `aim-sdk-ios-xcframework` | 51,048,795 | `sha256:09baf388283a7f4671a3fa74907b55c43dba1d65de11767ec5e52ea2d0febb3d` |
 | `aim-sdk-web-tgz` | 7,562,928 | `sha256:159f613b0750bbbbfab7b28481af616ef92e40ce3c80c50a185856c2576af31c` |
 | `aim-sdk-react-native-tgz` | 3,944 | `sha256:19bb78cac8a10e68861827dd7d5e84ba1be77e748623c95296318051e25689ae` |
 | `aim-sdk-flutter-tgz` | 9,869 | `sha256:9a46bbea726d90b7e83ccd5835dd51f31e643f47db375de23bb5187de59671b5` |
@@ -89,5 +88,5 @@ CGO_ENABLED=1 GOOS=android GOARCH=amd64 CC=x64-cc.bat go build -tags aim_sdk -tr
 | Android arm64-v8a `.so` | 已生成 | 22.86 MB，符号已检查 |
 | Android armeabi-v7a `.so` | 已生成 | 22.15 MB，符号已检查 |
 | Android x86_64 `.so` | 已生成 | 24.33 MB，符号已检查 |
-| iOS XCFramework | 远程 CI 已生成 | 51.05 MB，Swift 单测通过，artifact digest 已记录 |
+| iOS XCFramework | 远程 CI 已生成 | 51.05 MB，Simulator 编译校验通过，artifact digest 已记录 |
 | `spec/aim-protocol.json` | 已更新 | consistency check 通过 |

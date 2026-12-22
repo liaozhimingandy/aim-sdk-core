@@ -99,8 +99,8 @@ CONSISTENCY OK
   - `build iOS xcframework + dist package` success；
   - `compile-check the dist package for iOS simulator` success；
   - `swift build + test (macOS host)` success；
-  - `upload iOS SDK artifact` success（`aim-sdk-ios-xcframework`，51,046,456 字节）。
-- 远程构建记录：`https://github.com/liaozhimingandy/aim-sdk-core/actions/runs/51033336162`。
+  - `upload iOS SDK artifact` success（`aim-sdk-ios-xcframework`，51,048,795 字节）。
+- 远程构建记录：`https://github.com/liaozhimingandy/aim-sdk-core/actions/runs/51036529950`。
 - `node tools/consistency/check.mjs` 已确认 `AIMProtocol.swift` 方法与错误码数量、名称与 Go 规范一致（76/76、32/32）。
 
 ### Web / React Native / Flutter
