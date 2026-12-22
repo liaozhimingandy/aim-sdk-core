@@ -275,8 +275,12 @@ jobs:
           cp /tmp/ios-build.log ios-xcframework-build.log 2>/dev/null || true
           if [ $code -ne 0 ]; then
             echo "::error::iOS 构建失败，退出码 $code"
-            echo "===== 日志末尾（完整日志见 artifact ios-xcframework-diagnostics） ====="
-            tail -n 80 /tmp/ios-build.log
+            {
+              echo "## iOS 构建失败（退出码 $code）"
+              echo '```text'
+              tail -n 120 /tmp/ios-build.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
             exit $code
           fi
           echo "build ok"
