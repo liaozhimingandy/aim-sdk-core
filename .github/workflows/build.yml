@@ -268,7 +268,9 @@ jobs:
       - name: build iOS xcframework + dist package
         env:
           IOS_MIN: "16.0"
-        run: bash scripts/build-ios-xcframework.sh "$VERSION"
+        run: |
+          set -o pipefail
+          bash scripts/build-ios-xcframework.sh "$VERSION" 2>&1 | tee ios-xcframework-build.log
       - name: verify artifact platform / arch / minos
         run: |
           python3 scripts/ci/verify-apple-staticlib.py build/AIMCore.xcframework --min-ios 16.0
@@ -318,6 +320,7 @@ jobs:
         with:
           name: ios-xcframework-diagnostics
           path: |
+            ios-xcframework-build.log
             build/ios-static/**
             dist/**
           retention-days: 7

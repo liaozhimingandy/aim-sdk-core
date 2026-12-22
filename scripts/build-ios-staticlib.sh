@@ -40,8 +40,9 @@ mkdir -p "$OUT_DIR/ios-device" "$OUT_DIR/ios-sim" "$OUT_DIR/headers"
 
 build_slice() {
   local goarch="$1" sdk="$2" clang="$3" target="$4" outdir="$5"
-  echo "==> GOOS=ios GOARCH=${goarch} target=${target}"
-  (
+  local log="${outdir}/go-build-${goarch}-$(echo "$target" | tr -c 'a-zA-Z0-9.-' '_').log"
+  echo "==> GOOS=ios GOARCH=${goarch} target=${target} (日志: $log)"
+  if ! (
     cd "$ROOT"
     CGO_ENABLED=1 GOOS=ios GOARCH="$goarch" CC="$clang" \
     CGO_CFLAGS="-target ${target} -isysroot ${sdk}" \
@@ -52,7 +53,13 @@ build_slice() {
       -buildmode=c-archive \
       -o "${outdir}/libaim_sdk_${goarch}.a" \
       ./capi
-  )
+  ) >"$log" 2>&1; then
+    # cgo 的报错可能上千行，全量进日志会被 CI 截断；这里只摘末尾，保证报错可见。
+    echo "---- go build 失败（$target），日志末尾 ----" >&2
+    tail -n 60 "$log" >&2
+    echo "---- 完整日志: $log ----" >&2
+    exit 1
+  fi
 }
 
 build_slice arm64 "$DEVICE_SDK" "$CLANG_DEVICE" "arm64-apple-ios${IOS_MIN}" "$OUT_DIR/ios-device"
