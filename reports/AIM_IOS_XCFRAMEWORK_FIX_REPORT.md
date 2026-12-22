@@ -2,7 +2,7 @@
 
 日期：2026-12-22
 范围：`aim-core-sdk` 的 iOS 构建链路、SwiftPM 分发形态、文档
-结论状态：`SOURCE_COMPLETE` + `CI_PENDING`（本地无 Xcode/Go，真实构建必须在 macOS Runner 执行）
+结论状态：`CI_PASS` — 真实构建已跑通（run 50977181025，commit `fe2edc4`）
 
 ## 1. 问题（根因）
 
@@ -55,23 +55,33 @@ go build -tags aim_sdk -trimpath -buildmode=c-archive -o libaim_sdk.a ./capi
 
 ## 4. 验证状态（如实）
 
-| 项 | 状态 | 说明 |
+CI run `50977181025`（commit `fe2edc4`，`macos-latest`，8m33s）全部步骤成功：
+
+| 步骤 | 结果 | 说明 |
 | --- | --- | --- |
-| Python 校验脚本 | 已实测 | 对已知坏产物（macOS dylib）输出 `platforms={'macOS': 1}`、退出码 3；对合成 ar 归档解析正常；`--json` 输出干净 |
-| workflow YAML | 已校验 | PyYAML 解析通过，8 个 job |
-| 脚本内嵌 Python | 已实测 | modulemap 去 `link`、build-info 生成均在本地跑通 |
-| bash 脚本 | 未执行 | 本机 Windows 无 bash（WSL 不可用），仅人工核对 |
-| Go iOS 编译 | 未执行 | 本机无 Go/Xcode |
-| XCFramework / dist 包 | 未产出 | 需 macOS Runner |
-| SwiftPM 编译 dist 包 | 未执行 | CI 里作为 `continue-on-error` 自检步骤 |
+| build iOS xcframework + dist package | success | device/simulator 切片编译 + xcframework + dist 包 + zip |
+| verify artifact platform / arch / minos | success | 校验脚本通过：切片是 iOS/iOS Simulator，架构齐全，minos ≥ 16 |
+| compile-check the dist package for iOS simulator | success | **dist 包用 `xcodebuild -scheme AIMSDK` 真实编译通过**（binaryTarget + 门面 + LiveKit 全部链路打通） |
+| build C ABI (host macOS) / swift test | success | 宿主 dylib 与 Swift 门面单测仍可跑 |
+| upload iOS SDK artifact | success | `aim-sdk-ios-xcframework`（88 MB，含 dist zip + 校验和 + xcframework zip） |
 
-因此：**不能声称产物已验证可用**，只能声称构建方式与校验门禁已就位。
+artifact：`aim-sdk-ios-xcframework`（保留 30 天）与 `aim-sdk-macos-dylib`（14 天，仅测试用）。
 
-## 5. 待执行（需授权）
+过程中的两次失败与修正（记录以免重犯）：
 
-1. 提交并 push 到 `liaozhimingandy/aim-sdk-core`，触发 `ios-xcframework` job；
-2. 看 job 日志里的 `verify-apple-staticlib.py` 输出（应为 `platforms={'iOS': N}` / `{'iOS Simulator': N}`）；
-3. 下载 `aim-sdk-ios-xcframework` artifact，把 `dist/aim-sdk-ios-<ver>/` 放进 App 仓库，替换当前
-   `chat-ios/sdk/` 的手工 vendored 包，确认 App 构建不再编译 Go SDK。
+1. `verify-apple-staticlib.py` 只按 `!<arch>` 头部名字解析成员，遇到 BSD ar 的 `#1/<len>`
+   长文件名格式会把成员当"非 Mach-O"，导致 `macho_members=0` → 退出码 2。
+   已改为同时支持 BSD/GNU 长名编码，并对成员数据做 magic 兜底扫描。
+2. macOS runner 排队不稳：两个 macOS job 并行时排队 15 分钟会被取消。
+   已把 `macos-test` 与 `ios-xcframework` 合并成单个 `ios` job，只占一个 macOS 并发名额。
+3. Actions step 日志在未登录状态下不可见、大日志会被截断（`go build` 报错可达上千行）。
+   现在 `go build` 输出写文件，失败只把末尾 60 行打到 stderr；CI 再把末尾 9 行转成
+   `::error::` annotation（可用 API 读），完整末尾写入 job summary。
 
-未做（也未经授权）：push、打 tag、建 Release、发布 SwiftPM 仓库。
+## 5. 下一步（App 侧）
+
+1. 下载 artifact `aim-sdk-ios-xcframework`，解压后取 `aim-sdk-ios-<ver>/`；
+2. 放进 App 仓库（例如把 `chat-ios/sdk/` 的手工 vendored 包换成这份正式发布包）；
+3. 之后 App 构建只链接 `AIMCore.xcframework`，不再需要 Go / cgo，也不用重新编译 SDK。
+
+未做（也未经授权）：打 tag、建 Release、发布 SwiftPM 仓库。

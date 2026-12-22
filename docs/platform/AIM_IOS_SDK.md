@@ -7,8 +7,10 @@
 由 `scripts/build-ios-xcframework.sh` 在 macOS 上一次构建好。App 侧只链接这份预编译产物，
 **不会、也不需要**在 App 构建时重新编译 Go SDK（无需 Go / cgo 工具链）。
 
-> 验证状态：本仓库 CI（GitHub Actions `macos-latest`）负责构建与切片校验，命令见第 11 节；
-> 当前开发机为 Windows，无 Xcode/swift，本地未执行 `swift build`。
+> 验证状态：已由 CI（GitHub Actions `macos-latest`）真实构建并校验通过 ——
+> run `50977181025`（commit `fe2edc4`）：切片平台/架构/`minos` 校验通过，
+> 并且 dist 发布包用 `xcodebuild -scheme AIMSDK -destination 'generic/platform=iOS Simulator'`
+> 真实编译通过。产物见 artifact `aim-sdk-ios-xcframework`。
 
 ## 1. 获取产物
 
