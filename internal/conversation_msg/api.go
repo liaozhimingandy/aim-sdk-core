@@ -13,8 +13,8 @@ import (
 
 	"github.com/aim-im/aim-tools/errs"
 
-	"aim/aim-sdk-core/internal/third/file"
 	"aim/aim-sdk-core/aim_sdk_callback"
+	"aim/aim-sdk-core/internal/third/file"
 	"aim/aim-sdk-core/pkg/common"
 	"aim/aim-sdk-core/pkg/constant"
 	"aim/aim-sdk-core/pkg/content_type"
@@ -693,18 +693,30 @@ func (c *Conversation) sendMessageToServer(ctx context.Context, s *sdk_struct.Ms
 	s.SendTime = sendMsgResp.SendTime
 	s.Status = constant.MsgStatusSendSuccess
 	s.ServerMsgID = sendMsgResp.ServerMsgID
-	go func() {
-		//remove media cache file
-		for _, file := range delFiles {
-			err := os.Remove(file)
-			if err != nil {
-				log.ZError(ctx, "delete temp File is failed", err, "filePath", file)
+	clientMsgID := sendMsgResp.ClientMsgID
+	if clientMsgID == "" {
+		clientMsgID = s.ClientMsgID
+	}
+	s.ClientMsgID = clientMsgID
+	// 必须先同步把本地消息状态与发送队列落库，再返回给上层触发 OnSuccess 回调。
+	// 这条路径的调用 ctx 在本次发送调用返回后会被取消（JNI worker 用的是逐次调用 ctx），
+	// 之前放在 goroutine 里的异步更新会拿到已取消的 ctx 导致数据库更新与删除发送记录全部失败；
+	// 单聊还能靠服务端回推补状态，群聊没有己方回推，重登后就会被 checkSendingMessage 标成发送失败。
+	c.updateMsgStatusAndTriggerConversation(ctx, clientMsgID, sendMsgResp.ServerMsgID, sendMsgResp.SendTime, constant.MsgStatusSendSuccess, s, lc, isOnlineOnly)
+	// 临时媒体文件清理不影响发送结果，异步执行即可；不要复用可能被取消的 ctx 记录错误日志。
+	if len(delFiles) > 0 {
+		cleanupCtx := context.WithoutCancel(ctx)
+		go func(files []string) {
+			//remove media cache file
+			for _, file := range files {
+				err := os.Remove(file)
+				if err != nil {
+					log.ZError(cleanupCtx, "delete temp File is failed", err, "filePath", file)
+				}
+				// log.ZDebug(ctx, "remove temp file:", "file", file)
 			}
-			// log.ZDebug(ctx, "remove temp file:", "file", file)
-		}
-
-		c.updateMsgStatusAndTriggerConversation(ctx, sendMsgResp.ClientMsgID, sendMsgResp.ServerMsgID, sendMsgResp.SendTime, constant.MsgStatusSendSuccess, s, lc, isOnlineOnly)
-	}()
+		}(delFiles)
+	}
 	return s, nil
 
 }
