@@ -270,10 +270,21 @@ RESULT: ok
 
 | job | 产出 | 用途 |
 | --- | --- | --- |
-| `ios-xcframework` | `aim-sdk-ios-xcframework`（zip + sha256 + xcframework） | **iOS App 用它** |
-| `macos-test` | `aim-sdk-macos-dylib` | 仅 macOS 上 `swift test` 跑 Swift 门面单测 |
+| `ios` | `aim-sdk-ios-xcframework`（zip + sha256 + xcframework）；同 job 内还产出 `aim-sdk-macos-dylib` 并跑 `swift test` | **iOS App 用它**；macOS dylib 只用于 Swift 门面单测，不能当 iOS 产物发布 |
 
-两个 job 分开是刻意的：macOS 宿主 dylib 不能再被当成 iOS 产物发布（旧版 `ios` job 的缺陷）。
+两个产物合并到同一个 `ios` job 是刻意的：macOS 宿主 dylib 不能再被当成 iOS 产物发布（旧版 `ios` job 的缺陷），
+而 macOS runner 并发名额紧张，拆成两个 job 会互相挤占、排队超时被取消（2026-12-22 实测）。
+
+### 11.5 产物体积与 GitHub 上限
+
+`libaim_sdk.a` 未剥离符号时，模拟器 fat 切片约 **101 MiB**，超过 GitHub 单文件 100 MiB 上限，
+App 仓库无法把发布包入库（只能退回"每次构建重编 Go Core"）。
+
+因此 `scripts/build-ios-staticlib.sh` 默认给 `go build` 加 `-ldflags=-s -w`（2026-12-22 起）：
+
+- Go 的 pclntab 保留，panic 栈照常解析函数名/行号；
+- 需要完整调试符号（例如 `dlv`/`lldb` 深入 Go 运行时）时用 `GO_LDFLAGS= ./scripts/build-ios-staticlib.sh`；
+- 构建脚本会打印各切片与 zip 体积，CI 日志里可直接核对是否仍在限制内。
 
 ## 12. 版本与升级
 
