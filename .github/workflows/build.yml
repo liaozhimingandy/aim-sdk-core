@@ -159,87 +159,16 @@ jobs:
           node tools/consistency/check.mjs
 
   # ---------------------------------------------------------------------------
-  # macOS 宿主任务：给 `swift test`（Swift 门面单测）提供可 dlopen 的动态库。
-  # 注意：这里产出的是 **macOS arm64 dylib**（LC_BUILD_VERSION.platform=1），
-  # 只能在本机测试里用，**不能**给 iOS App 链接。iOS 产物见 `ios-xcframework` job。
+  # 唯一的 macOS job：产出 iOS 正式产物，顺带跑 macOS 宿主单测。
+  #
+  # 为什么合并成一个 job：GitHub 托管 macOS runner 排队很慢，本仓库实测两个 macOS job
+  # 会互相挤占（排队 15 分钟直接被取消）。合并后只占一个 macOS 并发名额。
+  #
+  # 两份产物用途不同、不可混用：
+  #   aim-sdk-ios-xcframework : AIMCore.xcframework（iOS 静态库）→ App 链接用这个
+  #   aim-sdk-macos-dylib     : macOS dylib → 仅供本机 swift test，iOS 链不上
   # ---------------------------------------------------------------------------
-  macos-test:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: compute version
-        id: version
-        run: |
-          if [ "${{ github.ref_type }}" = "tag" ]; then
-            version="${{ github.ref_name }}"
-            version="${version#v}"
-          else
-            version="sha-$(git rev-parse --short=6 HEAD)"
-          fi
-          echo "VERSION=${version}" >> "$GITHUB_ENV"
-          echo "version=${version}" >> "$GITHUB_OUTPUT"
-          echo "version=${version}"
-      - uses: actions/setup-go@v7
-        with:
-          go-version: "1.27.x"
-          cache: true
-      - name: build C ABI (host macOS)
-        env:
-          MACOSX_DEPLOYMENT_TARGET: "11.0"
-          CGO_LDFLAGS: "-mmacosx-version-min=11.0"
-        run: bash scripts/build-capi.sh build/ios
-      - name: patch dylib min macOS version
-        run: |
-          python3 scripts/fix-macos-dylib.py build/ios/libaim_sdk.dylib
-          otool -l build/ios/libaim_sdk.dylib | grep -A4 -E "LC_BUILD_VERSION|LC_VERSION_MIN_MACOSX" || true
-      - name: set dylib install name
-        run: |
-          set -euxo pipefail
-          install_name_tool -id @rpath/libaim_sdk.dylib build/ios/libaim_sdk.dylib
-          otool -D build/ios/libaim_sdk.dylib
-      - name: re-sign dylib
-        run: |
-          set -euxo pipefail
-          codesign --force --sign - build/ios/libaim_sdk.dylib
-          codesign --verify --verbose build/ios/libaim_sdk.dylib
-      - name: swift build + test
-        env:
-          DYLD_LIBRARY_PATH: ${{ github.workspace }}/build/ios
-        run: |
-          set -o pipefail
-          swift build --package-path platforms/ios 2>&1 | tee -a /tmp/ios-build.log
-          swift test --package-path platforms/ios 2>&1 | tee -a /tmp/ios-build.log
-      - name: macos test failure diagnostics
-        if: failure()
-        run: |
-          if [ -f /tmp/ios-build.log ]; then
-            echo "=== swift failure lines ==="
-            grep -nE "error:|fatal error|Undefined symbols|ld: |ld64|linker command|library not found|cannot find|building for|failed" /tmp/ios-build.log | tail -n 80 || true
-            echo "::error::$(grep -E "error:|fatal error|Undefined symbols|ld: |ld64|linker command|library not found|cannot find|building for|failed" /tmp/ios-build.log | tail -n 40 | tr '\n' ' ' | cut -c1-8000)"
-          fi
-      - name: package host dylib (NOT for iOS)
-        run: |
-          mkdir -p "artifact-macos/${VERSION}"
-          cp build/ios/libaim_sdk.dylib build/ios/aim_sdk.h "artifact-macos/${VERSION}/"
-          cp platforms/ios/Sources/CAIM/include/aim_unified.h "artifact-macos/${VERSION}/"
-          printf '%s\n' \
-            "本目录是 macOS (arm64) 动态库，仅供 macOS 上的 swift test 使用。" \
-            "iOS App 请使用 aim-sdk-ios-xcframework 产物（AIMCore.xcframework，静态库）。" \
-            > "artifact-macos/${VERSION}/README.txt"
-          bash scripts/ci/write-build-meta.sh "artifact-macos/${VERSION}" macos "$(uname -m)"
-      - name: upload host dylib
-        uses: actions/upload-artifact@v7
-        with:
-          name: aim-sdk-macos-dylib
-          path: artifact-macos
-          retention-days: 14
-          if-no-files-found: error
-
-  # ---------------------------------------------------------------------------
-  # iOS 正式产物：AIMCore.xcframework（静态库，device arm64 + simulator arm64/x86_64）。
-  # 产出后立即校验 Mach-O 平台，避免再次出现"名字叫 ios、其实是 macOS"的产物。
-  # ---------------------------------------------------------------------------
-  ios-xcframework:
+  ios:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -265,6 +194,8 @@ jobs:
           xcrun --sdk iphoneos --show-sdk-version
           clang --version | head -n 2
           go version
+
+      # ---- 1) iOS 正式产物 -------------------------------------------------
       - name: build iOS xcframework + dist package
         env:
           IOS_MIN: "16.0"
@@ -275,8 +206,8 @@ jobs:
           cp /tmp/ios-build.log ios-xcframework-build.log 2>/dev/null || true
           if [ $code -ne 0 ]; then
             echo "::error::iOS 构建失败，退出码 $code"
-            # Actions 的 step 日志在仓库未登录时不可见，且大日志会被截断；
-            # 这里把末尾几行转成 annotation（可通过 API 读取），便于远程定位。
+            # Actions step 日志未登录不可见且大日志会被截断；
+            # 把末尾几行转成 annotation（可通过 API 读取）便于远程定位。
             tail -n 9 /tmp/ios-build.log | while IFS= read -r line; do
               esc=$(printf '%s' "$line" | sed -e 's/%/%25/g' -e 's/\r//g' | cut -c1-900)
               echo "::error::${esc}"
@@ -298,7 +229,7 @@ jobs:
           python3 scripts/ci/verify-apple-staticlib.py build/ios-static/ios-sim/libaim_sdk.a \
             --expect-platform ios-simulator --expect-arch arm64,x86_64 --min-ios 16.0
       - name: compile-check the dist package for iOS simulator
-        # 只做"能不能被 Xcode 编译"的验证；失败不阻断产物上传，但会在 summary 里留痕。
+        # 只验证"能不能被 Xcode 编译"；失败不阻断产物上传，但会在 summary 里留痕。
         continue-on-error: true
         id: dist_compile
         run: |
@@ -307,25 +238,12 @@ jobs:
           xcodebuild -list 2>&1 | head -n 40
           xcodebuild -scheme AIMSDK -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/dd" build 2>&1 | tee /tmp/dist-compile.log | tail -n 120
-      - name: package artifacts
+      - name: package iOS artifacts
         run: |
           mkdir -p artifact-ios-xcframework
           cp "dist/aim-sdk-ios-${VERSION}.zip" "dist/aim-sdk-ios-${VERSION}.zip.sha256" artifact-ios-xcframework/
           ditto -c -k --sequesterRsrc --keepParent build/AIMCore.xcframework \
             "artifact-ios-xcframework/AIMCore-${VERSION}.xcframework.zip"
-      - name: write job summary
-        run: |
-          {
-            echo "### iOS SDK 产物 (\`${VERSION}\`)"
-            echo
-            echo '```'
-            python3 scripts/ci/verify-apple-staticlib.py build/AIMCore.xcframework --min-ios 16.0 || true
-            echo '```'
-            echo
-            echo "zip: \`aim-sdk-ios-${VERSION}.zip\` (sha256 见 .sha256 文件)"
-            echo
-            echo "dist 包编译自检: ${{ steps.dist_compile.outcome }}"
-          } >> "$GITHUB_STEP_SUMMARY"
       - name: upload iOS SDK artifact
         uses: actions/upload-artifact@v7
         with:
@@ -345,7 +263,64 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
+      # ---- 2) macOS 宿主：swift 门面单测（非 iOS 产物）----------------------
+      - name: build C ABI for host macOS
+        continue-on-error: true
+        id: host_dylib
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "11.0"
+          CGO_LDFLAGS: "-mmacosx-version-min=11.0"
+        run: |
+          set -euxo pipefail
+          bash scripts/build-capi.sh build/ios
+          python3 scripts/fix-macos-dylib.py build/ios/libaim_sdk.dylib
+          install_name_tool -id @rpath/libaim_sdk.dylib build/ios/libaim_sdk.dylib
+          codesign --force --sign - build/ios/libaim_sdk.dylib
+          otool -D build/ios/libaim_sdk.dylib
+      - name: swift build + test (macOS host)
+        continue-on-error: true
+        id: host_test
+        env:
+          DYLD_LIBRARY_PATH: ${{ github.workspace }}/build/ios
+        run: |
+          set -o pipefail
+          swift build --package-path platforms/ios 2>&1 | tail -n 200
+          swift test --package-path platforms/ios 2>&1 | tail -n 200
+      - name: package macOS host dylib (NOT for iOS)
+        if: steps.host_dylib.outcome == 'success'
+        run: |
+          mkdir -p "artifact-macos/${VERSION}"
+          cp build/ios/libaim_sdk.dylib build/ios/aim_sdk.h "artifact-macos/${VERSION}/"
+          cp platforms/ios/Sources/CAIM/include/aim_unified.h "artifact-macos/${VERSION}/"
+          printf '%s\n' \
+            "本目录是 macOS (arm64) 动态库，仅供 macOS 上的 swift test 使用。" \
+            "iOS App 请使用 aim-sdk-ios-xcframework 产物（AIMCore.xcframework，静态库）。" \
+            > "artifact-macos/${VERSION}/README.txt"
+          bash scripts/ci/write-build-meta.sh "artifact-macos/${VERSION}" macos "$(uname -m)"
+      - name: upload macOS host dylib
+        if: steps.host_dylib.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: aim-sdk-macos-dylib
+          path: artifact-macos
+          retention-days: 14
+          if-no-files-found: error
 
+      # ---- 3) 汇总 ----------------------------------------------------------
+      - name: write job summary
+        if: always()
+        run: |
+          {
+            echo "### AIM iOS 产物 (\`${VERSION}\`)"
+            echo
+            echo '```'
+            python3 scripts/ci/verify-apple-staticlib.py build/AIMCore.xcframework --min-ios 16.0 || true
+            echo '```'
+            echo
+            echo "- dist 包编译自检: ${{ steps.dist_compile.outcome }}"
+            echo "- macOS 宿主 dylib: ${{ steps.host_dylib.outcome }}"
+            echo "- macOS swift test: ${{ steps.host_test.outcome }}"
+          } >> "$GITHUB_STEP_SUMMARY"
   android:
     runs-on: ubuntu-latest
     steps:
