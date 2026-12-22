@@ -1,6 +1,6 @@
 {
   "name": "@aim-im/sdk-web",
-  "version": "26.12.1-beta",
+  "version": "27.0.0-beta",
   "description": "AIM SDK for Web: Go Core (WASM) + TypeScript API + LiveKit media",
   "license": "Apache-2.0",
   "type": "module",

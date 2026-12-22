@@ -3,7 +3,7 @@ package im.aim.sdk
 /** AIM 跨语言协议常量，唯一真源是 Go 的 bindings/unified/protocol.go。 */
 object AIMProtocol {
     const val VERSION = "aim.v1"
-    const val SDK_VERSION = "26.12.1-beta"
+    const val SDK_VERSION = "27.0.0-beta"
 
     val METHODS: List<String> = listOf(
         "client.status",

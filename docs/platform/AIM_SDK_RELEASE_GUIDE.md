@@ -6,12 +6,12 @@
 
 | 平台 | 包 | 版本 | 产物 | 对应 Core |
 |------|----|------|------|-----------|
-| Core (Go) | `aim/aim-sdk-core` | git tag `v26.12.1-beta` | Go module | 自身 |
-| Web | `@aim-im/sdk-web` | `26.12.1-beta` | `.tgz`（`dist/` + `wasm/`） | `aim-core v26.12.1-beta` |
-| iOS | `AIMSDK` Swift Package | `26.12.1-beta` | 源码包 + `AIMCore.xcframework` | 同上 |
-| Android | `im.aim:aim-sdk` | `26.12.1-beta` | `.aar` | 同上 |
-| Flutter | `aim_sdk_flutter` | `26.12.1-beta` | pub 包 | 同上 |
-| RN | `@aim-im/sdk-react-native` | `26.12.1-beta` | npm 包（`dist/` + `android/` + `ios/`） | 同上 |
+| Core (Go) | `aim/aim-sdk-core` | git tag `v27.0.0-beta` | Go module | 自身 |
+| Web | `@aim-im/sdk-web` | `27.0.0-beta` | `.tgz`（`dist/` + `wasm/`） | `aim-core v27.0.0-beta` |
+| iOS | `AIMSDK` Swift Package | `27.0.0-beta` | 源码包 + `AIMCore.xcframework` | 同上 |
+| Android | `im.aim:aim-sdk` | `27.0.0-beta` | `.aar` | 同上 |
+| Flutter | `aim_sdk_flutter` | `27.0.0-beta` | pub 包 | 同上 |
+| RN | `@aim-im/sdk-react-native` | `27.0.0-beta` | npm 包（`dist/` + `android/` + `ios/`） | 同上 |
 
 规则：
 - 协议版本 `aim.v1` 只在破坏性变更时升级；41 方法 / 22 错误码 / 31 事件为当前基线。
@@ -62,7 +62,7 @@
 ## 5. 发布流程（人工批准）
 
 1. **许可证闸门**：`reports/AIM_LICENSE_DECISION_REQUIRED.md` 中 D1–D4 全部关闭。
-2. 冻结 Core，打 tag `v26.12.1-beta`。
+2. 冻结 Core，打 tag `v27.0.0-beta`。
 3. CI 全平台 Job 结果汇总，任一 `BLOCKED` 的平台不得进入正式发布清单。
 4. 产物附 `LICENSE`、`NOTICE`、`THIRD_PARTY_NOTICES.md`、`SHA256SUMS`。
 5. 先发私有 registry（npm 私服 / Maven 私服 / Swift 私有仓库 / pub 私有源）灰度。
@@ -81,7 +81,7 @@ npm install @aim-im/sdk-web livekit-client
 npm install @aim-im/sdk-react-native @livekit/react-native livekit-client
 
 # Android (Gradle)
-implementation("im.aim:aim-sdk:26.12.1-beta")
+implementation("im.aim:aim-sdk:27.0.0-beta")
 
 # iOS (SwiftPM，内置发布包)
 #   1) 取 dist/aim-sdk-ios-<version>/ 放进 App 仓库（如 sdk/aim-sdk-ios）
@@ -90,7 +90,7 @@ implementation("im.aim:aim-sdk:26.12.1-beta")
 
 # Flutter
 dependencies:
-  aim_sdk_flutter: ^26.12.1-beta
+  aim_sdk_flutter: ^27.0.0-beta
 ```
 
 ## 7. 许可证与分发义务

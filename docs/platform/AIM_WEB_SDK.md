@@ -1,6 +1,6 @@
 # AIM Web SDK（`@aim-im/sdk-web`）
 
-版本：`26.12.1-beta` / 协议 `aim.v1`
+版本：`27.0.0-beta` / 协议 `aim.v1`
 技术栈：Go Core → WASM（`wasm/p7d`）+ TypeScript 封装 + `livekit-client` 媒体。
 
 ## 1. 安装
@@ -162,7 +162,7 @@ node scripts/browser-e2e.mjs       # 真实服务端 + Edge headless
 ## 13. 发布
 
 ```bash
-npm pack                          # 生成 @aim-im/sdk-web-26.12.1-beta
+npm pack                          # 生成 @aim-im/sdk-web-27.0.0-beta
 ```
 
 发布前须知：包 `license` 字段目前为 `Apache-2.0`，但其内含的 Go Core 为 **AGPL-3.0**，二者不一致，见最终报告「许可证风险」，未擅自改动。

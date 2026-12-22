@@ -1,6 +1,6 @@
 # AIM SDK Core QR / Invite 邀请模块
 
-版本：`26.12.1-beta`（协议 `aim.v1`）
+版本：`27.0.0-beta`（协议 `aim.v1`）
 
 QR / Invite 模块为 Android、iOS、Web、React Native、Flutter 提供统一的二维码邀请能力。业务规则、Token 生成、有效期、使用次数和好友/入群流程全部由 `aim-server` 的 QR 服务负责；SDK 负责统一模型、本地输入校验、HTTP 调用、错误透传与跨平台协议分发。
 

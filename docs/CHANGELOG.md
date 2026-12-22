@@ -6,8 +6,14 @@
 
 - 模块路径：`aim/aim-sdk-core`
 - 协议版本：`aim.v1`（41 方法 / 22 错误码 / 全量事件清单见 `bindings/unified/protocol.go`）
-- 版本号格式：`<主>.<次>.<修订>[-阶段]`，当前 `26.12.1-beta`
+- 版本号格式：`<主>.<次>.<修订>[-阶段]`，当前 `27.0.0-beta`
 - 版本唯一定义：`version/version.go` 的 `Base` 常量；`version/version` 文件与其保持同值，测试强制校验
+
+## 27.0.0-beta（2026-12-22）
+
+- 封版升级：SDK Core、WASM、Android AAR、iOS/Flutter/RN/Node 元数据统一升级到 `27.0.0-beta`。
+- 包含 QR / Invite 邀请能力与协议实现（个人二维码、群二维码、扫码识别、邀请链接解析）。
+- 保留已发布 `v26.12.1-beta-candidate` 与 `v26.12.0-beta` 历史标签。
 
 ## 26.12.1-beta（2026-12-17）
 

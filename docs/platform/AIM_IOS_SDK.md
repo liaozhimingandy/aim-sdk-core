@@ -1,6 +1,6 @@
 # AIM iOS SDK（Swift）
 
-版本：`26.12.1-beta` / 协议 `aim.v1`
+版本：`27.0.0-beta` / 协议 `aim.v1`
 结构：Go Core → C ABI（`aim_unified_*`）→ Swift 门面 `AIMSDK`；媒体由 LiveKit Swift SDK 承担。
 
 **产物形态**：`AIMCore.xcframework`（**静态库**，切片 `ios-arm64` + `ios-arm64_x86_64-simulator`），
@@ -213,7 +213,7 @@ client.installLifecycle()   // 注册通知：进入后台关摄像头，回前�
 # 需要 macOS + Xcode（含 iPhoneOS SDK）
 make ios                              # 等价于下面这行
 bash scripts/build-ios-xcframework.sh # 版本号缺省为 sha-<commit>
-bash scripts/build-ios-xcframework.sh 26.12.1-beta
+bash scripts/build-ios-xcframework.sh 27.0.0-beta
 ```
 
 输出：`build/AIMCore.xcframework`、`dist/aim-sdk-ios-<version>/`、`dist/aim-sdk-ios-<version>.zip`。

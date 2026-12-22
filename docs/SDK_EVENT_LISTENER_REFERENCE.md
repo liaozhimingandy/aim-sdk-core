@@ -1,8 +1,8 @@
-# AIM SDK 事件监听公开参考（26.12.1-beta）
+# AIM SDK 事件监听公开参考（27.0.0-beta）
 
-本文档面向 Go、Android（及后续 iOS / Web）客户端开发者，说明 AIM SDK Core 26.12.1-beta 的事件监听体系：每个 Listener 的用途、事件触发时机、数据结构、注册与注销方式、回调线程、错误处理、重复与丢失语义，以及 Android 使用示例。
+本文档面向 Go、Android（及后续 iOS / Web）客户端开发者，说明 AIM SDK Core 27.0.0-beta 的事件监听体系：每个 Listener 的用途、事件触发时机、数据结构、注册与注销方式、回调线程、错误处理、重复与丢失语义，以及 Android 使用示例。
 
-- SDK 版本：`26.12.1-beta`（运行时 `GetSdkVersion()` 返回 `v26.12.1-beta`）
+- SDK 版本：`27.0.0-beta`（运行时 `GetSdkVersion()` 返回 `v27.0.0-beta`）
 - 协议版本：`aim.v1`
 - 统一事件名清单：`bindings/unified/protocol.go` 的 `EventNames()`，当前共 **100** 个公开事件，全部唯一。
 - 事件来源：Go Core 业务实现 → `event.Bus` → Go Listener 适配层（`client/*_listener.go`、`client/business_bridges.go`）→ Unified Binding → JNI / Native Bridge → Android AAR → Kotlin `AimSdkEventAdapter` → `SharedFlow` / Listener。
@@ -302,7 +302,7 @@ class ChatEvents(private val manager: AimSdkManager) {
 
 ## 10. 尚未支持的监听能力（不伪造事件）
 
-以下能力在 26.12.1-beta 中**不会**产生事件，客户端不得依赖：
+以下能力在 27.0.0-beta 中**不会**产生事件，客户端不得依赖：
 
 - 消息：取消发送、消息编辑、独立“服务端已接收/对方已送达”事件、群已读回执、消息扩展字段（KV）变化、消息扩展变更/新增/删除。
 - 好友/群：好友申请删除、群申请删除（Core 无 internal 调用触发）。

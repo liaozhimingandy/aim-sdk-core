@@ -1,6 +1,6 @@
 name: aim_sdk_flutter
 description: AIM SDK for Flutter — Dart API over the Go Core C ABI, LiveKit for media.
-version: 26.12.1-beta
+version: 27.0.0-beta
 publish_to: none
 
 environment:

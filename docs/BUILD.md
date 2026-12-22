@@ -38,7 +38,7 @@ GOARCH=amd64 gomobile bind -androidapi 21 -trimpath \
 ```bash
 make ios      # = bash scripts/build-ios-xcframework.sh
 # 指定版本：
-bash scripts/build-ios-xcframework.sh 26.12.1-beta
+bash scripts/build-ios-xcframework.sh 27.0.0-beta
 ```
 
 产出（`c-archive` 静态库，非 dylib）：

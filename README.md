@@ -2,7 +2,7 @@
 
 AIM Core SDK 是 AIM 即时通讯系统的客户端核心库（Go 实现，可经 gomobile 绑定到 Android/iOS）。本仓库以 OpenIM SDK Core 3.8.3 基线代码为初始技术基础，自此由 AIM 独立维护。
 
-- 当前产品版本：`26.12.1-beta`（独立项目基线；唯一来源：`version/version.go` 的 `Base` 常量，SDK 与 Server 共用同一值）；Go 模块路径 `aim/aim-sdk-core`（AIM 内部模块路径，不带版本后缀）
+- 当前产品版本：`27.0.0-beta`（独立项目基线；唯一来源：`version/version.go` 的 `Base` 常量，SDK 与 Server 共用同一值）；Go 模块路径 `aim/aim-sdk-core`（AIM 内部模块路径，不带版本后缀）
 - 基线 Commit：`d6e0b549`（对应上游 tag `v3.8.3-patch.15`）
 - Go：1.27（`go.mod` 声明 go 1.27.0），验证使用 go1.27.5
 - 许可证：AGPL-3.0（继承，详见 `docs/LEGAL_AND_LICENSES.md`）

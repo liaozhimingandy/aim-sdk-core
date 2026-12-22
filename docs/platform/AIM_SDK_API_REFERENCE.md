@@ -1,6 +1,6 @@
 # AIM SDK 统一 API 参考（`aim.v1`）
 
-版本：`26.12.1-beta`（协议 `aim.v1`）
+版本：`27.0.0-beta`（协议 `aim.v1`）
 唯一真源：`bindings/unified/protocol.go` + `core.go`；机器可读清单：`spec/aim-protocol.json`（`go run ./tools/genprotocol`）。
 
 ## 统一模型
