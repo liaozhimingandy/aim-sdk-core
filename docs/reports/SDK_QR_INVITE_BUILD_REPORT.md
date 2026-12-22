@@ -50,19 +50,38 @@ CGO_ENABLED=1 GOOS=android GOARCH=amd64 CC=x64-cc.bat go build -tags aim_sdk -tr
 
 ## 3. iOS XCFramework
 
-**未在本地构建。**
+本地 Windows 环境无法执行 `xcodebuild`；已通过推送后的 GitHub Actions macOS 构建验证。
 
-- 原因：当前环境为 Windows，无 `xcodebuild`。
-- CI 配置：`.github/workflows/build.yml` 的 `ios` job 在 macOS 上运行 `scripts/build-ios-xcframework.sh 26.12.1-beta`，产物命名为 `dist/aim-sdk-ios-26.12.1-beta.zip` 与 `AIMCore-26.12.1-beta.xcframework.zip`，并运行 `AIMProtocolTests`。
-- 状态：等待代码推送后由远程 macOS CI 构建验证；本地不能宣称 XCFramework 已生成。
+- CI 运行：`https://github.com/liaozhimingandy/aim-sdk-core/actions/runs/51033336162`（run #29）
+- 关键步骤结果：
+  - `build iOS xcframework + dist package`：success；
+  - `verify artifact platform / arch / minos`：success；
+  - `compile-check the dist package for iOS simulator`：success；
+  - `swift build + test (macOS host)`：success；
+  - `upload iOS SDK artifact`：success。
+- 远程产物：`aim-sdk-ios-xcframework`，51,046,456 字节，GitHub artifact digest `sha256:85ab12c61171b792d651ecb58f55047dc7bb2617512a3159fccfc36dea740799`。
+- 产物按工作流命名为 `dist/aim-sdk-ios-26.12.1-beta.zip` 与 `AIMCore-26.12.1-beta.xcframework.zip`，可在上述 CI 页面下载。
 
-## 4. 其他受影响产物
+## 4. 远程构建其他产物
+
+同一次 GitHub Actions 运行还生成了（artifact digest 为 GitHub 计算的压缩包摘要）：
+
+| Artifact | 大小 | Digest |
+|---|---|---|
+| `aim-sdk-android-aar` | 50,481,378 | `sha256:3bebb84e524172bc4e60b3f3a780b575f62ad228e91518ee17f02572342270ba` |
+| `aim-sdk-ios-xcframework` | 51,046,456 | `sha256:85ab12c61171b792d651ecb58f55047dc7bb2617512a3159fccfc36dea740799` |
+| `aim-sdk-web-tgz` | 7,562,928 | `sha256:159f613b0750bbbbfab7b28481af616ef92e40ce3c80c50a185856c2576af31c` |
+| `aim-sdk-react-native-tgz` | 3,944 | `sha256:19bb78cac8a10e68861827dd7d5e84ba1be77e748623c95296318051e25689ae` |
+| `aim-sdk-flutter-tgz` | 9,869 | `sha256:9a46bbea726d90b7e83ccd5835dd51f31e643f47db375de23bb5187de59671b5` |
+| `aim-sdk-wasm` | 7,527,841 | `sha256:0259d051a40cf26c9648b94421572eefffaed877b3916b1555d3935f3519ed39` |
+
+## 5. 其他受影响产物
 
 - `spec/aim-protocol.json` 已通过 `go run ./tools/genprotocol` 更新（76 方法、32 错误码）。
 - Web/RN/Flutter 协议文件已更新并通过一致性检查；本任务未在本地生成 Web wasm/RN/Flutter 二进制产物。
 - Android AAR 未替换 `D:\temp\im\chat\core\aim-sdk\libs` 中的客户端旧产物（Android 业务仓库不在本任务范围内，待客户端接入时更新）。
 
-## 5. 产物校验汇总
+## 6. 产物校验汇总
 
 | 产物 | 本地状态 | 校验 |
 |---|---|---|
@@ -70,5 +89,5 @@ CGO_ENABLED=1 GOOS=android GOARCH=amd64 CC=x64-cc.bat go build -tags aim_sdk -tr
 | Android arm64-v8a `.so` | 已生成 | 22.86 MB，符号已检查 |
 | Android armeabi-v7a `.so` | 已生成 | 22.15 MB，符号已检查 |
 | Android x86_64 `.so` | 已生成 | 24.33 MB，符号已检查 |
-| iOS XCFramework | 未生成 | Windows 环境阻塞，待 macOS CI |
+| iOS XCFramework | 远程 CI 已生成 | 51.05 MB，Swift 单测通过，artifact digest 已记录 |
 | `spec/aim-protocol.json` | 已更新 | consistency check 通过 |

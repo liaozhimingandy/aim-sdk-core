@@ -62,6 +62,6 @@ API Gateway -> aim-server /qr/*
 
 ## 5. 未完成与限制
 
-- iOS 的 `xcodebuild` / XCFramework 构建无法在当前 Windows 环境执行，依赖推送后的 macOS CI（`build.yml` 的 `ios` job）。
+- iOS 本地 Windows 无法执行 `xcodebuild`，已由推送后的 macOS CI 完成 XCFramework 构建、iOS Simulator 编译校验和 Swift 单测；详见构建报告。
 - 真实 API Gateway 联调受当前环境 DNS 与测试账号限制，未完成；详见测试报告。
 - 未在 Android/iOS UI 中新增任何二维码页面或修改既有 UI（按任务范围禁止）。

@@ -95,7 +95,12 @@ CONSISTENCY OK
 ### iOS
 
 - Swift 源码已修改：`AIMProtocol.swift`、`AIMModels.swift`、`AIMClient.swift`、`AIMProtocolTests.swift`。
-- 当前为 Windows 环境，无 `xcodebuild`/Swift 编译器，无法在本地编译或生成 XCFramework；需由推送后的 macOS CI 构建验证。
+- 本机为 Windows，无法本地执行 `xcodebuild`；推送后 GitHub Actions macOS `ios` job 已运行并通过关键步骤：
+  - `build iOS xcframework + dist package` success；
+  - `compile-check the dist package for iOS simulator` success；
+  - `swift build + test (macOS host)` success；
+  - `upload iOS SDK artifact` success（`aim-sdk-ios-xcframework`，51,046,456 字节）。
+- 远程构建记录：`https://github.com/liaozhimingandy/aim-sdk-core/actions/runs/51033336162`。
 - `node tools/consistency/check.mjs` 已确认 `AIMProtocol.swift` 方法与错误码数量、名称与 Go 规范一致（76/76、32/32）。
 
 ### Web / React Native / Flutter
@@ -105,5 +110,5 @@ CONSISTENCY OK
 
 ## 5. 结论
 
-- Go 核心、API 封装、统一分发、协议一致性和 Android 构建验证通过。
-- iOS XCFramework、真实 Server 联调尚未完成，因此整体状态为 `AIM_SDK_CORE_QR_INVITE_PARTIAL_WAITING_FOR_ACCEPTANCE`，不虚报完成。
+- Go 核心、API 封装、统一分发、协议一致性、Android 本地构建与 iOS 远程 XCFramework 构建/单测均已通过。
+- 真实 Server 联调尚未完成，因此整体状态为 `AIM_SDK_CORE_QR_INVITE_PARTIAL_WAITING_FOR_ACCEPTANCE`，不虚报完成。补齐 API Gateway 联调后可重新验收。
