@@ -112,6 +112,9 @@ rm -f "$ZIP_PATH"
 ZIP_SHA="$(shasum -a 256 "$ZIP_PATH" | awk '{print $1}')"
 echo "$ZIP_SHA  $(basename "$ZIP_PATH")" > "$ZIP_PATH.sha256"
 
+echo "==> 打包结果体积"
+ls -lh "$ZIP_PATH" "$DIST_DIR/AIMCore.xcframework"/*/libaim_sdk.a
+
 cat <<EOF
 
 iOS SDK 产物已生成

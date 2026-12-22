@@ -20,6 +20,12 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT_DIR="${1:-$ROOT/build/ios-static}"
 IOS_MIN="${IOS_MIN:-16.0}"
 GO_TAGS="${GO_TAGS:-aim_sdk}"
+# 默认剥掉符号表与 DWARF（-s -w）：
+#   * 静态库会随 App 一起分发，未剥离时模拟器 fat 切片约 101 MiB，
+#     GitHub 单文件上限 100 MiB，产物无法提交进 App 仓库（也不再需要随包传调试符号）；
+#   * Go 的 pclntab 仍保留，panic 栈照样能解析出函数名/行号；
+#   * 需要带完整符号排查时：GO_LDFLAGS="" ./scripts/build-ios-staticlib.sh
+GO_LDFLAGS="${GO_LDFLAGS--s -w}"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
   echo "此脚本只能在 macOS 上运行（需要 Xcode SDK 与 cgo）。" >&2
@@ -50,6 +56,7 @@ build_slice() {
     go build \
       -tags "$GO_TAGS" \
       -trimpath \
+      -ldflags="$GO_LDFLAGS" \
       -buildmode=c-archive \
       -o "${outdir}/libaim_sdk_${goarch}.a" \
       ./capi
@@ -83,5 +90,9 @@ lipo -info "$OUT_DIR/ios-device/libaim_sdk.a"
 lipo -info "$OUT_DIR/ios-sim/libaim_sdk.a"
 python3 "$ROOT/scripts/ci/verify-apple-staticlib.py" "$OUT_DIR/ios-device/libaim_sdk.a" --expect-platform ios
 python3 "$ROOT/scripts/ci/verify-apple-staticlib.py" "$OUT_DIR/ios-sim/libaim_sdk.a" --expect-platform ios-simulator
+
+echo "==> 产物体积"
+ls -lh "$OUT_DIR/ios-device/libaim_sdk.a" "$OUT_DIR/ios-sim/libaim_sdk.a"
+echo "    （GitHub 单文件上限 100 MiB；iOS SDK 发布包里两个切片都要单独入库，需各自远小于该值）"
 
 echo "OK: $OUT_DIR"
