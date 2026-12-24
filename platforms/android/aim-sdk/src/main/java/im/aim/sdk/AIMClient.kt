@@ -104,7 +104,65 @@ class UserApi internal constructor(private val core: AIMCore) {
         if (ex != null) args.put("ex", ex)
         core.callRaw("user.updateSelfInfo", args)
     }
+
+    /**
+     * 读取当前登录用户自己的公开用户名。
+     * [AIMUserNameState.userName] 为空串表示未设置（平台展示"未设置"），不是错误。
+     */
+    suspend fun userName(): AIMUserNameState {
+        val obj = core.callRaw("user.getUserName")
+        return AIMUserNameState(
+            userName = obj.optString("userName"),
+            set = obj.optBoolean("set") || obj.optString("userName").isNotEmpty(),
+            normalized = obj.optString("normalized"),
+        )
+    }
+
+    /**
+     * 设置或修改当前登录用户的用户名；[userName] 传空串表示清除（释放用户名）。
+     * 唯一性、格式与保留字由服务端校验，失败时原用户名保持不变。
+     */
+    suspend fun setUserName(userName: String): AIMUserNameState {
+        val obj = core.callRaw("user.setUserName", JSONObject().put("userName", userName))
+        return AIMUserNameState(
+            userName = obj.optString("userName"),
+            set = obj.optString("userName").isNotEmpty(),
+            normalized = obj.optString("normalized"),
+        )
+    }
+
+    /** 用户名可用性检查（交互辅助）；[AIMUserNameCheck.reason] 为 invalid_format/taken/reserved/empty。 */
+    suspend fun checkUserName(userName: String): AIMUserNameCheck {
+        val obj = core.callRaw("user.checkUserName", JSONObject().put("userName", userName))
+        return AIMUserNameCheck(
+            available = obj.optBoolean("available"),
+            reason = obj.optString("reason"),
+            normalized = obj.optString("normalized"),
+        )
+    }
+
+    /** 按用户名精确搜索用户；未命中返回 null（服务端不做模糊扫描）。 */
+    suspend fun findByUserName(userName: String): AIMUserProfile? {
+        val obj = core.callRaw("user.searchByUserName", JSONObject().put("userName", userName))
+        if (!obj.optBoolean("found")) return null
+        val user = obj.optJSONObject("user") ?: return null
+        return AIMUserProfile.from(user)
+    }
 }
+
+/** 当前用户的用户名状态；[set] 为 false 表示未设置。 */
+data class AIMUserNameState(
+    val userName: String,
+    val set: Boolean,
+    val normalized: String = "",
+)
+
+/** 用户名可用性检查结果；[available] 为 false 时 [reason] 说明原因。 */
+data class AIMUserNameCheck(
+    val available: Boolean,
+    val reason: String,
+    val normalized: String,
+)
 
 class ImApi internal constructor(private val core: AIMCore) {
     suspend fun sendText(recvID: String, text: String): AIMMessage {

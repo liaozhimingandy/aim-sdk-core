@@ -31,6 +31,7 @@ func TestMethodNamesStable(t *testing.T) {
 	required := []string{
 		"client.status", "auth.login", "auth.logout", "client.close",
 		"user.getUsersInfo", "user.updateSelfInfo",
+		"user.getUserName", "user.setUserName", "user.checkUserName", "user.searchByUserName",
 		"im.sendText", "im.history", "im.conversations", "im.friends", "im.groups",
 		"im.friendApplications", "im.addFriend", "im.updateFriend", "im.blacklist",
 		"im.groupsInfo", "im.groupMembers", "im.createGroup", "im.updateGroup",

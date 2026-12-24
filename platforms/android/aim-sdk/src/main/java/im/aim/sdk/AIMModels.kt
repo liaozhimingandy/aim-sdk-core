@@ -233,6 +233,8 @@ data class AIMUserProfile(
     val faceURL: String = "",
     val createTime: Long = 0,
     val ex: String = "",
+    /** 公开用户名；空串表示该用户未设置用户名（昵称与用户名是两件事）。 */
+    val userName: String = "",
 ) {
     companion object {
         fun from(o: JSONObject): AIMUserProfile = AIMUserProfile(
@@ -241,6 +243,7 @@ data class AIMUserProfile(
             faceURL = o.optString("faceURL"),
             createTime = o.optLong("createTime"),
             ex = o.optString("ex"),
+            userName = o.optString("userName"),
         )
 
         fun list(arr: JSONArray?): List<AIMUserProfile> {

@@ -198,3 +198,43 @@ public struct AIMInviteListResult: Decodable, Sendable {
 public struct AIMInviteRevokeResult: Decodable, Sendable {
     public let revoked: Bool
 }
+
+// MARK: - 公开用户名（user_name）
+
+/// 当前用户的用户名状态；`set == false` 或空串表示未设置。
+public struct AIMUserNameState: Decodable, Sendable {
+    public let userName: String
+    public let set: Bool
+    public let normalized: String?
+
+    private enum CodingKeys: String, CodingKey { case userName, set, normalized }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let name = try c.decodeIfPresent(String.self, forKey: .userName) ?? ""
+        self.userName = name
+        self.set = (try c.decodeIfPresent(Bool.self, forKey: .set)) ?? !name.isEmpty
+        self.normalized = try c.decodeIfPresent(String.self, forKey: .normalized)
+    }
+}
+
+/// 用户名可用性检查结果；`reason` 取值 invalid_format / taken / reserved / empty。
+public struct AIMUserNameCheck: Decodable, Sendable {
+    public let available: Bool
+    public let reason: String
+    public let normalized: String?
+}
+
+/// 用户名精确搜索到的用户公开资料（不含 account_id、手机号、邮箱）。
+public struct AIMPublicUser: Decodable, Sendable {
+    public let userID: String
+    public let nickname: String?
+    public let faceURL: String?
+    public let ex: String?
+    public let userName: String?
+}
+
+public struct AIMUserNameSearchResult: Decodable, Sendable {
+    public let found: Bool
+    public let user: AIMPublicUser?
+}

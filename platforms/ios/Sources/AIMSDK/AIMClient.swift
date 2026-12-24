@@ -137,6 +137,31 @@ public struct UserNamespace: Sendable {
     public func `self`() async throws -> AIMIdentity {
         try await core.call("user.self", as: AIMIdentity.self)
     }
+
+    /// 读取当前登录用户自己的公开用户名；`set == false` 表示未设置（空状态，不是错误）。
+    public func userName() async throws -> AIMUserNameState {
+        try await core.call("user.getUserName", as: AIMUserNameState.self)
+    }
+
+    /// 设置或修改当前登录用户的用户名；传空串表示清除（释放该用户名）。
+    /// 唯一性、格式与保留字由服务端校验，失败时原用户名保持不变。
+    public func setUserName(_ userName: String) async throws -> AIMUserNameState {
+        try await core.call("user.setUserName", args: ["userName": userName], as: AIMUserNameState.self)
+    }
+
+    /// 用户名可用性检查（交互辅助），最终以 setUserName 的数据库唯一约束为准。
+    public func checkUserName(_ userName: String) async throws -> AIMUserNameCheck {
+        try await core.call("user.checkUserName", args: ["userName": userName], as: AIMUserNameCheck.self)
+    }
+
+    /// 按用户名精确搜索用户；未命中返回 nil（服务端不做模糊扫描）。
+    public func findByUserName(_ userName: String) async throws -> AIMPublicUser? {
+        let result: AIMUserNameSearchResult = try await core.call(
+            "user.searchByUserName", args: ["userName": userName], as: AIMUserNameSearchResult.self
+        )
+        guard result.found else { return nil }
+        return result.user
+    }
 }
 
 public struct AuthNamespace: Sendable {

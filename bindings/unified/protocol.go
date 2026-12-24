@@ -180,6 +180,10 @@ func MethodNames() []string {
 		"user.self",
 		"user.getUsersInfo",
 		"user.updateSelfInfo",
+		"user.getUserName",
+		"user.setUserName",
+		"user.checkUserName",
+		"user.searchByUserName",
 
 		"im.sendText",
 		"im.sendMessage",

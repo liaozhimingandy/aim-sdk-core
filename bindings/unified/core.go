@@ -481,6 +481,37 @@ func (c *Core) dispatch(ctx context.Context, inst *instance, method, argsJSON st
 		}
 		return marshal(map[string]interface{}{"ok": true})
 
+	// ---- 公开用户名（user_name）：可空、全局唯一、大小写不敏感 ----
+	case "user.getUserName":
+		return cli.IM().GetMyUserName(ctx)
+
+	case "user.setUserName":
+		var in struct {
+			UserName string `json:"userName"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "user.setUserName args: "+err.Error())
+		}
+		return cli.IM().SetMyUserName(ctx, in.UserName)
+
+	case "user.checkUserName":
+		var in struct {
+			UserName string `json:"userName"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "user.checkUserName args: "+err.Error())
+		}
+		return cli.IM().CheckUserName(ctx, in.UserName)
+
+	case "user.searchByUserName":
+		var in struct {
+			UserName string `json:"userName"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "user.searchByUserName args: "+err.Error())
+		}
+		return cli.IM().SearchUserByUserName(ctx, in.UserName)
+
 	case "im.friendApplications":
 		return cli.IM().FriendApplications(ctx)
 

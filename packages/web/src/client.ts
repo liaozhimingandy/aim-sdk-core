@@ -560,3 +560,29 @@ export class AIMClient {
     }
   }
 }
+
+/** 公开用户名状态（set=false 表示未设置）。 */
+export interface AIMUserNameState {
+  userName: string;
+  set: boolean;
+  normalized?: string;
+}
+
+/** 用户名可用性检查结果。 */
+export interface AIMUserNameCheck {
+  available: boolean;
+  reason: string;
+  normalized?: string;
+}
+
+/** 用户名精确搜索结果（只含公开字段）。 */
+export interface AIMUserNameSearchResult {
+  found: boolean;
+  user?: {
+    userID: string;
+    nickname?: string;
+    faceURL?: string;
+    ex?: string;
+    userName?: string;
+  };
+}
