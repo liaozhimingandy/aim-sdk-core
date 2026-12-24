@@ -9,7 +9,9 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  # write 仅用于把 Android AAR 发布到 release：Actions artifact 下载需要登录，
+  # 公开仓库的 release 资产可匿名拉取，便于本机/其他仓库直接取最新 AAR。
+  contents: write
 
 env:
   GOFLAGS: -mod=readonly
@@ -469,6 +471,25 @@ jobs:
           path: artifact-android
           retention-days: 14
           if-no-files-found: error
+      # artifact 下载需要登录；把 AAR 同步到固定的 sdk-latest release，
+      # 便于客户端仓库用固定 URL 直接拉取（公开仓库资产无需认证）。
+      - name: publish AAR to sdk-latest release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ env.VERSION }}
+        run: |
+          set -euo pipefail
+          src="artifact-android/${VERSION}/aim-sdk-release.aar"
+          test -s "$src"
+          if ! gh release view sdk-latest >/dev/null 2>&1; then
+            gh release create sdk-latest \
+              --title "SDK 最新构建（Android AAR）" \
+              --notes "main 分支每次成功构建后自动更新，仅供客户端联调取用。"
+          fi
+          cp "$src" aim-sdk-release.aar
+          printf '%s\n' "version=${VERSION}" "sha=${GITHUB_SHA}" "built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" > aim-sdk-release.txt
+          gh release upload sdk-latest aim-sdk-release.aar aim-sdk-release.txt --clobber
 
   flutter:
     needs: [gate]
