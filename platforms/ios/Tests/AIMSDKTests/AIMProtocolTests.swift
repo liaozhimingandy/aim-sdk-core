@@ -3,7 +3,7 @@ import XCTest
 
 final class AIMProtocolTests: XCTestCase {
     func testMethodTableMatchesGoProtocol() {
-        XCTAssertEqual(AIMProtocol.methods.count, 76)
+        XCTAssertEqual(AIMProtocol.methods.count, 80)
         XCTAssertEqual(AIMProtocol.methods.first, "client.status")
         XCTAssertEqual(AIMProtocol.methods.last, "rtc.group.mediaState")
         XCTAssertEqual(Set(AIMProtocol.methods).count, AIMProtocol.methods.count)
