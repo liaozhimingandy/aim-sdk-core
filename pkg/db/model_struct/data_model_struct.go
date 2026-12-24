@@ -152,6 +152,8 @@ type LocalUser struct {
 	Ex               string `gorm:"column:ex;type:varchar(1024)" json:"ex"`
 	AttachedInfo     string `gorm:"column:attached_info;type:varchar(1024)" json:"attachedInfo"`
 	GlobalRecvMsgOpt int32  `gorm:"column:global_recv_msg_opt" json:"globalRecvMsgOpt"`
+	// UserName 是用户自定义公开用户名（可空、全局唯一、大小写不敏感）。空串表示未设置。
+	UserName string `gorm:"column:user_name;type:varchar(32)" json:"userName"`
 }
 
 func (LocalUser) TableName() string {
@@ -308,6 +310,8 @@ type LocalStranger struct {
 	Ex               string `gorm:"column:ex;type:varchar(1024)" json:"ex"`
 	AttachedInfo     string `gorm:"column:attached_info;type:varchar(1024)" json:"attachedInfo"`
 	GlobalRecvMsgOpt int32  `gorm:"column:global_recv_msg_opt" json:"globalRecvMsgOpt"`
+	// UserName 是用户自定义公开用户名（可空、全局唯一、大小写不敏感）。空串表示未设置。
+	UserName string `gorm:"column:user_name;type:varchar(32)" json:"userName"`
 }
 
 func (LocalStranger) TableName() string {

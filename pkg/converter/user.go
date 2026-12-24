@@ -17,6 +17,7 @@ func ServerUserToLocal(info *sdkws.UserInfo) *model_struct.LocalUser {
 		CreateTime:       info.CreateTime,
 		Ex:               info.Ex,
 		GlobalRecvMsgOpt: info.GlobalRecvMsgOpt,
+		UserName:         info.UserName,
 	}
 }
 
@@ -30,5 +31,6 @@ func LocalUserToPublic(user *model_struct.LocalUser) *sdk_struct.PublicUser {
 		FaceURL:    user.FaceURL,
 		Ex:         user.Ex,
 		CreateTime: user.CreateTime,
+		UserName:   user.UserName,
 	}
 }

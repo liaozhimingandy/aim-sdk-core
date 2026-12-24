@@ -37,9 +37,13 @@ import (
 func OperationIDGenerator() string {
 	return strconv.FormatInt(time.Now().UnixNano()+int64(rand.Uint32()), 10)
 }
+
+// GetMsgID 生成客户端消息主键 client_msg_id。
+// AIM ID Standard 1.0：统一 UUIDv7（32 位小写十六进制、毫秒时间有序、不可预测）。
+// 旧实现是 MD5(纳秒 + sendID + 随机)，各端各写一套，重试时无法稳定复用同一个幂等键。
+// sendID 仅为兼容既有调用签名保留，不再参与生成（避免把用户信息编码进主键）。
 func GetMsgID(sendID string) string {
-	t := Int64ToString(GetCurrentTimestampByNano())
-	return Md5(t + sendID + Int64ToString(rand.Int63n(GetCurrentTimestampByNano())))
+	return NewUUIDv7()
 }
 func Md5(s string) string {
 	h := md5.New()

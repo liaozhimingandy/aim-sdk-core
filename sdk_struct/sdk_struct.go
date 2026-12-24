@@ -380,4 +380,6 @@ type PublicUser struct {
 	FaceURL    string `json:"faceURL"`
 	Ex         string `json:"ex"`
 	CreateTime int64  `json:"createTime"`
+	// UserName 是用户自定义公开用户名，空串表示未设置（客户端展示"未设置"）。
+	UserName string `json:"userName"`
 }
