@@ -23,7 +23,21 @@ const (
 	OutgoingFile     OutgoingMessageType = "file"
 	OutgoingLocation OutgoingMessageType = "location"
 	OutgoingQuote    OutgoingMessageType = "quote"
+	OutgoingAtText   OutgoingMessageType = "atText"
+	OutgoingCustom   OutgoingMessageType = "custom"
+	OutgoingSticker  OutgoingMessageType = "sticker"
 )
+
+// OutgoingMention is one structured @ segment in an OutgoingMessageDraft.
+// Start/Length use UTF-16 code units (same as sdk_struct.MentionElem).
+type OutgoingMention struct {
+	Type        string `json:"type"`
+	UserID      string `json:"userID,omitempty"`
+	DisplayName string `json:"displayName,omitempty"`
+	Start       int32  `json:"start"`
+	Length      int32  `json:"length"`
+	Order       int32  `json:"order"`
+}
 
 // OutgoingMessageDraft is the typed message input accepted by SendMessageDraft.
 // ClientMsgID is assigned by the SDK builder exactly once; callers never provide it.
@@ -40,10 +54,41 @@ type OutgoingMessageDraft struct {
 	Latitude     float64             `json:"latitude,omitempty"`
 	// QuoteMessage is the JSON object of the message being quoted.
 	QuoteMessage json.RawMessage `json:"quoteMessage,omitempty"`
+	// Mentions is required for OutgoingAtText and rejected for other types.
+	Mentions []OutgoingMention `json:"mentions,omitempty"`
+	// CustomData / CustomExtension / CustomDescription are used by OutgoingCustom.
+	CustomData        string `json:"customData,omitempty"`
+	CustomExtension   string `json:"customExtension,omitempty"`
+	CustomDescription string `json:"customDescription,omitempty"`
+	// Sticker is required for OutgoingSticker and serialized into CustomElem.Data.
+	Sticker *sdk_struct.StickerPayload `json:"sticker,omitempty"`
+	// Location metadata used by OutgoingLocation. All optional; coordinateSystem
+	// defaults to WGS84 because Android/iOS location APIs report WGS84 fixes.
+	LocationName       string  `json:"locationName,omitempty"`
+	LocationAddress    string  `json:"locationAddress,omitempty"`
+	CoordinateSystem   string  `json:"coordinateSystem,omitempty"`
+	HorizontalAccuracy float64 `json:"horizontalAccuracy,omitempty"`
+	LocationType       string  `json:"locationType,omitempty"`
 }
 
 // ErrUnsupportedMessageType is returned when an injected runtime cannot build a draft type.
 var ErrUnsupportedMessageType = errors.New("aim client: unsupported outgoing message type")
+
+// normalizeCoordinateSystem canonicalizes the coordinate system tag. An empty value
+// means "not specified" and defaults to WGS84 (what Android/iOS location APIs report).
+// Unknown values return "" so the caller can reject them instead of guessing.
+func normalizeCoordinateSystem(raw string) string {
+	switch strings.ToUpper(strings.TrimSpace(raw)) {
+	case "", "WGS84", "WGS-84":
+		return "WGS84"
+	case "GCJ02", "GCJ-02":
+		return "GCJ02"
+	case "BD09", "BD-09", "BD09LL":
+		return "BD09"
+	default:
+		return ""
+	}
+}
 
 type messageDraftCreator interface {
 	CreateMessage(ctx context.Context, draft OutgoingMessageDraft) (string, error)
@@ -127,10 +172,34 @@ func (r *legacyIMRuntime) CreateMessage(ctx context.Context, draft OutgoingMessa
 			return "", core.NewError(core.KindInvalidArgument, 0, r.opID, "path is required for file", nil)
 		}
 		name := draft.FileName
-		if name == "" { name = draft.Path }
+		if name == "" {
+			name = draft.Path
+		}
 		msg, err = conv.CreateFileMessageFromFullPath(opCtx, draft.Path, name)
 	case OutgoingLocation:
+		if draft.Latitude < -90 || draft.Latitude > 90 || draft.Longitude < -180 || draft.Longitude > 180 {
+			return "", core.NewError(core.KindInvalidArgument, 0, r.opID, "location out of range", nil)
+		}
+		coord := normalizeCoordinateSystem(draft.CoordinateSystem)
+		if coord == "" {
+			return "", core.NewError(core.KindInvalidArgument, 0, r.opID, "unsupported coordinateSystem", nil)
+		}
 		msg, err = conv.CreateLocationMessage(opCtx, draft.Description, draft.Longitude, draft.Latitude)
+		if err == nil && msg != nil && msg.LocationElem != nil {
+			// Metadata rides on the existing location element; the base three fields
+			// keep the exact same meaning so old clients keep rendering correctly.
+			msg.LocationElem.Name = strings.TrimSpace(draft.LocationName)
+			msg.LocationElem.Address = strings.TrimSpace(draft.LocationAddress)
+			msg.LocationElem.CoordinateSystem = coord
+			if draft.HorizontalAccuracy > 0 {
+				msg.LocationElem.HorizontalAccuracy = draft.HorizontalAccuracy
+			}
+			if lt := strings.TrimSpace(draft.LocationType); lt != "" && lt != "static" && lt != "live" {
+				return "", core.NewError(core.KindInvalidArgument, 0, r.opID, "locationType must be static or live", nil)
+			} else if lt != "" {
+				msg.LocationElem.LocationType = lt
+			}
+		}
 	case OutgoingQuote:
 		if strings.TrimSpace(draft.Text) == "" || len(draft.QuoteMessage) == 0 {
 			return "", core.NewError(core.KindInvalidArgument, 0, r.opID, "text and quoteMessage are required for quote", nil)
@@ -140,6 +209,63 @@ func (r *legacyIMRuntime) CreateMessage(ctx context.Context, draft OutgoingMessa
 			return "", core.NewError(core.KindInvalidArgument, 0, r.opID, "quoteMessage is not valid message JSON", e)
 		}
 		msg, err = conv.CreateQuoteMessage(opCtx, draft.Text, &quoted)
+	case OutgoingAtText:
+		if strings.TrimSpace(draft.Text) == "" || len(draft.Mentions) == 0 {
+			return "", core.NewError(core.KindInvalidArgument, 0, r.opID, "text and mentions are required for atText", nil)
+		}
+		mentions := make([]*sdk_struct.MentionElem, 0, len(draft.Mentions))
+		for _, m := range draft.Mentions {
+			mentions = append(mentions, &sdk_struct.MentionElem{
+				Type:        m.Type,
+				UserID:      m.UserID,
+				DisplayName: m.DisplayName,
+				Start:       m.Start,
+				Length:      m.Length,
+				Order:       m.Order,
+			})
+		}
+		var quoted *sdk_struct.MsgStruct
+		if len(draft.QuoteMessage) > 0 {
+			var q sdk_struct.MsgStruct
+			if e := json.Unmarshal(draft.QuoteMessage, &q); e != nil {
+				return "", core.NewError(core.KindInvalidArgument, 0, r.opID, "quoteMessage is not valid message JSON", e)
+			}
+			quoted = &q
+		}
+		msg, err = conv.CreateTextAtMessageWithMentions(opCtx, draft.Text, mentions, quoted)
+	case OutgoingCustom:
+		if strings.TrimSpace(draft.CustomData) == "" {
+			return "", core.NewError(core.KindInvalidArgument, 0, r.opID, "customData is required for custom", nil)
+		}
+		if !json.Valid([]byte(draft.CustomData)) {
+			return "", core.NewError(core.KindInvalidArgument, 0, r.opID, "customData must be valid JSON", nil)
+		}
+		desc := draft.CustomDescription
+		if desc == "" {
+			desc = "[自定义消息]"
+		}
+		msg, err = conv.CreateCustomMessage(opCtx, draft.CustomData, draft.CustomExtension, desc)
+	case OutgoingSticker:
+		if draft.Sticker == nil {
+			return "", core.NewError(core.KindInvalidArgument, 0, r.opID, "sticker payload is required", nil)
+		}
+		payload := *draft.Sticker
+		if payload.CustomType == "" {
+			payload.CustomType = sdk_struct.StickerCustomType
+		}
+		if payload.CustomType != sdk_struct.StickerCustomType || strings.TrimSpace(payload.AssetID) == "" {
+			return "", core.NewError(core.KindInvalidArgument, 0, r.opID, "sticker requires customType=sticker and assetID", nil)
+		}
+		if payload.Schema == 0 {
+			payload.Schema = sdk_struct.StickerSchemaVersion
+		}
+		// New messages never persist temporary URLs; assetID is the stable reference.
+		payload.URL = ""
+		raw, e := json.Marshal(payload)
+		if e != nil {
+			return "", e
+		}
+		msg, err = conv.CreateCustomMessage(opCtx, string(raw), sdk_struct.StickerCustomExt, sdk_struct.StickerDescription)
 	default:
 		return "", fmt.Errorf("%w: %s", ErrUnsupportedMessageType, draft.Type)
 	}

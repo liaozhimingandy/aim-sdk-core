@@ -46,9 +46,20 @@ const (
 
 // uploadHTTPClient reuses connections across parts. Per-part deadlines are
 // supplied by the request context, so the client itself has no global timeout.
-var uploadHTTPClient = newUploadHTTPClient()
+var uploadHTTPClient = newUploadHTTPClient("")
 
-func newUploadHTTPClient() *http.Client {
+// uploadClients caches one upload client per supplied CA bundle. Empty PEM
+// reuses uploadHTTPClient (Go system root pool only).
+var (
+	uploadClientsMu sync.RWMutex
+	uploadClients   = map[string]*http.Client{}
+)
+
+// newUploadHTTPClient builds the multipart-PUT client. A non-empty caPEM starts
+// from the system pool and appends the private roots, mirroring
+// transport.NewStdHTTPClient so presigned object-storage URLs served by a
+// private CA can be reached.
+func newUploadHTTPClient(caPEM string) *http.Client {
 	return transport.NewStdHTTPClient(transport.StdOptions{
 		Timeout:               0,
 		MaxIdleConns:          50,
@@ -56,7 +67,31 @@ func newUploadHTTPClient() *http.Client {
 		IdleConnTimeout:       90 * time.Second,
 		TLSHandshakeTimeout:   5 * time.Second,
 		ExpectContinueTimeout: time.Second,
+		TLSCAPem:              caPEM,
 	})
+}
+
+// uploadClientFor returns the upload client bound to the given CA bundle.
+func uploadClientFor(caPEM string) *http.Client {
+	caPEM = strings.TrimSpace(caPEM)
+	if caPEM == "" {
+		return uploadHTTPClient
+	}
+	uploadClientsMu.RLock()
+	cli, ok := uploadClients[caPEM]
+	uploadClientsMu.RUnlock()
+	if ok {
+		return cli
+	}
+	built := newUploadHTTPClient(caPEM)
+	uploadClientsMu.Lock()
+	if existing, exists := uploadClients[caPEM]; exists {
+		built = existing
+	} else {
+		uploadClients[caPEM] = built
+	}
+	uploadClientsMu.Unlock()
+	return built
 }
 
 type UploadFileReq struct {
@@ -92,6 +127,20 @@ type File struct {
 	partLimit   *third.PartLimitResp
 	mapLocker   sync.Locker
 	uploading   map[string]*lockInfo
+	// tlsCAPem is the private root bundle used when PUT-ing presigned part URLs
+	// that are served over HTTPS by a private CA. Empty keeps the system pool.
+	tlsCAPem string
+}
+
+// SetTLSCAPem installs the private root CA bundle used for presigned part PUTs.
+// Call before uploading; it is safe to call with an empty value (system pool).
+func (f *File) SetTLSCAPem(pem string) {
+	f.tlsCAPem = strings.TrimSpace(pem)
+}
+
+// uploadClient returns the HTTP client bound to this file's CA bundle.
+func (f *File) uploadClient() *http.Client {
+	return uploadClientFor(f.tlsCAPem)
 }
 
 type lockInfo struct {
@@ -226,7 +275,7 @@ func (f *File) UploadFile(ctx context.Context, req *UploadFileReq, cb UploadFile
 				return nil, err
 			}
 			putCtx, cancel := context.WithTimeout(ctx, uploadPartTimeout)
-			putErr = f.doPut(putCtx, uploadHTTPClient, urlval, header, reader, currentPartSize)
+			putErr = f.doPut(putCtx, f.uploadClient(), urlval, header, reader, currentPartSize)
 			cancel()
 			md5val = md5Reader.Md5()
 			if putErr == nil && md5val == partMd5s[i] {
@@ -350,7 +399,7 @@ func (f *File) accessURL(ctx context.Context, req *third.AccessURLReq) (*third.A
 }
 
 func (f *File) doHttpReq(req *http.Request) ([]byte, *http.Response, error) {
-	resp, err := uploadHTTPClient.Do(req)
+	resp, err := f.uploadClient().Do(req)
 	if err != nil {
 		return nil, nil, err
 	}

@@ -365,6 +365,9 @@ func (u *LoginMgr) login(ctx context.Context, userID, token string) error {
 	log.ZDebug(ctx, "NewDataBase ok", "userIDMasked", maskUserID(userID), "login cost time", time.Since(t1))
 	u.user = user.NewUser(u.db, u.loginUserID, u.conversationCh)
 	u.file = file.NewFile(u.db, u.loginUserID)
+	// Media parts are PUT to presigned object-storage URLs, which may be served
+	// by the same private CA as the API; hand the CA bundle to the upload client.
+	u.file.SetTLSCAPem(u.info.TLSCAPem)
 	u.relation = relation.NewFriend(u.loginUserID, u.db, u.user, u.conversationCh)
 
 	u.group = group.NewGroup(u.loginUserID, u.db, u.conversationCh)

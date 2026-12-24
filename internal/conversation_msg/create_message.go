@@ -79,6 +79,36 @@ func (c *Conversation) CreateTextAtMessage(ctx context.Context, text string, use
 	}
 	return &s, nil
 }
+
+// CreateTextAtMessageWithMentions builds a structured AtText message. Mentions are
+// validated as UTF-16 ranges and mirrored into legacy atUserList / atUsersInfo so
+// older clients still render the @ text and server-side @ reminders keep working.
+func (c *Conversation) CreateTextAtMessageWithMentions(ctx context.Context, text string, mentions []*sdk_struct.MentionElem, qs *sdk_struct.MsgStruct) (*sdk_struct.MsgStruct, error) {
+	if text == "" {
+		return nil, errors.New("text can not be empty")
+	}
+	if err := sdk_struct.ValidateMentions(text, mentions); err != nil {
+		return nil, err
+	}
+	atUserList, usersInfo := sdk_struct.BuildAtFields(mentions)
+	s := sdk_struct.MsgStruct{}
+	err := c.initBasicInfo(ctx, &s, constant.UserMsgType, constant.AtText)
+	if err != nil {
+		return nil, err
+	}
+	if qs != nil && qs.ContentType == constant.Quote {
+		qs.ContentType = constant.Text
+		qs.TextElem = &sdk_struct.TextElem{Content: qs.QuoteElem.Text}
+	}
+	s.AtTextElem = &sdk_struct.AtTextElem{
+		Text:         text,
+		AtUserList:   atUserList,
+		AtUsersInfo:  usersInfo,
+		Mentions:     mentions,
+		QuoteMessage: qs,
+	}
+	return &s, nil
+}
 func (c *Conversation) CreateLocationMessage(ctx context.Context, description string, longitude, latitude float64) (*sdk_struct.MsgStruct, error) {
 	s := sdk_struct.MsgStruct{}
 	err := c.initBasicInfo(ctx, &s, constant.UserMsgType, constant.Location)

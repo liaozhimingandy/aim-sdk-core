@@ -7,6 +7,7 @@ public struct AIMConversation: Decodable, Sendable {
     public let showName: String?
     public let unreadCount: Int?
     public let latestMsg: String?
+    public let groupAtType: Int?
 }
 
 /// 历史消息页（旧 SDK 回调结构）。

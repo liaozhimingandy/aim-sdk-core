@@ -198,6 +198,7 @@ data class AIMConversation(
     val draftText: String = "",
     val latestMsg: String = "",
     val latestMsgSendTime: Long = 0,
+    val groupAtType: Int = 0,
 ) {
     companion object {
         fun list(arr: JSONArray?): List<AIMConversation> {
@@ -221,6 +222,7 @@ data class AIMConversation(
             draftText = o.optString("draftText"),
             latestMsg = o.optString("latestMsg"),
             latestMsgSendTime = o.optLong("latestMsgSendTime"),
+            groupAtType = o.optInt("groupAtType"),
         )
     }
 }

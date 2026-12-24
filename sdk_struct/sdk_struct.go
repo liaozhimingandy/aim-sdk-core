@@ -158,11 +158,12 @@ type MergeElem struct {
 }
 
 type AtTextElem struct {
-	Text         string     `json:"text,omitempty"`
-	AtUserList   []string   `json:"atUserList,omitempty"`
-	AtUsersInfo  []*AtInfo  `json:"atUsersInfo,omitempty"`
-	QuoteMessage *MsgStruct `json:"quoteMessage,omitempty"`
-	IsAtSelf     bool       `json:"isAtSelf"`
+	Text         string         `json:"text,omitempty"`
+	AtUserList   []string       `json:"atUserList,omitempty"`
+	AtUsersInfo  []*AtInfo      `json:"atUsersInfo,omitempty"`
+	Mentions     []*MentionElem `json:"mentions,omitempty"`
+	QuoteMessage *MsgStruct     `json:"quoteMessage,omitempty"`
+	IsAtSelf     bool           `json:"isAtSelf"`
 }
 
 type FaceElem struct {
@@ -174,6 +175,13 @@ type LocationElem struct {
 	Description string  `json:"description,omitempty"`
 	Longitude   float64 `json:"longitude"`
 	Latitude    float64 `json:"latitude"`
+	// Optional structured metadata. Older clients ignore unknown fields, so these
+	// stay omitempty and never change the meaning of the base three fields.
+	Name               string  `json:"name,omitempty"`
+	Address            string  `json:"address,omitempty"`
+	CoordinateSystem   string  `json:"coordinateSystem,omitempty"`
+	HorizontalAccuracy float64 `json:"horizontalAccuracy,omitempty"`
+	LocationType       string  `json:"locationType,omitempty"`
 }
 
 type CustomElem struct {
@@ -373,4 +381,3 @@ type PublicUser struct {
 	Ex         string `json:"ex"`
 	CreateTime int64  `json:"createTime"`
 }
-

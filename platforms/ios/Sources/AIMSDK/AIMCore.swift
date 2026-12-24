@@ -13,6 +13,8 @@ public struct AIMConfig: Sendable {
     public var logToStdout: Bool
     /// "remote" 表示媒体由平台（LiveKit）执行；"none" 表示纯 IM。
     public var engine: String
+    /// 可选的自定义根证书 PEM；私有 CA 场景下由 App 内置根证书传入，系统 CA 仍然有效。
+    public var tlsCaPem: String?
 
     public init(
         apiURL: String,
@@ -23,7 +25,8 @@ public struct AIMConfig: Sendable {
         dataDir: String? = nil,
         logLevel: Int? = nil,
         logToStdout: Bool = false,
-        engine: String = "remote"
+        engine: String = "remote",
+        tlsCaPem: String? = nil
     ) {
         self.apiURL = apiURL
         self.wsURL = wsURL
@@ -34,6 +37,7 @@ public struct AIMConfig: Sendable {
         self.logLevel = logLevel
         self.logToStdout = logToStdout
         self.engine = engine
+        self.tlsCaPem = tlsCaPem
     }
 
     func jsonObject() -> [String: Any] {
@@ -48,6 +52,7 @@ public struct AIMConfig: Sendable {
         if let deviceID { obj["deviceID"] = deviceID }
         if let dataDir { obj["dataDir"] = dataDir }
         if let logLevel { obj["logLevel"] = logLevel }
+        if let tlsCaPem, !tlsCaPem.isEmpty { obj["tlsCaPem"] = tlsCaPem }
         return obj
     }
 }

@@ -95,7 +95,12 @@ func (c *Conversation) markConversationMessageAsRead(ctx context.Context, conver
 		}
 	}
 
-	if err := c.db.UpdateColumnsConversation(ctx, conversationID, map[string]interface{}{"unread_count": 0}); err != nil {
+	updateArgs := map[string]interface{}{"unread_count": 0}
+	if conversation.ConversationType == constant.ReadGroupChatType || conversation.ConversationType == constant.WriteGroupChatType {
+		// Reading the whole conversation also clears the server-persisted @ reminder.
+		updateArgs["group_at_type"] = 0
+	}
+	if err := c.db.UpdateColumnsConversation(ctx, conversationID, updateArgs); err != nil {
 		log.ZError(ctx, "UpdateColumnsConversation err", err, "conversationID", conversationID)
 	}
 	log.ZDebug(ctx, "update columns sucess")
