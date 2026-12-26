@@ -849,6 +849,50 @@ func (c *Core) dispatch(ctx context.Context, inst *instance, method, argsJSON st
 		}
 		return cli.IM().UploadFile(ctx, in.Path, in.Name, in.ContentType)
 
+	case "im.addReaction":
+		var in struct {
+			ConversationID string `json:"conversationID"`
+			MessageID      string `json:"messageID"`
+			Emoji          string `json:"emoji"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.MessageID == "" || in.Emoji == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.addReaction requires messageID and emoji")
+		}
+		res, err := cli.IM().AddReaction(ctx, in.ConversationID, in.MessageID, in.Emoji)
+		if err != nil {
+			return "", err
+		}
+		return marshal(res)
+
+	case "im.removeReaction":
+		var in struct {
+			ConversationID string `json:"conversationID"`
+			MessageID      string `json:"messageID"`
+			Emoji          string `json:"emoji"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.MessageID == "" || in.Emoji == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.removeReaction requires messageID and emoji")
+		}
+		res, err := cli.IM().RemoveReaction(ctx, in.ConversationID, in.MessageID, in.Emoji)
+		if err != nil {
+			return "", err
+		}
+		return marshal(res)
+
+	case "im.reactionList":
+		var in struct {
+			ConversationID string   `json:"conversationID"`
+			MessageIDs     []string `json:"messageIDs"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.reactionList args: "+err.Error())
+		}
+		res, err := cli.IM().ListReactions(ctx, in.ConversationID, in.MessageIDs)
+		if err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"items": res})
+
 	case "im.createFriendInvite":
 		res, err := cli.IM().CreateFriendInvite(ctx)
 		if err != nil {
