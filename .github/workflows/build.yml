@@ -330,6 +330,24 @@ jobs:
           path: artifact-ios-xcframework
           retention-days: 30
           if-no-files-found: error
+      # 与 Android AAR 同理：Actions artifact 下载要登录，公开仓库的 release 资产可匿名拉取，
+      # 这样 chat-ios 之类客户端仓库能直接用固定 URL vendor 最新 XCFramework。
+      - name: publish iOS xcframework to sdk-latest release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          src="dist/aim-sdk-ios-${VERSION}.zip"
+          test -s "$src"
+          if ! gh release view sdk-latest >/dev/null 2>&1; then
+            gh release create sdk-latest \
+              --title "SDK 最新构建（Android AAR / iOS XCFramework）" \
+              --notes "main 分支每次成功构建后自动更新，仅供客户端联调取用。" || true
+          fi
+          cp "$src" aim-sdk-ios-xcframework.zip
+          printf '%s\n' "ios_version=${VERSION}" "ios_sha=${GITHUB_SHA}" "ios_built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" > aim-sdk-ios-xcframework.txt
+          gh release upload sdk-latest aim-sdk-ios-xcframework.zip aim-sdk-ios-xcframework.txt --clobber
       - name: upload failure diagnostics
         if: failure()
         uses: actions/upload-artifact@v7
