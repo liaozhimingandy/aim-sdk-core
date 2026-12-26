@@ -308,15 +308,18 @@ jobs:
           python3 scripts/ci/verify-apple-staticlib.py build/ios-static/ios-sim/libaim_sdk.a \
             --expect-platform ios-simulator --expect-arch arm64,x86_64 --min-ios 16.0
       - name: compile-check the dist package for iOS simulator
-        # 只验证"能不能被 Xcode 编译"；失败不阻断产物上传，但会在 summary 里留痕。
-        continue-on-error: true
+        # 验证"能不能被 Xcode 编译"，并且按 library evolution（BUILD_LIBRARY_FOR_DISTRIBUTION=YES）
+        # 编一遍：宿主 App 开启该设置时，public 类型里的协议 witness（例如 init(from:)）必须是 public，
+        # 否则客户端构建才会炸（iOS 端 `AIMDeviceEventsPage` 就这样漏过一次）。这里失败就阻断发布。
         id: dist_compile
         run: |
           set -o pipefail
           cd "dist/aim-sdk-ios-${VERSION}"
           xcodebuild -list 2>&1 | head -n 40
           xcodebuild -scheme AIMSDK -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$RUNNER_TEMP/dd" build 2>&1 | tee /tmp/dist-compile.log | tail -n 120
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            BUILD_LIBRARY_FOR_DISTRIBUTION=YES \
+            build 2>&1 | tee /tmp/dist-compile.log | tail -n 120
       - name: package iOS artifacts
         run: |
           mkdir -p artifact-ios-xcframework

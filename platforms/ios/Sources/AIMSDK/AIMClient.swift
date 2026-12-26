@@ -277,7 +277,7 @@ public struct AIMDeviceEventsPage: Decodable, Sendable {
     public let events: [AIMDeviceEvent]
     public let serverTime: Int64
 
-    init(from decoder: Decoder) throws {
+    public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         events = try c.decodeIfPresent([AIMDeviceEvent].self, forKey: .events) ?? []
         serverTime = try c.decodeIfPresent(Int64.self, forKey: .serverTime) ?? 0
