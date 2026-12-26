@@ -17,8 +17,9 @@ import (
 // Reaction 不是聊天消息：不写消息表、不占 seq、不计未读。
 
 const (
-	reactionCodeInvalidArgument = "reaction_invalid_argument"
-	maxReactionListMessageIDs   = 100
+	// reactionCodeInvalidArgument 是 SDK 本地入参校验码，与 Server 业务错误码段（1xxx）区分。
+	reactionCodeInvalidArgument int32 = 4101
+	maxReactionListMessageIDs         = 100
 )
 
 // ReactionResult 是 add / remove 的返回：该消息最新的完整汇总。
