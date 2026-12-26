@@ -48,6 +48,8 @@ public final class AIMClient: @unchecked Sendable {
     public let group: GroupNamespace
     public let user: UserNamespace
     public let media: MediaNamespace
+    /// 纯函数命名空间（Token 解析 / 服务地址自愈）。
+    public let util: UtilNamespace
     public let qr: QRNamespace
 
     private let lock = NSLock()
@@ -65,6 +67,7 @@ public final class AIMClient: @unchecked Sendable {
         self.user = UserNamespace(core: core)
         self.media = MediaNamespace(core: core)
         self.qr = QRNamespace(core: core)
+        self.util = UtilNamespace(core: core)
     }
 
     // MARK: 生命周期
@@ -202,6 +205,31 @@ public struct IMNamespace: Sendable {
 
     /// QR / Invite 子 API；同时可通过 `client.qr` 或 `client.im.qr` 访问。
     public var qr: QRNamespace { QRNamespace(core: core) }
+
+    /// 本地消息检索（会话内或全局）。args 为 SearchLocalMessagesParams：
+    /// conversationID（留空=全局）、keywordList、messageTypeList、pageIndex、count 等。
+    /// 检索实现只在 SDK 内（本地 SQLite），端上不要再自己扫消息表。
+    public func searchMessages(_ args: [String: Any]) async throws -> AIMSearchPage {
+        let data = try await core.callRaw("im.searchMessages", args: args)
+        return try AIMSearchPage.decode(data)
+    }
+
+    /// 按会话名检索本地会话。
+    public func searchConversations(keyword: String) async throws -> [AIMSearchConversation] {
+        try await core.call("im.searchConversations", args: ["keyword": keyword], as: [AIMSearchConversation].self)
+    }
+
+    /// 按 SDK 统一口径聚合的未读统计。
+    public func unreadSummary() async throws -> AIMUnreadSummary {
+        try await core.call("im.unreadSummary", as: AIMUnreadSummary.self)
+    }
+
+    /// 提醒策略判定：会话接收选项 / @ 类型 / 前台会话 / 免打扰时段交给 SDK，
+    /// 返回是否弹通知、是否响铃、角标形态（number/dot/none）。
+    public func notificationPolicy(_ args: [String: Any]) async throws -> AIMNotificationDecision {
+        let data = try await core.callRaw("im.notificationPolicy", args: args)
+        return try AIMNotificationDecision.decode(data)
+    }
 
     /// 调用旧注册表里的同步方法；argsJSON 是 JSON 数组字符串（旧 SDK 约定）。
     public func invoke(_ method: String, argsJSON: String = "[]") async throws -> Data {
@@ -412,5 +440,120 @@ public struct GroupNamespace: Sendable {
 
     private func simple(_ method: String, _ callID: String) async throws -> AIMGroupCall {
         try await core.call(method, args: ["callID": callID], as: AIMGroupCall.self)
+    }
+}
+
+/// 端上各写一遍、规则又必须跨端一致的纯函数：Token 声明解析与服务地址自愈。
+/// 对应 Go 侧 bindings/unified/util.go。
+public struct UtilNamespace: Sendable {
+    let core: AIMCore
+
+    /// 解析 Access Token 声明（不验签）：userID / platformID / expiresAtMS / expiresInSeconds。
+    public func parseToken(_ token: String, nowMS: Int64 = 0) async throws -> AIMTokenClaims {
+        try await core.call("util.parseToken", args: ["token": token, "nowMS": nowMS], as: AIMTokenClaims.self)
+    }
+
+    /// 服务地址自愈判定：可达性由端上 TCP 探测后传入，
+    /// 什么算官方域名、哪些内部端口不许直连由 SDK 统一判定。
+    public func healEndpoint(
+        current: String,
+        official: String,
+        currentReachable: Bool,
+        officialReachable: Bool
+    ) async throws -> AIMHealResult {
+        try await core.call(
+            "util.healEndpoint",
+            args: [
+                "current": current,
+                "official": official,
+                "currentReachable": currentReachable,
+                "officialReachable": officialReachable,
+            ],
+            as: AIMHealResult.self
+        )
+    }
+}
+
+public struct AIMTokenClaims: Decodable, Sendable {
+    public let valid: Bool
+    public let userID: String
+    public let platformID: Int
+    public let expiresAtMS: Int64
+    public let expiresInSeconds: Int64
+    public let issuedAtMS: Int64
+    public let error: String?
+}
+
+public struct AIMHealResult: Decodable, Sendable {
+    public let url: String
+    public let changed: Bool
+    public let action: String
+    public let reason: String
+}
+
+public struct AIMSearchMessage: Decodable, Sendable {
+    public let clientMsgID: String
+    public let conversationID: String
+    public let sendID: String
+    public let senderNickname: String
+    public let contentType: Int32
+    public let content: String
+    public let sendTime: Int64
+}
+
+public struct AIMSearchBucket: Decodable, Sendable {
+    public let conversationID: String
+    public let conversationType: Int32
+    public let showName: String
+    public let messageCount: Int
+    public let messageList: [AIMSearchMessage]
+}
+
+public struct AIMSearchPage: Decodable, Sendable {
+    public let totalCount: Int
+    public let searchResultItems: [AIMSearchBucket]
+
+    static func decode(_ data: Data) throws -> AIMSearchPage {
+        let decoder = JSONDecoder()
+        if let page = try? decoder.decode(AIMSearchPage.self, from: data) {
+            return page
+        }
+        // 容忍服务端/旧版本缺字段：以空结果兜底，避免把"没搜到"当成错误。
+        return AIMSearchPage(totalCount: 0, searchResultItems: [])
+    }
+}
+
+public struct AIMSearchConversation: Decodable, Sendable {
+    public let conversationID: String
+    public let showName: String?
+    public let unreadCount: Int32?
+    public let isPinned: Bool?
+}
+
+public struct AIMUnreadConversation: Decodable, Sendable {
+    public let conversationID: String
+    public let unread: Int32
+    public let recvMsgOpt: Int32
+    public let isPinned: Bool
+    public let groupAtType: Int32
+}
+
+public struct AIMUnreadSummary: Decodable, Sendable {
+    public let total: Int32
+    public let mutedTotal: Int32
+    public let remindTotal: Int32
+    public let atMeTotal: Int32
+    public let conversations: [AIMUnreadConversation]
+}
+
+public struct AIMNotificationDecision: Decodable, Sendable {
+    public let notify: Bool
+    public let sound: Bool
+    public let vibrate: Bool
+    public let badgeMode: String
+    public let reason: String
+
+    static func decode(_ data: Data) throws -> AIMNotificationDecision {
+        try JSONDecoder().decode(AIMNotificationDecision.self, from: data)
     }
 }

@@ -19,6 +19,7 @@ class AIMClient private constructor(val core: AIMCore) {
     val rtc = RtcApi(core)
     val group = GroupApi(core)
     val media = MediaApi(core)
+    val util = UtilApi(core)
 
     private var mediaEngine: AIMMediaEngine? = null
 
@@ -427,6 +428,30 @@ class ImApi internal constructor(private val core: AIMCore) {
         return AIMInviteListResult.from(core.callRaw("im.getInviteList", args))
     }
 
+    /**
+     * 本地消息检索（会话内或全局）。args 为 SearchLocalMessagesParams 的 JSON：
+     * conversationID（留空=全局）、keywordList、messageTypeList、pageIndex、count 等。
+     *
+     * 检索实现只在 SDK 内（本地 SQLite），端上不要再自己扫消息表。
+     */
+    suspend fun searchMessages(args: JSONObject): AIMSearchPage =
+        AIMSearchPage.from(core.callRaw("im.searchMessages", args))
+
+    /** 按会话名检索本地会话。 */
+    suspend fun searchConversations(keyword: String): JSONArray =
+        core.callArray("im.searchConversations", JSONObject().put("keyword", keyword))
+
+    /** 按 SDK 统一口径聚合的未读统计（total/mutedTotal/remindTotal/atMeTotal）。 */
+    suspend fun unreadSummary(): AIMUnreadSummary =
+        AIMUnreadSummary.from(core.callRaw("im.unreadSummary"))
+
+    /**
+     * 提醒策略判定：把会话接收选项、@ 类型、前台会话与免打扰时段交给 SDK，
+     * 返回是否弹通知、是否响铃、角标形态（number/dot/none）。
+     */
+    suspend fun notificationPolicy(args: JSONObject): AIMNotificationDecision =
+        AIMNotificationDecision.from(core.callRaw("im.notificationPolicy", args))
+
     /** 调用旧注册表同步方法；argsJson 是 JSON 数组字符串。 */
     suspend fun invoke(method: String, argsJson: String = "[]"): JSONObject =
         core.callRaw("im.invoke", JSONObject().put("method", method).put("args", argsJson))
@@ -530,3 +555,161 @@ private fun emptyToNull(obj: JSONObject): JSONObject? {
 
 private fun objects(arr: JSONArray): List<JSONObject> =
     (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+
+/**
+ * 端上各写一遍、规则又必须跨端一致的纯函数：Token 声明解析与服务地址自愈。
+ * 对应 Go 侧 bindings/unified/util.go。
+ */
+class UtilApi internal constructor(private val core: AIMCore) {
+    /** 解析 Access Token 声明（不验签）：userID/platformID/expiresAtMS/expiresInSeconds。 */
+    suspend fun parseToken(token: String, nowMS: Long = 0): AIMTokenClaims =
+        AIMTokenClaims.from(core.callRaw("util.parseToken", JSONObject().put("token", token).put("nowMS", nowMS)))
+
+    /**
+     * 服务地址自愈判定：可达性由端上 TCP 探测后传入，
+     * 什么算官方域名、哪些内部端口不许直连由 SDK 统一判定。
+     */
+    suspend fun healEndpoint(
+        current: String,
+        official: String,
+        currentReachable: Boolean,
+        officialReachable: Boolean,
+    ): AIMHealResult = AIMHealResult.from(
+        core.callRaw(
+            "util.healEndpoint",
+            JSONObject()
+                .put("current", current)
+                .put("official", official)
+                .put("currentReachable", currentReachable)
+                .put("officialReachable", officialReachable),
+        ),
+    )
+}
+
+data class AIMTokenClaims(
+    val valid: Boolean,
+    val userID: String,
+    val platformID: Int,
+    val expiresAtMS: Long,
+    val expiresInSeconds: Long,
+    val issuedAtMS: Long,
+    val error: String,
+) {
+    companion object {
+        fun from(obj: JSONObject): AIMTokenClaims = AIMTokenClaims(
+            valid = obj.optBoolean("valid"),
+            userID = obj.optString("userID"),
+            platformID = obj.optInt("platformID"),
+            expiresAtMS = obj.optLong("expiresAtMS"),
+            expiresInSeconds = obj.optLong("expiresInSeconds"),
+            issuedAtMS = obj.optLong("issuedAtMS"),
+            error = obj.optString("error"),
+        )
+    }
+}
+
+data class AIMHealResult(
+    val url: String,
+    val changed: Boolean,
+    val action: String,
+    val reason: String,
+) {
+    companion object {
+        fun from(obj: JSONObject): AIMHealResult = AIMHealResult(
+            url = obj.optString("url"),
+            changed = obj.optBoolean("changed"),
+            action = obj.optString("action"),
+            reason = obj.optString("reason"),
+        )
+    }
+}
+
+data class AIMSearchBucket(
+    val conversationID: String,
+    val conversationType: Int,
+    val showName: String,
+    val messageCount: Int,
+    val messages: List<AIMMessage>,
+)
+
+data class AIMSearchPage(
+    val totalCount: Int,
+    val buckets: List<AIMSearchBucket>,
+) {
+    companion object {
+        fun from(obj: JSONObject): AIMSearchPage {
+            val arr = obj.optJSONArray("searchResultItems") ?: JSONArray()
+            val buckets = (0 until arr.length()).mapNotNull { i ->
+                arr.optJSONObject(i)?.let { b ->
+                    val msgs = b.optJSONArray("messageList") ?: JSONArray()
+                    AIMSearchBucket(
+                        conversationID = b.optString("conversationID"),
+                        conversationType = b.optInt("conversationType"),
+                        showName = b.optString("showName"),
+                        messageCount = b.optInt("messageCount"),
+                        messages = (0 until msgs.length()).mapNotNull { j -> msgs.optJSONObject(j)?.let { AIMMessage.from(it) } },
+                    )
+                }
+            }
+            return AIMSearchPage(obj.optInt("totalCount"), buckets)
+        }
+    }
+}
+
+data class AIMUnreadConversation(
+    val conversationID: String,
+    val unread: Int,
+    val recvMsgOpt: Int,
+    val isPinned: Boolean,
+    val groupAtType: Int,
+)
+
+data class AIMUnreadSummary(
+    val total: Int,
+    val mutedTotal: Int,
+    val remindTotal: Int,
+    val atMeTotal: Int,
+    val conversations: List<AIMUnreadConversation>,
+) {
+    companion object {
+        fun from(obj: JSONObject): AIMUnreadSummary {
+            val arr = obj.optJSONArray("conversations") ?: JSONArray()
+            val items = (0 until arr.length()).mapNotNull { i ->
+                arr.optJSONObject(i)?.let { c ->
+                    AIMUnreadConversation(
+                        conversationID = c.optString("conversationID"),
+                        unread = c.optInt("unread"),
+                        recvMsgOpt = c.optInt("recvMsgOpt"),
+                        isPinned = c.optBoolean("isPinned"),
+                        groupAtType = c.optInt("groupAtType"),
+                    )
+                }
+            }
+            return AIMUnreadSummary(
+                total = obj.optInt("total"),
+                mutedTotal = obj.optInt("mutedTotal"),
+                remindTotal = obj.optInt("remindTotal"),
+                atMeTotal = obj.optInt("atMeTotal"),
+                conversations = items,
+            )
+        }
+    }
+}
+
+data class AIMNotificationDecision(
+    val notify: Boolean,
+    val sound: Boolean,
+    val vibrate: Boolean,
+    val badgeMode: String,
+    val reason: String,
+) {
+    companion object {
+        fun from(obj: JSONObject): AIMNotificationDecision = AIMNotificationDecision(
+            notify = obj.optBoolean("notify"),
+            sound = obj.optBoolean("sound"),
+            vibrate = obj.optBoolean("vibrate"),
+            badgeMode = obj.optString("badgeMode", "number"),
+            reason = obj.optString("reason"),
+        )
+    }
+}
