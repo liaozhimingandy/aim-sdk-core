@@ -184,6 +184,19 @@ func TestDecideNotificationRules(t *testing.T) {
 	}
 }
 
+func TestDNDAllDayWhenStartEqualsEnd(t *testing.T) {
+	w := DNDWindow{Enabled: true, StartMinute: 0, EndMinute: 0}
+	for _, hm := range []int{0, 9*60 + 15, 13*60, 23*60 + 45} {
+		if !dndActive(int64(hm)*60_000, w) {
+			t.Fatalf("全天免打扰在 %02d:%02d 应生效", hm/60, hm%60)
+		}
+	}
+	off := DNDWindow{Enabled: false, StartMinute: 0, EndMinute: 0}
+	if dndActive(9*60*60_000, off) {
+		t.Fatal("未开启免打扰时不应生效")
+	}
+}
+
 func TestDNDActiveCrossMidnight(t *testing.T) {
 	w := DNDWindow{Enabled: true, StartMinute: 23 * 60, EndMinute: 7*60 + 30}
 	inWindow := func(hour, minute int) bool {

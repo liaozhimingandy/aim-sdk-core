@@ -316,8 +316,12 @@ func dndActive(nowMS int64, w DNDWindow) bool {
 		return false
 	}
 	start, end := w.StartMinute, w.EndMinute
-	if start < 0 || start >= 24*60 || end < 0 || end >= 24*60 || start == end {
+	if start < 0 || start >= 24*60 || end < 0 || end >= 24*60 {
 		return false
+	}
+	// start == end 表示「全天免打扰」：端上只有开关、没有时段配置时用它表达。
+	if start == end {
+		return true
 	}
 	t := time.UnixMilli(nowMS).UTC()
 	minute := t.Hour()*60 + t.Minute()
