@@ -191,6 +191,32 @@ public struct IMNamespace: Sendable {
         )
     }
 
+    /// 为消息添加回应；返回该消息最新的汇总（幂等由服务端保证）。
+    public func addReaction(conversationID: String, messageID: String, emoji: String) async throws -> AIMReactionResult {
+        let data = try await core.callRaw(
+            "im.addReaction",
+            args: ["conversationID": conversationID, "messageID": messageID, "emoji": emoji]
+        )
+        return try AIMReactionResult.decode(data)
+    }
+
+    /// 取消回应。
+    public func removeReaction(conversationID: String, messageID: String, emoji: String) async throws -> AIMReactionResult {
+        let data = try await core.callRaw(
+            "im.removeReaction",
+            args: ["conversationID": conversationID, "messageID": messageID, "emoji": emoji]
+        )
+        return try AIMReactionResult.decode(data)
+    }
+
+    /// 批量拉取回应汇总：一次最多 100 条消息。
+    public func listReactions(conversationID: String, messageIDs: [String] = []) async throws -> [AIMReactionEntry] {
+        var args: [String: Any] = ["conversationID": conversationID]
+        if !messageIDs.isEmpty { args["messageIDs"] = messageIDs }
+        let data = try await core.callRaw("im.reactionList", args: args)
+        return try AIMReactionPage.decode(data).items
+    }
+
     public func conversations() async throws -> [AIMConversation] {
         try await core.call("im.conversations", as: [AIMConversation].self)
     }
@@ -555,5 +581,74 @@ public struct AIMNotificationDecision: Decodable, Sendable {
 
     static func decode(_ data: Data) throws -> AIMNotificationDecision {
         try JSONDecoder().decode(AIMNotificationDecision.self, from: data)
+    }
+}
+
+/// 单个 emoji 的回应聚合。
+public struct AIMReactionSummary: Sendable, Hashable {
+    public let emoji: String
+    public let count: Int
+    public let userIDs: [String]
+
+    public init(emoji: String, count: Int, userIDs: [String]) {
+        self.emoji = emoji
+        self.count = count
+        self.userIDs = userIDs
+    }
+
+    static func decode(_ raw: Any?) -> [AIMReactionSummary] {
+        guard let list = raw as? [[String: Any]] else { return [] }
+        return list.map {
+            AIMReactionSummary(
+                emoji: $0["emoji"] as? String ?? "",
+                count: $0["count"] as? Int ?? 0,
+                userIDs: $0["userIDs"] as? [String] ?? []
+            )
+        }
+    }
+}
+
+/// add / remove 的返回：该消息最新的完整汇总。
+public struct AIMReactionResult: Sendable, Hashable {
+    public let messageID: String
+    public let reactions: [AIMReactionSummary]
+
+    public init(messageID: String, reactions: [AIMReactionSummary]) {
+        self.messageID = messageID
+        self.reactions = reactions
+    }
+
+    static func decode(_ data: Data) throws -> AIMReactionResult {
+        let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
+        return AIMReactionResult(
+            messageID: obj["messageID"] as? String ?? "",
+            reactions: AIMReactionSummary.decode(obj["reactions"])
+        )
+    }
+}
+
+/// 批量查询里单条消息的汇总。
+public struct AIMReactionEntry: Sendable, Hashable {
+    public let messageID: String
+    public let reactions: [AIMReactionSummary]
+
+    public init(messageID: String, reactions: [AIMReactionSummary]) {
+        self.messageID = messageID
+        self.reactions = reactions
+    }
+}
+
+struct AIMReactionPage {
+    let items: [AIMReactionEntry]
+
+    static func decode(_ data: Data) throws -> AIMReactionPage {
+        let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
+        let raw = obj["items"] as? [[String: Any]] ?? []
+        return AIMReactionPage(items: raw.map {
+            AIMReactionEntry(
+                messageID: $0["messageID"] as? String ?? "",
+                reactions: AIMReactionSummary.decode($0["reactions"])
+            )
+        })
     }
 }

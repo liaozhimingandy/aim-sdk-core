@@ -199,6 +199,38 @@ class ImApi internal constructor(private val core: AIMCore) {
     suspend fun history(conversationID: String, startClientMsgID: String = "", count: Int = 20): AIMMessagePage =
         AIMMessagePage.from(historyRaw(conversationID, startClientMsgID, count))
 
+    /** 为消息添加回应；返回该消息最新的汇总（服务端为准，幂等由服务端保证）。 */
+    suspend fun addReaction(conversationID: String, messageID: String, emoji: String): AIMReactionResult =
+        AIMReactionResult.from(
+            core.callRaw(
+                "im.addReaction",
+                JSONObject()
+                    .put("conversationID", conversationID)
+                    .put("messageID", messageID)
+                    .put("emoji", emoji),
+            ),
+        )
+
+    /** 取消回应；同一用户同一 emoji 只有一行，重复取消不会报错。 */
+    suspend fun removeReaction(conversationID: String, messageID: String, emoji: String): AIMReactionResult =
+        AIMReactionResult.from(
+            core.callRaw(
+                "im.removeReaction",
+                JSONObject()
+                    .put("conversationID", conversationID)
+                    .put("messageID", messageID)
+                    .put("emoji", emoji),
+            ),
+        )
+
+    /** 批量拉取回应汇总：一次最多 100 条消息，返回顺序与入参一致的消息条目。 */
+    suspend fun listReactions(conversationID: String, messageIDs: List<String> = emptyList()): List<AIMReactionEntry> {
+        val args = JSONObject().put("conversationID", conversationID)
+        if (messageIDs.isNotEmpty()) args.put("messageIDs", JSONArray(messageIDs))
+        val obj = core.callRaw("im.reactionList", args)
+        return AIMReactionEntry.list(obj.optJSONArray("items"))
+    }
+
     suspend fun conversations(): List<AIMConversation> =
         AIMConversation.list(core.callArray("im.conversations"))
 
@@ -712,5 +744,61 @@ data class AIMNotificationDecision(
             badgeMode = obj.optString("badgeMode", "number"),
             reason = obj.optString("reason"),
         )
+    }
+}
+
+/** 单个 emoji 的回应聚合。 */
+data class AIMReactionSummary(
+    val emoji: String,
+    val count: Int,
+    val userIDs: List<String>,
+) {
+    companion object {
+        fun list(arr: JSONArray?): List<AIMReactionSummary> {
+            if (arr == null) return emptyList()
+            return (0 until arr.length()).mapNotNull { i ->
+                arr.optJSONObject(i)?.let { obj ->
+                    val ids = obj.optJSONArray("userIDs")
+                    AIMReactionSummary(
+                        emoji = obj.optString("emoji"),
+                        count = obj.optInt("count"),
+                        userIDs = if (ids == null) emptyList() else (0 until ids.length()).map { ids.optString(it) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** add / remove 的返回：该消息最新的完整汇总。 */
+data class AIMReactionResult(
+    val messageID: String,
+    val reactions: List<AIMReactionSummary>,
+) {
+    companion object {
+        fun from(obj: JSONObject): AIMReactionResult = AIMReactionResult(
+            messageID = obj.optString("messageID"),
+            reactions = AIMReactionSummary.list(obj.optJSONArray("reactions")),
+        )
+    }
+}
+
+/** 批量查询里单条消息的汇总。 */
+data class AIMReactionEntry(
+    val messageID: String,
+    val reactions: List<AIMReactionSummary>,
+) {
+    companion object {
+        fun list(arr: JSONArray?): List<AIMReactionEntry> {
+            if (arr == null) return emptyList()
+            return (0 until arr.length()).mapNotNull { i ->
+                arr.optJSONObject(i)?.let { obj ->
+                    AIMReactionEntry(
+                        messageID = obj.optString("messageID"),
+                        reactions = AIMReactionSummary.list(obj.optJSONArray("reactions")),
+                    )
+                }
+            }
+        }
     }
 }
