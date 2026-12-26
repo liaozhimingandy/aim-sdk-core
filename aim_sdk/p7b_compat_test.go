@@ -43,8 +43,8 @@ func TestP7BPublicAPISignatures(t *testing.T) {
 			apiCount++
 		}
 	}
-	if apiCount != 136 {
-		t.Fatalf("legacy business API count = %d, want 136", apiCount)
+	if apiCount != 145 {
+		t.Fatalf("legacy business API count = %d, want 145", apiCount)
 	}
 
 	path := filepath.Join("testdata", "p7b_public_api.golden.txt")
@@ -109,8 +109,8 @@ func collectExportedFuncSignatures(t *testing.T) []string {
 }
 
 func TestP7BInvokeRegistryCompatibility(t *testing.T) {
-	if len(invokeRegistry) != 128 {
-		t.Fatalf("invoke registry size = %d, want 128", len(invokeRegistry))
+	if len(invokeRegistry) != 136 {
+		t.Fatalf("invoke registry size = %d, want 136", len(invokeRegistry))
 	}
 	keys := make([]string, 0, len(invokeRegistry))
 	for k := range invokeRegistry {
@@ -241,3 +241,4 @@ func diffLines(want, got []string) string {
 	}
 	return b.String()
 }
+

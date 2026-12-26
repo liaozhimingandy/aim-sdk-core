@@ -50,6 +50,7 @@ GetAtAllTag func(operationID string) string
 GetBlackList func(callback aim_sdk_callback.Base, operationID string)
 GetConversationIDBySessionType func(operationID string, sourceID string, sessionType int) string
 GetConversationListSplit func(callback aim_sdk_callback.Base, operationID string, offset int, count int)
+GetEphemeralPolicy func(callback aim_sdk_callback.Base, operationID string, conversationID string)
 GetFriendApplicationListAsApplicant func(callback aim_sdk_callback.Base, operationID, req string)
 GetFriendApplicationListAsRecipient func(callback aim_sdk_callback.Base, operationID, req string)
 GetFriendApplicationUnhandledCount func(callback aim_sdk_callback.Base, operationID, req string)
@@ -66,6 +67,7 @@ GetJoinedGroupList func(callback aim_sdk_callback.Base, operationID string)
 GetJoinedGroupListPage func(callback aim_sdk_callback.Base, operationID string, offset, count int32)
 GetLoginStatus func(operationID string) int
 GetLoginUserID func() string
+GetMessageLifecycle func(callback aim_sdk_callback.Base, operationID string, conversationID string, messageID string)
 GetMultipleConversation func(callback aim_sdk_callback.Base, operationID string, conversationIDList string)
 GetOneConversation func(callback aim_sdk_callback.Base, operationID string, sessionType int32, sourceID string)
 GetSdkVersion func() string
@@ -80,6 +82,7 @@ GetTotalUnreadMsgCount func(callback aim_sdk_callback.Base, operationID string)
 GetUserStatus func(callback aim_sdk_callback.Base, operationID string, userIDs string)
 GetUsersInGroup func(callback aim_sdk_callback.Base, operationID string, groupID, userIDList string)
 GetUsersInfo func(callback aim_sdk_callback.Base, operationID string, userIDs string)
+GetViewOnceStatus func(callback aim_sdk_callback.Base, operationID string, conversationID string, messageID string)
 HideAllConversations func(callback aim_sdk_callback.Base, operationID string)
 HideConversation func(callback aim_sdk_callback.Base, operationID string, conversationID string)
 InitSDK func(listener aim_sdk_callback.OnConnListener, operationID string, config string) bool
@@ -99,10 +102,13 @@ MarkMessagesAsReadByMsgID func(callback aim_sdk_callback.Base, operationID strin
 MethodKind func(method string) string
 NetworkStatusChanged func(callback aim_sdk_callback.Base, operationID string)
 NewLoginMgr func() *LoginMgr
+OpenViewOnce func(callback aim_sdk_callback.Base, operationID string, conversationID string, messageID string)
 QuitGroup func(callback aim_sdk_callback.Base, operationID string, groupID string)
+ReconcileEphemeral func(callback aim_sdk_callback.Base, operationID string, conversationID string, messageIDsJSON string)
 RefuseFriendApplication func(callback aim_sdk_callback.Base, operationID string, userIDHandleMsg string)
 RefuseGroupApplication func(callback aim_sdk_callback.Base, operationID string, groupID string, fromUserID string, handleMsg string)
 RemoveBlack func(callback aim_sdk_callback.Base, operationID string, removeUserID string)
+ReportEphemeralRead func(callback aim_sdk_callback.Base, operationID string, conversationID string, messageIDsJSON string)
 RespondStrangerMsgRequest func(callback aim_sdk_callback.Base, operationID string, req string)
 RevokeMessage func(callback aim_sdk_callback.Base, operationID string, conversationID, clientMsgID string)
 SearchConversation func(callback aim_sdk_callback.Base, operationID string, searchParam string)
@@ -110,6 +116,7 @@ SearchFriends func(callback aim_sdk_callback.Base, operationID string, searchPar
 SearchGroupMembers func(callback aim_sdk_callback.Base, operationID string, searchParam string)
 SearchGroups func(callback aim_sdk_callback.Base, operationID string, searchParam string)
 SearchLocalMessages func(callback aim_sdk_callback.Base, operationID string, searchParam string)
+SendEphemeralMessage func(callback aim_sdk_callback.SendMsgCallBack, operationID string, message, recvID, groupID, offlinePushInfo string, isOnlineOnly bool, mode string, durationSeconds int32)
 SendMessage func(callback aim_sdk_callback.SendMsgCallBack, operationID, message, recvID, groupID, offlinePushInfo string, isOnlineOnly bool)
 SendMessageNotOss func(callback aim_sdk_callback.SendMsgCallBack, operationID string, message, recvID, groupID string, offlinePushInfo string, isOnlineOnly bool)
 SetAdvancedMsgListener func(listener aim_sdk_callback.OnAdvancedMsgListener)
@@ -120,6 +127,8 @@ SetConversation func(callback aim_sdk_callback.Base, operationID string, convers
 SetConversationDraft func(callback aim_sdk_callback.Base, operationID string, conversationID string, draftText string)
 SetConversationListener func(listener aim_sdk_callback.OnConversationListener)
 SetCustomBusinessListener func(listener aim_sdk_callback.OnCustomBusinessListener)
+SetEphemeralListener func(listener aim_sdk_callback.OnEphemeralListener)
+SetEphemeralPolicy func(callback aim_sdk_callback.Base, operationID string, conversationID string, mode string, durationSeconds int32)
 SetFriendListener func(listener aim_sdk_callback.OnFriendshipListener)
 SetGroupInfo func(callback aim_sdk_callback.Base, operationID string, groupInfo string)
 SetGroupListener func(listener aim_sdk_callback.OnGroupListener)

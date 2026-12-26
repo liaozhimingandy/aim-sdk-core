@@ -50,6 +50,7 @@ GetAtAllTag
 GetBlackList
 GetConversationIDBySessionType
 GetConversationListSplit
+GetEphemeralPolicy
 GetFriendApplicationListAsApplicant
 GetFriendApplicationListAsRecipient
 GetFriendApplicationUnhandledCount
@@ -66,6 +67,7 @@ GetJoinedGroupList
 GetJoinedGroupListPage
 GetLoginStatus
 GetLoginUserID
+GetMessageLifecycle
 GetMultipleConversation
 GetOneConversation
 GetSdkVersion
@@ -80,6 +82,7 @@ GetTotalUnreadMsgCount
 GetUserStatus
 GetUsersInGroup
 GetUsersInfo
+GetViewOnceStatus
 HideAllConversations
 HideConversation
 InsertGroupMessageToLocalStorage
@@ -96,10 +99,13 @@ MarkConversationMessageAsRead
 MarkMessagesAsReadByMsgID
 NetworkStatusChanged
 NewLoginMgr
+OpenViewOnce
 QuitGroup
+ReconcileEphemeral
 RefuseFriendApplication
 RefuseGroupApplication
 RemoveBlack
+ReportEphemeralRead
 RespondStrangerMsgRequest
 RevokeMessage
 SearchConversation
@@ -107,12 +113,14 @@ SearchFriends
 SearchGroupMembers
 SearchGroups
 SearchLocalMessages
+SendEphemeralMessage
 SendMessage
 SendMessageNotOss
 SetAppBackgroundStatus
 SetAppBadge
 SetConversation
 SetConversationDraft
+SetEphemeralPolicy
 SetGroupInfo
 SetGroupMemberInfo
 SetMessageLocalEx
