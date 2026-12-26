@@ -2,8 +2,8 @@ import 'package:aim_sdk_flutter/aim_sdk_flutter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('protocol method table matches Go (80 items)', () {
-    expect(aimMethods.length, 80);
+  test('protocol method table matches Go (86 items)', () {
+    expect(aimMethods.length, 86);
     expect(aimMethods.first, 'client.status');
     expect(aimMethods.last, 'rtc.group.mediaState');
     expect(aimMethods.toSet().length, aimMethods.length);
