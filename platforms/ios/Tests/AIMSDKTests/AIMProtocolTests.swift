@@ -3,7 +3,9 @@ import XCTest
 
 final class AIMProtocolTests: XCTestCase {
     func testMethodTableMatchesGoProtocol() {
-        XCTAssertEqual(AIMProtocol.methods.count, 80)
+        // 与 Go 侧 bindings/unified/protocol.go 的 MethodNames() 逐项对齐：
+        // 数量、首项、末项、去重后数量。新增统一协议方法时两边必须同时更新。
+        XCTAssertEqual(AIMProtocol.methods.count, 98)
         XCTAssertEqual(AIMProtocol.methods.first, "client.status")
         XCTAssertEqual(AIMProtocol.methods.last, "rtc.group.mediaState")
         XCTAssertEqual(Set(AIMProtocol.methods).count, AIMProtocol.methods.count)
