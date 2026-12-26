@@ -629,7 +629,8 @@ data class AIMSearchBucket(
     val conversationType: Int,
     val showName: String,
     val messageCount: Int,
-    val messages: List<AIMMessage>,
+    /** 原始消息 JSON：调用方沿用既有 MessageContent.decodeRawJson 解码，避免 SDK 再定义一套消息模型。 */
+    val messages: List<JSONObject>,
 )
 
 data class AIMSearchPage(
@@ -647,7 +648,7 @@ data class AIMSearchPage(
                         conversationType = b.optInt("conversationType"),
                         showName = b.optString("showName"),
                         messageCount = b.optInt("messageCount"),
-                        messages = (0 until msgs.length()).mapNotNull { j -> msgs.optJSONObject(j)?.let { AIMMessage.from(it) } },
+                        messages = (0 until msgs.length()).mapNotNull { j -> msgs.optJSONObject(j) },
                     )
                 }
             }
