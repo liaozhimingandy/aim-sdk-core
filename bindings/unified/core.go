@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -346,6 +347,111 @@ func (c *Core) dispatch(ctx context.Context, inst *instance, method, argsJSON st
 
 	case "client.close":
 		return "", c.Close(inst.handle)
+
+	case "auth.devices":
+		res, err := cli.IM().ListDevices(ctx)
+		if err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"devices": res})
+
+	case "auth.deviceEvents":
+		var in struct {
+			SinceMs int64 `json:"sinceMs"`
+		}
+		_ = json.Unmarshal([]byte(argsJSON), &in)
+		res, err := cli.IM().ListDeviceEvents(ctx, in.SinceMs)
+		if err != nil {
+			return "", err
+		}
+		return marshal(res)
+
+	case "auth.revokeDevice":
+		var in struct {
+			DeviceID string `json:"deviceID"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.DeviceID == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "auth.revokeDevice requires deviceID")
+		}
+		if err := cli.IM().RevokeDevice(ctx, in.DeviceID); err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"deviceID": in.DeviceID, "revoked": true})
+
+	case "auth.revokeOtherDevices":
+		n, err := cli.IM().RevokeOtherDevices(ctx)
+		if err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"revokedDevices": n})
+
+	case "auth.logoutAll":
+		n, err := cli.IM().LogoutAllDevices(ctx)
+		if err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"revokedSessions": n})
+
+	case "auth.getSettings":
+		res, err := cli.IM().GetUserSettings(ctx)
+		if err != nil {
+			return "", err
+		}
+		return marshal(res)
+
+	case "auth.saveSettings":
+		var in struct {
+			Values map[string]interface{} `json:"values"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "auth.saveSettings requires values object")
+		}
+		res, err := cli.IM().SaveUserSettings(ctx, in.Values)
+		if err != nil {
+			return "", err
+		}
+		return marshal(res)
+
+	case "auth.qrScan":
+		var in struct {
+			Ticket string `json:"ticket"`
+			QRCode string `json:"qrCode"`
+		}
+		_ = json.Unmarshal([]byte(argsJSON), &in)
+		ticket := in.Ticket
+		if ticket == "" {
+			ticket = in.QRCode
+		}
+		if ticket == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "auth.qrScan requires ticket")
+		}
+		res, err := cli.IM().QRScan(ctx, ticket)
+		if err != nil {
+			return "", err
+		}
+		return marshal(res)
+
+	case "auth.qrConfirm":
+		var in struct {
+			QRLoginID string `json:"qrLoginID"`
+			Approve   bool   `json:"approve"`
+			Action    string `json:"action"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil || in.QRLoginID == "" {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "auth.qrConfirm requires qrLoginID")
+		}
+		approve := in.Approve
+		// action 是给不方便传布尔值的调用方（例如 Web/Flutter）的等价写法。
+		if strings.EqualFold(in.Action, "approve") {
+			approve = true
+		} else if strings.EqualFold(in.Action, "reject") {
+			approve = false
+		}
+		status, err := cli.IM().ConfirmQRLogin(ctx, in.QRLoginID, approve)
+		if err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"status": status})
 
 	case "user.self":
 		// 只暴露 Core 自己持有的身份视图：不伪造昵称/头像等资料。

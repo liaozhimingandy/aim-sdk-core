@@ -81,7 +81,170 @@ class AuthApi internal constructor(private val core: AIMCore) {
     suspend fun setToken(token: String, expiresAt: Long = 0) {
         core.callRaw("auth.setToken", JSONObject().put("token", token).put("expiresAt", expiresAt))
     }
+
+    /** 当前账号登录过的设备（含 isCurrent 标记）。 */
+    suspend fun devices(): List<AIMDeviceInfo> {
+        val obj = core.callRaw("auth.devices")
+        return AIMDeviceInfo.list(obj.optJSONArray("devices"))
+    }
+
+    /** 设备登录事件的补偿查询；sinceMs 为 0 表示不设下界。 */
+    suspend fun deviceEvents(sinceMs: Long = 0): AIMDeviceEventsPage {
+        val obj = core.callRaw("auth.deviceEvents", JSONObject().put("sinceMs", sinceMs))
+        return AIMDeviceEventsPage(
+            events = AIMDeviceEvent.list(obj.optJSONArray("events")),
+            serverTime = obj.optLong("serverTime"),
+        )
+    }
+
+    /** 剔除指定设备，该设备会话与 Token 立即失效。 */
+    suspend fun revokeDevice(deviceID: String) {
+        core.callRaw("auth.revokeDevice", JSONObject().put("deviceID", deviceID))
+    }
+
+    /** 下线除当前设备外的其它设备，返回被撤销的设备数。 */
+    suspend fun revokeOtherDevices(): Int =
+        core.callRaw("auth.revokeOtherDevices").optInt("revokedDevices")
+
+    /** 撤销当前账号全部设备（含本机）。 */
+    suspend fun logoutAll(): Int =
+        core.callRaw("auth.logoutAll").optInt("revokedSessions")
+
+    /** 读取多端同步设置 {version, updatedAt, values}。 */
+    suspend fun settings(): AIMUserSettings {
+        val obj = core.callRaw("auth.getSettings")
+        return AIMUserSettings(
+            version = obj.optInt("version"),
+            updatedAt = obj.optLong("updated_at"),
+            values = obj.optJSONObject("values") ?: JSONObject(),
+        )
+    }
+
+    /** 上传多端同步设置，返回服务端文档（含统一 updated_at）。 */
+    suspend fun saveSettings(values: JSONObject): AIMUserSettings {
+        val obj = core.callRaw("auth.saveSettings", JSONObject().put("values", values))
+        return AIMUserSettings(
+            version = obj.optInt("version"),
+            updatedAt = obj.optLong("updated_at"),
+            values = obj.optJSONObject("values") ?: JSONObject(),
+        )
+    }
+
+    /** 扫码：校验二维码票据，返回待授权设备信息（不自动登录）。 */
+    suspend fun qrScan(ticket: String): AIMQRScanResult {
+        val obj = core.callRaw(
+            "auth.qrScan",
+            JSONObject().put("ticket", ticket).put("qrCode", ticket),
+        )
+        return AIMQRScanResult(
+            qrLoginID = obj.optString("qr_login_id"),
+            status = obj.optString("status"),
+            deviceType = obj.optString("device_type"),
+            deviceName = obj.optString("device_name"),
+            platform = obj.optString("platform"),
+            ip = obj.optString("ip"),
+            createdAt = obj.optString("created_at"),
+            expiresAt = obj.optString("expires_at"),
+        )
+    }
+
+    /** 确认或拒绝扫码登录，返回服务端最新状态。 */
+    suspend fun qrConfirm(qrLoginID: String, approve: Boolean): String =
+        core.callRaw(
+            "auth.qrConfirm",
+            JSONObject().put("qrLoginID", qrLoginID).put("approve", approve),
+        ).optString("status")
 }
+
+data class AIMDeviceInfo(
+    val deviceID: String,
+    val deviceType: String,
+    val deviceName: String,
+    val platform: String,
+    val osVersion: String,
+    val appVersion: String,
+    val status: String,
+    val isCurrent: Boolean,
+    val firstLoginAt: String,
+    val lastLoginAt: String,
+    val lastActiveAt: String,
+) {
+    companion object {
+        fun list(arr: JSONArray?): List<AIMDeviceInfo> {
+            if (arr == null) return emptyList()
+            return (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                AIMDeviceInfo(
+                    deviceID = o.optString("device_id"),
+                    deviceType = o.optString("device_type"),
+                    deviceName = o.optString("device_name"),
+                    platform = o.optString("platform"),
+                    osVersion = o.optString("os_version"),
+                    appVersion = o.optString("app_version"),
+                    status = o.optString("status"),
+                    isCurrent = o.optBoolean("is_current"),
+                    firstLoginAt = o.optString("first_login_at"),
+                    lastLoginAt = o.optString("last_login_at"),
+                    lastActiveAt = o.optString("last_active_at"),
+                )
+            }
+        }
+    }
+}
+
+data class AIMDeviceEvent(
+    val eventID: String,
+    val action: String,
+    val deviceID: String,
+    val deviceType: String,
+    val deviceName: String,
+    val platform: String,
+    val osVersion: String,
+    val appVersion: String,
+    val timestamp: Long,
+) {
+    companion object {
+        fun list(arr: JSONArray?): List<AIMDeviceEvent> {
+            if (arr == null) return emptyList()
+            return (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                AIMDeviceEvent(
+                    eventID = o.optString("eventID"),
+                    action = o.optString("action"),
+                    deviceID = o.optString("device_id"),
+                    deviceType = o.optString("device_type"),
+                    deviceName = o.optString("device_name"),
+                    platform = o.optString("platform"),
+                    osVersion = o.optString("os_version"),
+                    appVersion = o.optString("app_version"),
+                    timestamp = o.optLong("timestamp"),
+                )
+            }
+        }
+    }
+}
+
+data class AIMDeviceEventsPage(
+    val events: List<AIMDeviceEvent>,
+    val serverTime: Long,
+)
+
+data class AIMUserSettings(
+    val version: Int,
+    val updatedAt: Long,
+    val values: JSONObject,
+)
+
+data class AIMQRScanResult(
+    val qrLoginID: String,
+    val status: String,
+    val deviceType: String,
+    val deviceName: String,
+    val platform: String,
+    val ip: String,
+    val createdAt: String,
+    val expiresAt: String,
+)
 
 class UserApi internal constructor(private val core: AIMCore) {
     /** 当前登录身份视图（userID/deviceID/login/state），不含昵称头像。 */

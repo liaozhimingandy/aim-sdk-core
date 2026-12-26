@@ -173,7 +173,166 @@ public struct AuthNamespace: Sendable {
         struct R: Decodable { let ok: Bool }
         let _: R = try await core.call("auth.setToken", args: ["token": token, "expiresAt": expiresAt], as: R.self)
     }
+
+    /// 当前账号登录过的设备（含 isCurrent 标记）。
+    public func devices() async throws -> [AIMDeviceInfo] {
+        let data = try await core.callRaw("auth.devices")
+        return try AIMDevicePage.decode(data).devices
+    }
+
+    /// 设备登录事件的补偿查询；sinceMs 为 0 表示不设下界。
+    public func deviceEvents(sinceMs: Int64 = 0) async throws -> AIMDeviceEventsPage {
+        let data = try await core.callRaw("auth.deviceEvents", args: ["sinceMs": sinceMs])
+        return try AIMDeviceEventsPage.decode(data)
+    }
+
+    /// 剔除指定设备，该设备会话与 Token 立即失效。
+    public func revokeDevice(deviceID: String) async throws {
+        let _ = try await core.callRaw("auth.revokeDevice", args: ["deviceID": deviceID])
+    }
+
+    /// 下线除当前设备外的其它设备，返回被撤销的设备数。
+    public func revokeOtherDevices() async throws -> Int {
+        let data = try await core.callRaw("auth.revokeOtherDevices")
+        return try AIMRevokedCount.decode(data).revokedDevices
+    }
+
+    /// 撤销当前账号全部设备（含本机）。
+    public func logoutAll() async throws -> Int {
+        let data = try await core.callRaw("auth.logoutAll")
+        return try AIMRevokedSessions.decode(data).revokedSessions
+    }
+
+    /// 读取多端同步设置。
+    public func settings() async throws -> AIMUserSettings {
+        let data = try await core.callRaw("auth.getSettings")
+        return try AIMUserSettings.decode(data)
+    }
+
+    /// 上传多端同步设置，返回服务端文档（含统一 updated_at）。
+    public func saveSettings(_ values: [String: Any]) async throws -> AIMUserSettings {
+        let data = try await core.callRaw("auth.saveSettings", args: ["values": values])
+        return try AIMUserSettings.decode(data)
+    }
+
+    /// 扫码：校验二维码票据，返回待授权设备信息（不自动登录）。
+    public func qrScan(ticket: String) async throws -> AIMQRScanResult {
+        let data = try await core.callRaw("auth.qrScan", args: ["ticket": ticket, "qrCode": ticket])
+        return try AIMQRScanResult.decode(data)
+    }
+
+    /// 确认或拒绝扫码登录，返回服务端最新状态。
+    public func qrConfirm(qrLoginID: String, approve: Bool) async throws -> String {
+        let data = try await core.callRaw("auth.qrConfirm", args: ["qrLoginID": qrLoginID, "approve": approve])
+        return try AIMQRStatus.decode(data).status
+    }
 }
+
+public struct AIMDeviceInfo: Decodable, Sendable, Identifiable {
+    public let deviceID: String
+    public let deviceType: String
+    public let deviceName: String
+    public let platform: String
+    public let osVersion: String
+    public let appVersion: String
+    public let status: String
+    public let isCurrent: Bool
+    public let firstLoginAt: String
+    public let lastLoginAt: String
+    public let lastActiveAt: String
+    public var id: String { deviceID }
+
+    enum CodingKeys: String, CodingKey {
+        case deviceID = "device_id", deviceType = "device_type", deviceName = "device_name"
+        case platform, status
+        case osVersion = "os_version", appVersion = "app_version"
+        case isCurrent = "is_current"
+        case firstLoginAt = "first_login_at", lastLoginAt = "last_login_at", lastActiveAt = "last_active_at"
+    }
+}
+
+struct AIMDevicePage: Decodable {
+    let devices: [AIMDeviceInfo]
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        devices = try c.decodeIfPresent([AIMDeviceInfo].self, forKey: .devices) ?? []
+    }
+    enum CodingKeys: String, CodingKey { case devices }
+}
+
+public struct AIMDeviceEvent: Decodable, Sendable, Identifiable {
+    public let eventID: String
+    public let action: String
+    public let deviceID: String
+    public let deviceType: String
+    public let deviceName: String
+    public let platform: String
+    public let osVersion: String
+    public let appVersion: String
+    public let timestamp: Int64
+    public var id: String { eventID }
+}
+
+public struct AIMDeviceEventsPage: Decodable, Sendable {
+    public let events: [AIMDeviceEvent]
+    public let serverTime: Int64
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        events = try c.decodeIfPresent([AIMDeviceEvent].self, forKey: .events) ?? []
+        serverTime = try c.decodeIfPresent(Int64.self, forKey: .serverTime) ?? 0
+    }
+    enum CodingKeys: String, CodingKey { case events, serverTime = "server_time" }
+}
+
+struct AIMRevokedCount: Decodable { let revokedDevices: Int
+    enum CodingKeys: String, CodingKey { case revokedDevices = "revokedDevices" }
+}
+struct AIMRevokedSessions: Decodable { let revokedSessions: Int
+    enum CodingKeys: String, CodingKey { case revokedSessions = "revokedSessions" }
+}
+
+public struct AIMUserSettings: Sendable {
+    public let version: Int
+    public let updatedAt: Int64
+    public let values: [String: Any]
+
+    static func decode(_ data: Data) throws -> AIMUserSettings {
+        let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
+        return AIMUserSettings(
+            version: obj["version"] as? Int ?? 0,
+            updatedAt: obj["updated_at"] as? Int64 ?? 0,
+            values: obj["values"] as? [String: Any] ?? [:]
+        )
+    }
+}
+
+public struct AIMQRScanResult: Sendable {
+    public let qrLoginID: String
+    public let status: String
+    public let deviceType: String
+    public let deviceName: String
+    public let platform: String
+    public let ip: String
+    public let createdAt: String
+    public let expiresAt: String
+
+    static func decode(_ data: Data) throws -> AIMQRScanResult {
+        let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] ?? [:]
+        return AIMQRScanResult(
+            qrLoginID: obj["qr_login_id"] as? String ?? "",
+            status: obj["status"] as? String ?? "",
+            deviceType: obj["device_type"] as? String ?? "",
+            deviceName: obj["device_name"] as? String ?? "",
+            platform: obj["platform"] as? String ?? "",
+            ip: obj["ip"] as? String ?? "",
+            createdAt: obj["created_at"] as? String ?? "",
+            expiresAt: obj["expires_at"] as? String ?? ""
+        )
+    }
+}
+
+struct AIMQRStatus: Decodable { let status: String }
 
 public struct IMNamespace: Sendable {
     let core: AIMCore
