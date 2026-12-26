@@ -258,6 +258,10 @@ struct AIMDevicePage: Decodable {
         devices = try c.decodeIfPresent([AIMDeviceInfo].self, forKey: .devices) ?? []
     }
     enum CodingKeys: String, CodingKey { case devices }
+
+    static func decode(_ data: Data) throws -> AIMDevicePage {
+        try JSONDecoder().decode(AIMDevicePage.self, from: data)
+    }
 }
 
 public struct AIMDeviceEvent: Decodable, Sendable, Identifiable {
@@ -283,13 +287,25 @@ public struct AIMDeviceEventsPage: Decodable, Sendable {
         serverTime = try c.decodeIfPresent(Int64.self, forKey: .serverTime) ?? 0
     }
     enum CodingKeys: String, CodingKey { case events, serverTime = "server_time" }
+
+    static func decode(_ data: Data) throws -> AIMDeviceEventsPage {
+        try JSONDecoder().decode(AIMDeviceEventsPage.self, from: data)
+    }
 }
 
 struct AIMRevokedCount: Decodable { let revokedDevices: Int
     enum CodingKeys: String, CodingKey { case revokedDevices = "revokedDevices" }
+
+    static func decode(_ data: Data) throws -> AIMRevokedCount {
+        try JSONDecoder().decode(AIMRevokedCount.self, from: data)
+    }
 }
 struct AIMRevokedSessions: Decodable { let revokedSessions: Int
     enum CodingKeys: String, CodingKey { case revokedSessions = "revokedSessions" }
+
+    static func decode(_ data: Data) throws -> AIMRevokedSessions {
+        try JSONDecoder().decode(AIMRevokedSessions.self, from: data)
+    }
 }
 
 public struct AIMUserSettings: Sendable {
@@ -332,7 +348,11 @@ public struct AIMQRScanResult: Sendable {
     }
 }
 
-struct AIMQRStatus: Decodable { let status: String }
+struct AIMQRStatus: Decodable { let status: String
+    static func decode(_ data: Data) throws -> AIMQRStatus {
+        try JSONDecoder().decode(AIMQRStatus.self, from: data)
+    }
+}
 
 public struct IMNamespace: Sendable {
     let core: AIMCore
