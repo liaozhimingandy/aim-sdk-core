@@ -433,6 +433,45 @@ func (c *Core) dispatch(ctx context.Context, inst *instance, method, argsJSON st
 		}
 		return raw, nil
 
+	case "im.searchMessages":
+		return cli.IM().SearchMessages(ctx, argsJSON)
+
+	case "im.searchConversations":
+		var in struct {
+			Keyword string `json:"keyword"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.searchConversations args: "+err.Error())
+		}
+		return cli.IM().SearchConversations(ctx, in.Keyword)
+
+	case "im.unreadSummary":
+		return cli.IM().UnreadSummary(ctx)
+
+	case "im.notificationPolicy":
+		var req NotificationRequest
+		if err := json.Unmarshal([]byte(argsJSON), &req); err != nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "im.notificationPolicy args: "+err.Error())
+		}
+		return marshal(DecideNotification(req))
+
+	case "util.parseToken":
+		var in struct {
+			Token string `json:"token"`
+			NowMS int64  `json:"nowMS"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "util.parseToken args: "+err.Error())
+		}
+		return marshal(ParseToken(in.Token, in.NowMS))
+
+	case "util.healEndpoint":
+		var in HealRequest
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "util.healEndpoint args: "+err.Error())
+		}
+		return marshal(HealEndpoint(in))
+
 	case "im.conversations":
 		return cli.IM().Conversations(ctx)
 

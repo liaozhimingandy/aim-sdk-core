@@ -185,9 +185,16 @@ func MethodNames() []string {
 		"user.checkUserName",
 		"user.searchByUserName",
 
+		"util.parseToken",
+		"util.healEndpoint",
+
 		"im.sendText",
 		"im.sendMessage",
 		"im.history",
+		"im.searchMessages",
+		"im.searchConversations",
+		"im.unreadSummary",
+		"im.notificationPolicy",
 		"im.conversations",
 		"im.friends",
 		"im.groups",

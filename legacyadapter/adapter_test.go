@@ -63,6 +63,18 @@ func (f *fakeIMRuntime) HistoryMessages(ctx context.Context, conversationID, sta
 	return `[]`, ctx.Err()
 }
 
+func (f *fakeIMRuntime) SearchMessages(ctx context.Context, argsJSON string) (string, error) {
+	return `{"totalCount":0,"searchResultItems":[]}`, ctx.Err()
+}
+
+func (f *fakeIMRuntime) SearchConversations(ctx context.Context, keyword string) (string, error) {
+	return `[]`, ctx.Err()
+}
+
+func (f *fakeIMRuntime) UnreadSummary(ctx context.Context) (string, error) {
+	return `{"total":0,"conversations":[]}`, ctx.Err()
+}
+
 func (f *fakeIMRuntime) Conversations(ctx context.Context) (string, error)         { return `[]`, ctx.Err() }
 func (f *fakeIMRuntime) Friends(ctx context.Context) (string, error)               { return `[]`, ctx.Err() }
 func (f *fakeIMRuntime) JoinedGroups(ctx context.Context) (string, error)          { return `[]`, ctx.Err() }

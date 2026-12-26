@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"sync"
 	"time"
 
@@ -15,6 +16,8 @@ import (
 	"aim/aim-sdk-core/pkg/db/model_struct"
 	"aim/aim-sdk-core/pkg/sdk_params_callback"
 	"aim/aim-sdk-core/pkg/sdkerrs"
+	"aim/aim-sdk-core/pkg/server_api_params"
+	"aim/aim-sdk-core/pkg/utils"
 	"aim/aim-sdk-core/sdk_struct"
 	"github.com/aim-im/aim-protocol/sdkws"
 	"github.com/aim-im/aim-tools/errs"
@@ -659,4 +662,111 @@ func mapLegacyError(err error) error {
 		return &sdkError{Code: int32(ce.Code()), Msg: ce.Error()}
 	}
 	return &sdkError{Code: sdkerrs.UnknownCode, Msg: err.Error()}
+}
+
+// SearchMessages 在本地库检索消息：会话内检索传 conversationID，全局检索留空。
+// 参数与返回值沿用 legacy JSON 契约（SearchLocalMessagesParams / SearchLocalMessagesCallback）。
+// 端上不再各自维护一套本地检索，Android/iOS 都通过 im.searchMessages 走这里。
+func (r *legacyIMRuntime) SearchMessages(ctx context.Context, argsJSON string) (string, error) {
+	params := sdk_params_callback.SearchLocalMessagesParams{}
+	if strings.TrimSpace(argsJSON) != "" {
+		if err := json.Unmarshal([]byte(argsJSON), &params); err != nil {
+			return "", &sdkError{Code: sdkerrs.ArgsError, Msg: "im.searchMessages args: " + err.Error()}
+		}
+	}
+	params.KeywordList = utils.TrimStringList(params.KeywordList)
+	if len(params.KeywordList) == 0 {
+		return "", &sdkError{Code: sdkerrs.ArgsError, Msg: "im.searchMessages requires keywordList"}
+	}
+	mgr, opCtx, cancel, err := r.conversationWith(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer cancel()
+	res, err := mgr.Conversation().SearchLocalMessages(opCtx, &params)
+	if err != nil {
+		return "", mapLegacyError(err)
+	}
+	if res == nil {
+		res = &sdk_params_callback.SearchLocalMessagesCallback{}
+	}
+	if res.SearchResultItems == nil {
+		res.SearchResultItems = []*sdk_params_callback.SearchByConversationResult{}
+	}
+	return marshalLegacyJSON(res)
+}
+
+// SearchConversations 按会话名（show_name）在本地库检索会话。
+func (r *legacyIMRuntime) SearchConversations(ctx context.Context, keyword string) (string, error) {
+	keyword = strings.TrimSpace(keyword)
+	if keyword == "" {
+		return "", &sdkError{Code: sdkerrs.ArgsError, Msg: "im.searchConversations requires keyword"}
+	}
+	mgr, opCtx, cancel, err := r.conversationWith(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer cancel()
+	list, err := mgr.Conversation().SearchConversation(opCtx, keyword)
+	if err != nil {
+		return "", mapLegacyError(err)
+	}
+	if list == nil {
+		list = []*server_api_params.Conversation{}
+	}
+	return marshalLegacyJSON(list)
+}
+
+// UnreadSummary 汇总本地未读数。
+//
+// 规则统一放在 SDK：total 统计全部未读，mutedTotal 单列免打扰会话的未读，
+// remindTotal 为需要提醒的未读，atMeTotal 统计 @我/@所有人 的会话数；
+// recvMsgOpt==1（不接收）的会话不计入任何统计。端上此前各自聚合，口径已经出现分歧。
+func (r *legacyIMRuntime) UnreadSummary(ctx context.Context) (string, error) {
+	type conversationUnread struct {
+		ConversationID string `json:"conversationID"`
+		Unread         int32  `json:"unread"`
+		RecvMsgOpt     int32  `json:"recvMsgOpt"`
+		IsPinned       bool   `json:"isPinned"`
+		GroupAtType    int32  `json:"groupAtType"`
+	}
+	type summary struct {
+		Total         int32                `json:"total"`
+		MutedTotal    int32                `json:"mutedTotal"`
+		RemindTotal   int32                `json:"remindTotal"`
+		AtMeTotal     int32                `json:"atMeTotal"`
+		Conversations []conversationUnread `json:"conversations"`
+	}
+	mgr, opCtx, cancel, err := r.conversationWith(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer cancel()
+	list, err := mgr.Conversation().GetAllConversationList(opCtx)
+	if err != nil {
+		return "", mapLegacyError(err)
+	}
+	out := summary{Conversations: make([]conversationUnread, 0, len(list))}
+	for _, c := range list {
+		if c == nil || c.RecvMsgOpt == constant.NotReceiveMessage {
+			continue
+		}
+		out.Conversations = append(out.Conversations, conversationUnread{
+			ConversationID: c.ConversationID,
+			Unread:         c.UnreadCount,
+			RecvMsgOpt:     c.RecvMsgOpt,
+			IsPinned:       c.IsPinned,
+			GroupAtType:    c.GroupAtType,
+		})
+		out.Total += c.UnreadCount
+		if c.RecvMsgOpt == constant.ReceiveNotNotifyMessage {
+			out.MutedTotal += c.UnreadCount
+		} else {
+			out.RemindTotal += c.UnreadCount
+		}
+		if c.GroupAtType > 0 {
+			out.AtMeTotal++
+		}
+	}
+	return marshalLegacyJSON(out)
 }

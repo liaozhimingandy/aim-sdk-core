@@ -232,3 +232,45 @@ func (i *IM) SetMessageKvInfoListener(l aim_sdk_callback.OnMessageKvInfoListener
 		rt.SetMessageKvInfoListener(l)
 	}
 }
+
+// SearchMessages 在本地库检索消息，args 为 SearchLocalMessagesParams 的 JSON。
+func (i *IM) SearchMessages(ctx context.Context, argsJSON string) (string, error) {
+	if err := i.ensure(); err != nil {
+		return "", err
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return "", core.IsContextError(ctx, err)
+	}
+	return i.c.imRuntime.SearchMessages(ctx, argsJSON)
+}
+
+// SearchConversations 按会话名检索本地会话。
+func (i *IM) SearchConversations(ctx context.Context, keyword string) (string, error) {
+	if err := i.ensure(); err != nil {
+		return "", err
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return "", core.IsContextError(ctx, err)
+	}
+	return i.c.imRuntime.SearchConversations(ctx, keyword)
+}
+
+// UnreadSummary 返回按 SDK 统一口径聚合的未读统计。
+func (i *IM) UnreadSummary(ctx context.Context) (string, error) {
+	if err := i.ensure(); err != nil {
+		return "", err
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return "", core.IsContextError(ctx, err)
+	}
+	return i.c.imRuntime.UnreadSummary(ctx)
+}
