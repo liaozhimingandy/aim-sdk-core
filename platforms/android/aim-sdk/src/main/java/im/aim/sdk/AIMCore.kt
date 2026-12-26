@@ -53,6 +53,9 @@ data class AIMConfig(
 /** C ABI 句柄：open/call/close 与事件流。业务 API 在 AIMClient 上。 */
 class AIMCore private constructor(val handle: String) {
 
+    @Volatile
+    private var closed = false
+
     /** 原始调用，返回结果 JSON；失败抛 AIMException。 */
     suspend fun callRaw(method: String, args: JSONObject = JSONObject()): JSONObject =
         suspendCancellableCoroutine { cont ->
@@ -88,8 +91,10 @@ class AIMCore private constructor(val handle: String) {
     /** 统一事件流；离开 collect 即退订。 */
     fun events(): Flow<AIMEvent> = AimRuntime.events(handle)
 
-    /** 关闭句柄；幂等。 */
+    /** 关闭句柄；幂等（重复调用不会二次释放原生句柄）。 */
     suspend fun close() {
+        if (closed) return
+        closed = true
         withContext(Dispatchers.IO) { AimNative.nativeClose(handle) }
         AimRuntime.clear(handle)
     }
@@ -239,12 +244,16 @@ internal object AimRuntime {
 
         private suspend fun pump() {
             while (true) {
+                if (closed) return
                 flow.subscriptionCount.first { it > 0 }
                 val evt = synchronized(lock) {
                     if (closed || flow.subscriptionCount.value == 0) null else queue.removeFirstOrNull()
                 }
                 if (evt == null) {
-                    withTimeoutOrNull(50) { signal.receive() }
+                    // 关闭时 signal 会被 close()：这里必须用 receiveCatching，
+                    // 否则挂起中的 receive() 会抛 ClosedReceiveChannelException（进程级崩溃）。
+                    val signalled = withTimeoutOrNull(50) { signal.receiveCatching().getOrNull() }
+                    if (signalled == null && (closed || signal.isClosedForReceive)) return
                     continue
                 }
                 if (flow.subscriptionCount.value > 0) {
@@ -256,12 +265,17 @@ internal object AimRuntime {
         }
 
         fun close() {
-            synchronized(lock) {
-                closed = true
-                queue.clear()
+            val alreadyClosed = synchronized(lock) {
+                if (closed) true else {
+                    closed = true
+                    queue.clear()
+                    false
+                }
             }
-            signal.close()
+            if (alreadyClosed) return
+            // 先取消 pump 再关信号量：pump 已被取消，不会再有人挂在 receive 上。
             pumpJob.cancel()
+            runCatching { signal.close() }
         }
     }
 }
