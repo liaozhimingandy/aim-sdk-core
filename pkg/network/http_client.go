@@ -120,6 +120,24 @@ func ApiGet(ctx context.Context, api string, resp any) error {
 	return doApiRequest(ctx, http.MethodGet, api, nil, resp)
 }
 
+// bearerKey 标记「这次请求需要 Authorization: Bearer <token>」。
+//
+// 背景：IM 网关只认 `token` 头，而 AIM Server 的 /auth 系列（设备、设置、扫码）
+// 由 authn.requireAIM 校验，只认 `Authorization: Bearer`。两者不能统一成一种头，
+// 也不能给所有请求都加 Bearer（会让 IM 网关的日志里出现两份凭据），
+// 于是用 ctx 显式声明这一次调用属于账户中心。
+type bearerKey struct{}
+
+// WithBearer 返回一个会让后续 API 调用额外携带 Authorization: Bearer 的 ctx。
+func WithBearer(ctx context.Context) context.Context {
+	return context.WithValue(ctx, bearerKey{}, true)
+}
+
+func wantsBearer(ctx context.Context) bool {
+	v, _ := ctx.Value(bearerKey{}).(bool)
+	return v
+}
+
 func doApiRequest(ctx context.Context, method, api string, req, resp any) (err error) {
 	// Extract operationID from context and validate.
 	//If ctx is empty, it may be because the ctx from the cmd's context is not passed in.
@@ -171,6 +189,9 @@ func doApiRequest(ctx context.Context, method, api string, req, resp any) (err e
 	}
 	request.Header.Set("operationID", operationID)
 	request.Header.Set("token", ctxInfo.Token())
+	if wantsBearer(ctx) && strings.TrimSpace(ctxInfo.Token()) != "" {
+		request.Header.Set("Authorization", "Bearer "+ctxInfo.Token())
+	}
 	request.Header.Set("Accept-Encoding", "gzip")
 
 	// Send the request and receive the response.

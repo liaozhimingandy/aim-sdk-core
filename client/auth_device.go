@@ -7,6 +7,7 @@ import (
 	"aim/aim-sdk-core/aim_sdk"
 	"aim/aim-sdk-core/core"
 	"aim/aim-sdk-core/pkg/api"
+	"aim/aim-sdk-core/pkg/network"
 )
 
 // 账户中心（已登录之后的 /auth 系列）的业务入口。
@@ -26,7 +27,9 @@ func (i *IM) authContext(ctx context.Context) (context.Context, context.CancelFu
 	if err != nil {
 		return nil, nil, err
 	}
-	return opCtx, cancel, nil
+	// 账户中心接口由服务端 requireAIM 校验，只认 Authorization: Bearer，
+	// 与 IM 网关用的 token 头不是同一套，必须显式声明。
+	return network.WithBearer(opCtx), cancel, nil
 }
 
 // ListDevices 返回当前账号登录过的设备（含 is_current 标记与首末次登录时间）。
