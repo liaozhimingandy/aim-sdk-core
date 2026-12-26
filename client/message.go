@@ -9,6 +9,8 @@ import (
 
 	"aim/aim-sdk-core/aim_sdk_callback"
 	"aim/aim-sdk-core/core"
+	"aim/aim-sdk-core/pkg/constant"
+	"aim/aim-sdk-core/pkg/ephemeral"
 	"aim/aim-sdk-core/sdk_struct"
 )
 
@@ -69,6 +71,22 @@ type OutgoingMessageDraft struct {
 	CoordinateSystem   string  `json:"coordinateSystem,omitempty"`
 	HorizontalAccuracy float64 `json:"horizontalAccuracy,omitempty"`
 	LocationType       string  `json:"locationType,omitempty"`
+
+	// Lifecycle 表达「这条消息阅后即焚 / 一次性查看」的发送意图。
+	// 只有意图，最终 expire_at 由服务端确认（客户端无法、也不允许指定过期时间）。
+	Lifecycle *EphemeralSendOption `json:"lifecycle,omitempty"`
+}
+
+// EphemeralSendOption 是发送侧的生命周期选项。
+//
+// Mode: none（等同普通消息）/ after_send / after_read / view_once。
+// DurationSeconds 必须命中服务端白名单：
+//   - after_send: 86400 / 604800 / 2592000
+//   - after_read: 5 / 30 / 60 / 300
+//   - view_once: 忽略（一次性查看没有倒计时），且只支持图片/视频/语音/文件
+type EphemeralSendOption struct {
+	Mode            string `json:"mode"`
+	DurationSeconds int32  `json:"durationSeconds,omitempty"`
 }
 
 // ErrUnsupportedMessageType is returned when an injected runtime cannot build a draft type.
@@ -272,7 +290,43 @@ func (r *legacyIMRuntime) CreateMessage(ctx context.Context, draft OutgoingMessa
 	if err != nil {
 		return "", mapLegacyError(err)
 	}
+	if err := applyLifecycleOption(msg, draft.Lifecycle); err != nil {
+		return "", err
+	}
 	return marshalLegacyJSON(msg)
+}
+
+// applyLifecycleOption 把发送意图写进消息 ex.lifecycle_request。
+// 这里只做本地白名单与内容类型校验，服务端仍会再校验一次并用权威快照覆盖。
+func applyLifecycleOption(msg *sdk_struct.MsgStruct, opt *EphemeralSendOption) error {
+	if opt == nil {
+		return nil
+	}
+	req, err := ephemeral.SendRequest{Mode: opt.Mode, DurationSeconds: opt.DurationSeconds}.Normalize()
+	if err != nil {
+		return core.NewError(core.KindInvalidArgument, 0, "", err.Error(), nil)
+	}
+	if req.Mode == ephemeral.ModeNone {
+		return nil
+	}
+	if req.Mode == ephemeral.ModeViewOnce && !viewOnceSupported(msg.ContentType) {
+		return core.NewError(core.KindInvalidArgument, 0, "",
+			"view_once only supports image/video/sound/file messages", nil)
+	}
+	newEx, err := ephemeral.MergeSendRequestIntoEx(msg.Ex, req)
+	if err != nil {
+		return core.NewError(core.KindStorage, 0, "", "merge lifecycle request failed", err)
+	}
+	msg.Ex = newEx
+	return nil
+}
+
+func viewOnceSupported(contentType int32) bool {
+	switch contentType {
+	case constant.Picture, constant.Video, constant.Sound, constant.File:
+		return true
+	}
+	return false
 }
 
 var _ aim_sdk_callback.SendMsgCallBack = (*sendResultCallback)(nil)

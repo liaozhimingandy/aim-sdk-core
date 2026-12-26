@@ -23,6 +23,7 @@ import (
 	"aim/aim-sdk-core/pkg/converter"
 	"aim/aim-sdk-core/pkg/db/db_interface"
 	"aim/aim-sdk-core/pkg/db/model_struct"
+	"aim/aim-sdk-core/pkg/ephemeral"
 	"aim/aim-sdk-core/pkg/page"
 	"aim/aim-sdk-core/pkg/syncer"
 	pbConversation "github.com/aim-im/aim-protocol/conversation"
@@ -76,6 +77,12 @@ type Conversation struct {
 	sender                 *messageSender
 	senderOnce             sync.Once
 	duplicateMessageRepair sync.Map
+
+	// 消息生命周期（阅后即焚 / 一次性查看）。ephemeral 为 nil 表示尚未初始化，
+	// 所有钩子都做了 nil 保护，普通消息链路不会因为这块功能受影响。
+	ephemeral         *ephemeral.Service
+	ephemeralListener func() ephemeral.Listener
+	baseCtx           context.Context
 }
 
 func (c *Conversation) ConversationEventQueue() chan common.Cmd2Value {
@@ -118,10 +125,12 @@ func NewConversation(ctx context.Context, longConnMgr *interaction.LongConnMgr, 
 		messagePullReverseEndSeqMap: cache.NewConversationSeqContextCache(),
 		msgOffset:                   0,
 		progress:                    0,
+		baseCtx:                     ctx,
 	}
 	n.typing = newTyping(n)
 	n.initSyncer()
 	n.cache = cache.NewCache[string, *model_struct.LocalConversation]()
+	n.initEphemeral(ctx)
 	return n
 }
 
@@ -454,6 +463,10 @@ func (c *Conversation) doMsgNew(c2v common.Cmd2Value) {
 	_ = c.batchInsertMessageList(ctx, insertMsg)
 	log.ZDebug(ctx, "batchInsertMessageList done", "duration", time.Since(tBatchInsertMessageList).String())
 
+	// 生命周期索引：落库之后把服务端下发的快照登记成本地索引并发状态事件。
+	// 普通消息（ex 里没有 lifecycle）在这里被直接跳过，不产生任何额外开销。
+	c.ephemeralApplyInserted(ctx, insertMsg)
+
 	//
 	for _, v := range hList {
 		if nc, ok := newConversationSet[v.ConversationID]; ok {
@@ -611,6 +624,8 @@ func (c *Conversation) doMsgSyncByReinstalled(c2v common.Cmd2Value) {
 
 	// message storage
 	_ = c.batchInsertMessageList(ctx, insertMsg)
+	// 重装/历史同步同样要把生命周期快照登记进索引（冷启动后倒计时不能靠本地推算）。
+	c.ephemeralApplyInserted(ctx, insertMsg)
 
 	// conversation storage
 	if err := c.db.BatchUpdateConversationList(ctx, conversationList); err != nil {

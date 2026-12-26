@@ -206,3 +206,5 @@ aim/
 /dist/
 platforms/android/aim-sdk/src/main/jniLibs/**/*.h
 
+# Gradle/CMake 本地构建缓存
+platforms/android/aim-sdk/.cxx/

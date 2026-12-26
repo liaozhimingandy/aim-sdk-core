@@ -719,6 +719,8 @@ func (c *Conversation) pullMessageIntoTable(ctx context.Context, conversationID 
 	//Normal message storage
 	_ = c.batchInsertMessageList(ctx, insertMsg)
 	log.ZDebug(ctx, "BatchInsertMessageListController, ", "cost time", time.Since(timeNow).String())
+	// 生命周期索引：消息落库后登记快照（普通消息自动跳过）。
+	c.ephemeralApplyInserted(ctx, insertMsg)
 
 	//Exception message storage
 	for _, v := range exceptionMsg {

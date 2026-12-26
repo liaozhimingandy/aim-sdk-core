@@ -43,6 +43,7 @@ import (
 	"aim/aim-sdk-core/pkg/db"
 	"aim/aim-sdk-core/pkg/db/db_interface"
 	"aim/aim-sdk-core/pkg/db/model_struct"
+	"aim/aim-sdk-core/pkg/ephemeral"
 	"aim/aim-sdk-core/pkg/sdkerrs"
 	"aim/aim-sdk-core/sdk_struct"
 	"github.com/aim-im/aim-protocol/push"
@@ -119,6 +120,7 @@ type LoginMgr struct {
 	signalingListener    aim_sdk_callback.OnSignalingListener
 	businessListener     aim_sdk_callback.OnCustomBusinessListener
 	msgKvListener        aim_sdk_callback.OnMessageKvInfoListener
+	ephemeralListener    aim_sdk_callback.OnEphemeralListener
 
 	conversationCh chan common.Cmd2Value
 	cmdWsCh        chan common.Cmd2Value
@@ -245,6 +247,16 @@ func (u *LoginMgr) SetUserListener(userListener aim_sdk_callback.OnUserListener)
 
 func (u *LoginMgr) SetCustomBusinessListener(listener aim_sdk_callback.OnCustomBusinessListener) {
 	u.businessListener = listener
+}
+
+// SetEphemeralListener 注册消息生命周期事件回调（与其它 listener 同一套注册机制）。
+func (u *LoginMgr) SetEphemeralListener(listener aim_sdk_callback.OnEphemeralListener) {
+	u.ephemeralListener = listener
+}
+
+// EphemeralListener 返回当前注册的生命周期监听器（可能为 nil）。
+func (u *LoginMgr) EphemeralListener() aim_sdk_callback.OnEphemeralListener {
+	return u.ephemeralListener
 }
 func (u *LoginMgr) GetLoginUserID() string {
 	return u.loginUserID
@@ -379,6 +391,9 @@ func (u *LoginMgr) login(ctx context.Context, userID, token string) error {
 		u.relation, u.group, u.user, u.file)
 	u.setListener(ctx)
 
+	// 生命周期后台清理：登录后启动（批量扫描 + 冷启动补偿），登出时随 ctx 取消退出。
+	u.conversation.StartEphemeral(ctx)
+
 	u.run(ctx)
 	u.setLoginStatus(Logged)
 	log.ZDebug(ctx, "login success...", "login cost time: ", time.Since(t1))
@@ -393,6 +408,12 @@ func (u *LoginMgr) setListener(ctx context.Context) {
 	setListener(ctx, &u.advancedMsgListener, u.AdvancedMsgListener, u.conversation.SetMsgListener, newEmptyAdvancedMsgListener)
 	setListener(ctx, &u.batchMsgListener, u.BatchMsgListener, u.conversation.SetBatchMsgListener, nil)
 	setListener(ctx, &u.businessListener, u.BusinessListener, u.conversation.SetBusinessListener, newEmptyCustomBusinessListener)
+	if u.ephemeralListener != nil {
+		// 只有端上真的注册了生命周期监听器才注入，避免无谓的回调开销。
+		u.conversation.SetEphemeralListener(func() ephemeral.Listener {
+			return ephemeralListenerAdapter{listener: u.ephemeralListener}
+		})
+	}
 }
 
 func setListener[T any](ctx context.Context, listener *T, getter func() T, setFunc func(listener func() T), newFunc func(context.Context) T) {

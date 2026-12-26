@@ -111,6 +111,11 @@ const (
 
 	DeleteMsgsNotification = 2102
 
+	// 消息生命周期（阅后即焚 / 一次性查看）瞬态通知。
+	// 与 aim-protocol/constant 里的同名常量保持一致，两处都加是为了不破坏既有 import 结构。
+	EphemeralLifecycleNotification = 2103
+	EphemeralPolicyNotification    = 2104
+
 	HasReadReceipt = 2200
 
 	NotificationEnd = 5000

@@ -170,6 +170,8 @@ func (c *Conversation) doNotification(ctx context.Context, msg *sdkws.MsgData) e
 		return c.doDeleteMsgs(ctx, msg)
 	case constant.HasReadReceipt: // 2200
 		return c.doReadDrawing(ctx, msg)
+	case constant.EphemeralLifecycleNotification, constant.EphemeralPolicyNotification: // 2103 / 2104
+		return c.ephemeralDoNotification(ctx, msg)
 	}
 	return errs.New("unknown tips type", "contentType", msg.ContentType).Wrap()
 }

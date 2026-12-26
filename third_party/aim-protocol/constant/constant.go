@@ -108,6 +108,12 @@ const (
 	MsgRevokeNotification  = 2101
 	DeleteMsgsNotification = 2102
 
+	// 消息生命周期（阅后即焚 / 一次性查看）瞬态通知，与 AIM Server
+	// feat/ephemeral-messages 的 EphemeralLifecycleNotification / EphemeralPolicyNotification 对齐。
+	// 两类通知都是 ReliableNotificationNoMsg：纯推送、不落库、不占 seq。
+	EphemeralLifecycleNotification = 2103 // read_started / view_once_opened / view_once_rejected / message_expired
+	EphemeralPolicyNotification    = 2104 // policy_updated
+
 	HasReadReceipt = 2200
 
 	NotificationEnd = 5000

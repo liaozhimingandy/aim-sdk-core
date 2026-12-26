@@ -72,6 +72,9 @@ func (c *Conversation) markConversationMessageAsRead(ctx context.Context, conver
 		}
 		log.ZDebug(ctx, "get unread message", "msgs", len(msgs))
 		msgIDs, seqs := c.getAsReadMsgMapAndList(ctx, msgs)
+		// 生命周期阅读上报：只有 after_read 且未开始计时的消息会真正发请求，
+		// 与既有已读流程共用这一次「用户真的看到了」的语义，不额外造一套已读。
+		c.ephemeralReportRead(ctx, conversationID, msgIDs)
 		if len(seqs) == 0 {
 			log.ZWarn(ctx, "seqs is empty", nil, "conversationID", conversationID)
 			if err := c.markConversationAsReadServer(ctx, conversationID, maxSeq, seqs); err != nil {
@@ -128,6 +131,8 @@ func (c *Conversation) markMessagesAsReadByMsgID(ctx context.Context, conversati
 	}
 	markAsReadMsgIDs, seqs := c.getAsReadMsgMapAndList(ctx, msgs)
 	log.ZDebug(ctx, "msgs len", "markAsReadMsgIDs", len(markAsReadMsgIDs), "seqs", seqs)
+	// 同上：生命周期阅读上报挂在既有已读链路里。
+	c.ephemeralReportRead(ctx, conversationID, markAsReadMsgIDs)
 	if len(seqs) == 0 {
 		log.ZWarn(ctx, "seqs is empty", nil, "conversationID", conversationID)
 		return nil
