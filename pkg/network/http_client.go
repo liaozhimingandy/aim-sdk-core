@@ -138,6 +138,25 @@ func wantsBearer(ctx context.Context) bool {
 	return v
 }
 
+// noSessionInvalidKey 标记「这次请求的鉴权失败不代表 IM 登录态失效」。
+//
+// 背景：doApiRequest 对任何非 0 errCode 都会回调 apiErrCallback.OnError，
+// 而 1502/1501 会直接触发 SDK 自动 logout 并关闭本地 SQLite（消息页表现为
+// “database is closed / 登录态失效”）。账户中心（/auth/*）用的是另一套
+// AIM Authn 凭据：在用 IM Token 登录的会话里，这些接口必然返回 1502，
+// 若不屏蔽就会把好好的 IM 会话踢下线。所以只对账户中心显式关掉这条联动。
+type noSessionInvalidKey struct{}
+
+// WithoutSessionInvalidLogout 返回一个不会因鉴权失败触发 SDK 自动登出的 ctx。
+func WithoutSessionInvalidLogout(ctx context.Context) context.Context {
+	return context.WithValue(ctx, noSessionInvalidKey{}, true)
+}
+
+func skipsSessionInvalidLogout(ctx context.Context) bool {
+	v, _ := ctx.Value(noSessionInvalidKey{}).(bool)
+	return v
+}
+
 func doApiRequest(ctx context.Context, method, api string, req, resp any) (err error) {
 	// Extract operationID from context and validate.
 	//If ctx is empty, it may be because the ctx from the cmd's context is not passed in.
@@ -239,7 +258,9 @@ func doApiRequest(ctx context.Context, method, api string, req, resp any) (err e
 	// Check if the API returned an error code and handle it.
 	if baseApi.ErrCode != 0 {
 		err := sdkerrs.New(baseApi.ErrCode, baseApi.ErrMsg, baseApi.ErrDlt)
-		ccontext.GetApiErrCodeCallback(ctx).OnError(ctx, err)
+		if !skipsSessionInvalidLogout(ctx) {
+			ccontext.GetApiErrCodeCallback(ctx).OnError(ctx, err)
+		}
 		log.ZError(ctx, "ApiResponse", err, "type", "api code error", "msg", baseApi.ErrMsg, "dlt", baseApi.ErrDlt)
 		return err
 	}

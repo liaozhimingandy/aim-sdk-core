@@ -29,7 +29,10 @@ func (i *IM) authContext(ctx context.Context) (context.Context, context.CancelFu
 	}
 	// 账户中心接口由服务端 requireAIM 校验，只认 Authorization: Bearer，
 	// 与 IM 网关用的 token 头不是同一套，必须显式声明。
-	return network.WithBearer(opCtx), cancel, nil
+	//
+	// 同时要关掉「鉴权失败即 SDK 自动登出」的联动：用 IM Token 登录的会话调
+	// /auth/* 必然被拒（两套凭据体系），不能让一次设备列表刷新把 IM 会话踢掉。
+	return network.WithoutSessionInvalidLogout(network.WithBearer(opCtx)), cancel, nil
 }
 
 // ListDevices 返回当前账号登录过的设备（含 is_current 标记与首末次登录时间）。
