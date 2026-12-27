@@ -139,4 +139,23 @@ var invokeRegistry = map[string]any{
 	"UpdateFriends":                        UpdateFriends,
 	"UploadFile":                           UploadFile,
 	"UploadLogs":                           UploadLogs,
+	// 官方账号平台（Official Accounts）: 见 aim_sdk/official.go。
+	// 手写追加，避免因缺少 tools/geninvoke 生成器而漏注册。
+	"ListOfficialAccounts":            ListOfficialAccounts,
+	"GetOfficialAccount":              GetOfficialAccount,
+	"ResolveOfficialIdentity":         ResolveOfficialIdentity,
+	"FollowOfficialAccount":           FollowOfficialAccount,
+	"UnfollowOfficialAccount":         UnfollowOfficialAccount,
+	"SetOfficialNotifyPolicy":         SetOfficialNotifyPolicy,
+	"OpenOfficialConversation":        OpenOfficialConversation,
+	"SendOfficialMessage":             SendOfficialMessage,
+	"GetOfficialFeed":                 GetOfficialFeed,
+	"ListOfficialPosts":               ListOfficialPosts,
+	"GetOfficialPost":                 GetOfficialPost,
+	"CreateOfficialPost":              CreateOfficialPost,
+	"CreateOfficialBroadcast":         CreateOfficialBroadcast,
+	"ListFollowedOfficialAccounts":     ListFollowedOfficialAccounts,
+	"PreviewOfficialBroadcast":        PreviewOfficialBroadcast,
+	"StartOfficialBroadcast":          StartOfficialBroadcast,
 }
+

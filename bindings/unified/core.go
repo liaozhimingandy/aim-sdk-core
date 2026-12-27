@@ -293,6 +293,10 @@ func (c *Core) Call(ctx context.Context, handle, method, argsJSON string) (strin
 
 func (c *Core) dispatch(ctx context.Context, inst *instance, method, argsJSON string) (string, error) {
 	cli := inst.client
+	// 官方账号平台独立成文件，避免主分发继续膨胀；未命中的方法原样交回。
+	if res, handled, err := c.dispatchOfficial(ctx, cli, method, argsJSON); handled {
+		return res, err
+	}
 	r := cli.RTC()
 	switch method {
 	case "client.status":

@@ -24,6 +24,8 @@ CreateImageMessageByURL func(operationID string, sourcePath string, sourcePictur
 CreateImageMessageFromFullPath func(operationID string, imageFullPath string) string
 CreateLocationMessage func(operationID string, description string, longitude, latitude float64) string
 CreateMergerMessage func(operationID string, messageList, title, summaryList string) string
+CreateOfficialBroadcast func(callback aim_sdk_callback.Base, operationID string, req *pbofficial.CreateBroadcastReq)
+CreateOfficialPost func(callback aim_sdk_callback.Base, operationID string, req *pbofficial.CreatePostReq)
 CreateQuoteMessage func(operationID string, text string, message string) string
 CreateSoundMessage func(operationID string, soundPath string, duration int64) string
 CreateSoundMessageByURL func(operationID string, soundBaseInfo string) string
@@ -42,6 +44,7 @@ DeleteMessageFromLocalStorage func(callback aim_sdk_callback.Base, operationID s
 DeleteUserCommand func(callback aim_sdk_callback.Base, operationID string, Type int32, uuid string)
 DismissGroup func(callback aim_sdk_callback.Base, operationID string, groupID string)
 FindMessageList func(callback aim_sdk_callback.Base, operationID string, findMessageOptions string)
+FollowOfficialAccount func(callback aim_sdk_callback.Base, operationID string, accountID string)
 GetAdvancedHistoryMessageList func(callback aim_sdk_callback.Base, operationID string, getMessageOptions string)
 GetAdvancedHistoryMessageListReverse func(callback aim_sdk_callback.Base, operationID string, getMessageOptions string)
 GetAllConversationList func(callback aim_sdk_callback.Base, operationID string)
@@ -69,6 +72,9 @@ GetLoginStatus func(operationID string) int
 GetLoginUserID func() string
 GetMessageLifecycle func(callback aim_sdk_callback.Base, operationID string, conversationID string, messageID string)
 GetMultipleConversation func(callback aim_sdk_callback.Base, operationID string, conversationIDList string)
+GetOfficialAccount func(callback aim_sdk_callback.Base, operationID string, req *pbofficial.GetAccountReq)
+GetOfficialFeed func(callback aim_sdk_callback.Base, operationID string, page int32, pageSize int32)
+GetOfficialPost func(callback aim_sdk_callback.Base, operationID string, postID string)
 GetOneConversation func(callback aim_sdk_callback.Base, operationID string, sessionType int32, sourceID string)
 GetSdkVersion func() string
 GetSelfUserInfo func(callback aim_sdk_callback.Base, operationID string)
@@ -93,6 +99,9 @@ Invoke func(callback aim_sdk_callback.SendMsgCallBack, operationID, method, args
 IsJoinGroup func(callback aim_sdk_callback.Base, operationID string, groupID string)
 JoinGroup func(callback aim_sdk_callback.Base, operationID string, groupID string, reqMsg string, joinSource int32, ex string)
 KickGroupMember func(callback aim_sdk_callback.Base, operationID string, groupID string, reason string, userIDList string)
+ListFollowedOfficialAccounts func(callback aim_sdk_callback.Base, operationID string, page int32, pageSize int32)
+ListOfficialAccounts func(callback aim_sdk_callback.Base, operationID string, req *pbofficial.ListAccountsReq)
+ListOfficialPosts func(callback aim_sdk_callback.Base, operationID string, req *pbofficial.ListPostsReq)
 Login func(callback aim_sdk_callback.Base, operationID string, userID, token string)
 Logout func(callback aim_sdk_callback.Base, operationID string)
 Logs func(callback aim_sdk_callback.Base, operationID string, logLevel int, file string, line int, msgs string, err string, keyAndValue string)
@@ -102,13 +111,16 @@ MarkMessagesAsReadByMsgID func(callback aim_sdk_callback.Base, operationID strin
 MethodKind func(method string) string
 NetworkStatusChanged func(callback aim_sdk_callback.Base, operationID string)
 NewLoginMgr func() *LoginMgr
+OpenOfficialConversation func(callback aim_sdk_callback.Base, operationID string, accountID string)
 OpenViewOnce func(callback aim_sdk_callback.Base, operationID string, conversationID string, messageID string)
+PreviewOfficialBroadcast func(callback aim_sdk_callback.Base, operationID string, broadcastID string)
 QuitGroup func(callback aim_sdk_callback.Base, operationID string, groupID string)
 ReconcileEphemeral func(callback aim_sdk_callback.Base, operationID string, conversationID string, messageIDsJSON string)
 RefuseFriendApplication func(callback aim_sdk_callback.Base, operationID string, userIDHandleMsg string)
 RefuseGroupApplication func(callback aim_sdk_callback.Base, operationID string, groupID string, fromUserID string, handleMsg string)
 RemoveBlack func(callback aim_sdk_callback.Base, operationID string, removeUserID string)
 ReportEphemeralRead func(callback aim_sdk_callback.Base, operationID string, conversationID string, messageIDsJSON string)
+ResolveOfficialIdentity func(callback aim_sdk_callback.Base, operationID string, imUserID string)
 RespondStrangerMsgRequest func(callback aim_sdk_callback.Base, operationID string, req string)
 RevokeMessage func(callback aim_sdk_callback.Base, operationID string, conversationID, clientMsgID string)
 SearchConversation func(callback aim_sdk_callback.Base, operationID string, searchParam string)
@@ -119,6 +131,7 @@ SearchLocalMessages func(callback aim_sdk_callback.Base, operationID string, sea
 SendEphemeralMessage func(callback aim_sdk_callback.SendMsgCallBack, operationID string, message, recvID, groupID, offlinePushInfo string, isOnlineOnly bool, mode string, durationSeconds int32)
 SendMessage func(callback aim_sdk_callback.SendMsgCallBack, operationID, message, recvID, groupID, offlinePushInfo string, isOnlineOnly bool)
 SendMessageNotOss func(callback aim_sdk_callback.SendMsgCallBack, operationID string, message, recvID, groupID string, offlinePushInfo string, isOnlineOnly bool)
+SendOfficialMessage func(callback aim_sdk_callback.Base, operationID string, req *pbofficial.SendOfficialMessageReq)
 SetAdvancedMsgListener func(listener aim_sdk_callback.OnAdvancedMsgListener)
 SetAppBackgroundStatus func(callback aim_sdk_callback.Base, operationID string, isBackground bool)
 SetAppBadge func(callback aim_sdk_callback.Base, operationID string, appUnreadCount int32)
@@ -135,13 +148,16 @@ SetGroupListener func(listener aim_sdk_callback.OnGroupListener)
 SetGroupMemberInfo func(callback aim_sdk_callback.Base, operationID string, groupMemberInfo string)
 SetMessageKvInfoListener func(listener aim_sdk_callback.OnMessageKvInfoListener)
 SetMessageLocalEx func(callback aim_sdk_callback.Base, operationID string, conversationID, clientMsgID, localEx string)
+SetOfficialNotifyPolicy func(callback aim_sdk_callback.Base, operationID string, req *pbofficial.UpdateNotifyPolicyReq)
 SetSelfInfo func(callback aim_sdk_callback.Base, operationID string, userInfo string)
 SetStrangerMsgPolicy func(callback aim_sdk_callback.Base, operationID string, policy int32)
 SetUserListener func(listener aim_sdk_callback.OnUserListener)
+StartOfficialBroadcast func(callback aim_sdk_callback.Base, operationID string, broadcastID string)
 SubscribeUsersStatus func(callback aim_sdk_callback.Base, operationID string, userIDs string)
 TransferGroupOwner func(callback aim_sdk_callback.Base, operationID string, groupID string, newOwnerUserID string)
 TypingStatusUpdate func(callback aim_sdk_callback.Base, operationID string, recvID string, msgTip string)
 UnInitSDK func(operationID string)
+UnfollowOfficialAccount func(callback aim_sdk_callback.Base, operationID string, accountID string)
 UnsubscribeUsersStatus func(callback aim_sdk_callback.Base, operationID string, userIDs string)
 UpdateFcmToken func(callback aim_sdk_callback.Base, operationID, fcmToken string, expireTime int64)
 UpdateFriends func(callback aim_sdk_callback.Base, operationID string, req string)

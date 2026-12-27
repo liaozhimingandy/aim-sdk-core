@@ -24,6 +24,8 @@ CreateImageMessageByURL
 CreateImageMessageFromFullPath
 CreateLocationMessage
 CreateMergerMessage
+CreateOfficialBroadcast
+CreateOfficialPost
 CreateQuoteMessage
 CreateSoundMessage
 CreateSoundMessageByURL
@@ -42,6 +44,7 @@ DeleteMessageFromLocalStorage
 DeleteUserCommand
 DismissGroup
 FindMessageList
+FollowOfficialAccount
 GetAdvancedHistoryMessageList
 GetAdvancedHistoryMessageListReverse
 GetAllConversationList
@@ -69,6 +72,9 @@ GetLoginStatus
 GetLoginUserID
 GetMessageLifecycle
 GetMultipleConversation
+GetOfficialAccount
+GetOfficialFeed
+GetOfficialPost
 GetOneConversation
 GetSdkVersion
 GetSelfUserInfo
@@ -91,6 +97,9 @@ InviteUserToGroup
 IsJoinGroup
 JoinGroup
 KickGroupMember
+ListFollowedOfficialAccounts
+ListOfficialAccounts
+ListOfficialPosts
 Login
 Logout
 Logs
@@ -99,13 +108,16 @@ MarkConversationMessageAsRead
 MarkMessagesAsReadByMsgID
 NetworkStatusChanged
 NewLoginMgr
+OpenOfficialConversation
 OpenViewOnce
+PreviewOfficialBroadcast
 QuitGroup
 ReconcileEphemeral
 RefuseFriendApplication
 RefuseGroupApplication
 RemoveBlack
 ReportEphemeralRead
+ResolveOfficialIdentity
 RespondStrangerMsgRequest
 RevokeMessage
 SearchConversation
@@ -116,6 +128,7 @@ SearchLocalMessages
 SendEphemeralMessage
 SendMessage
 SendMessageNotOss
+SendOfficialMessage
 SetAppBackgroundStatus
 SetAppBadge
 SetConversation
@@ -124,11 +137,14 @@ SetEphemeralPolicy
 SetGroupInfo
 SetGroupMemberInfo
 SetMessageLocalEx
+SetOfficialNotifyPolicy
 SetSelfInfo
 SetStrangerMsgPolicy
+StartOfficialBroadcast
 SubscribeUsersStatus
 TransferGroupOwner
 TypingStatusUpdate
+UnfollowOfficialAccount
 UnsubscribeUsersStatus
 UpdateFcmToken
 UpdateFriends

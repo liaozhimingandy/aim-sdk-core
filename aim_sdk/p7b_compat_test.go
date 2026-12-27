@@ -43,8 +43,10 @@ func TestP7BPublicAPISignatures(t *testing.T) {
 			apiCount++
 		}
 	}
-	if apiCount != 145 {
-		t.Fatalf("legacy business API count = %d, want 145", apiCount)
+	// 145 为 P7-B 基线；官方账号平台新增 16 个导出 API（aim_sdk/official.go）→ 161。
+	const wantAPICount = 161
+	if apiCount != wantAPICount {
+		t.Fatalf("legacy business API count = %d, want %d", apiCount, wantAPICount)
 	}
 
 	path := filepath.Join("testdata", "p7b_public_api.golden.txt")
@@ -109,8 +111,10 @@ func collectExportedFuncSignatures(t *testing.T) []string {
 }
 
 func TestP7BInvokeRegistryCompatibility(t *testing.T) {
-	if len(invokeRegistry) != 136 {
-		t.Fatalf("invoke registry size = %d, want 136", len(invokeRegistry))
+	// 136 为 P7-B 基线；官方账号平台新增 16 个统一方法（见 aim_sdk/official.go）→ 152。
+	const wantRegistrySize = 152
+	if len(invokeRegistry) != wantRegistrySize {
+		t.Fatalf("invoke registry size = %d, want %d", len(invokeRegistry), wantRegistrySize)
 	}
 	keys := make([]string, 0, len(invokeRegistry))
 	for k := range invokeRegistry {
