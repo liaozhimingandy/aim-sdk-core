@@ -18,7 +18,6 @@ import (
 	"crypto/md5"
 	"encoding/hex"
 	"encoding/json"
-	"sort"
 
 	"aim/aim-sdk-core/pkg/constant"
 	"aim/aim-sdk-core/sdk_struct"
@@ -159,23 +158,19 @@ func printCallerNameAndLine() string {
 func GetConversationIDByMsg(msg *sdk_struct.MsgStruct) string {
 	switch msg.SessionType {
 	case constant.SingleChatType:
-		l := []string{msg.SendID, msg.RecvID}
-		sort.Strings(l)
-		return "si_" + strings.Join(l, "_") // single chat
+		return SingleConversationID(msg.SendID, msg.RecvID) // single chat
 	case constant.WriteGroupChatType:
-		return "g_" + msg.GroupID // group chat
+		return ShortGroupConversationID(msg.GroupID) // group chat
 	case constant.ReadGroupChatType:
-		return "sg_" + msg.GroupID // super group chat
+		return GroupConversationID(msg.GroupID) // super group chat
 	case constant.NotificationChatType:
-		l := []string{msg.SendID, msg.RecvID}
-		sort.Strings(l)
-		return "sn_" + strings.Join(l, "_") // server notification chat
+		return SingleNotificationConversationID(msg.SendID, msg.RecvID) // server notification chat
 	}
 	return ""
 }
 
 func GetConversationIDByGroupID(groupID string) string {
-	return "sg_" + groupID
+	return GroupConversationID(groupID)
 }
 
 func GetConversationTableName(conversationID string) string {

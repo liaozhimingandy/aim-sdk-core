@@ -6,8 +6,6 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"sort"
-	"strings"
 	"sync"
 	"time"
 
@@ -248,17 +246,13 @@ func (c *Conversation) checkID(ctx context.Context, s *sdk_struct.MsgStruct,
 func (c *Conversation) getConversationIDBySessionType(sourceID string, sessionType int) string {
 	switch sessionType {
 	case constant.SingleChatType:
-		l := []string{c.loginUserID, sourceID}
-		sort.Strings(l)
-		return "si_" + strings.Join(l, "_") // single chat
+		return utils.SingleConversationID(c.loginUserID, sourceID) // single chat
 	case constant.WriteGroupChatType:
-		return "g_" + sourceID // group chat
+		return utils.ShortGroupConversationID(sourceID) // group chat
 	case constant.ReadGroupChatType:
-		return "sg_" + sourceID // super group chat
+		return utils.GroupConversationID(sourceID) // super group chat
 	case constant.NotificationChatType:
-		l := []string{c.loginUserID, sourceID}
-		sort.Strings(l)
-		return "sn_" + strings.Join(l, "_") // server notification chat
+		return utils.SingleNotificationConversationID(c.loginUserID, sourceID) // server notification chat
 	}
 	return ""
 }
