@@ -371,7 +371,7 @@ func TestNotificationReadStartedOutOfOrderIgnored(t *testing.T) {
 
 	err := h.svc.OnNotification(context.Background(), &NotificationTips{
 		Type: "read_started", ConversationID: "si_a_b", MessageIDs: []string{"m1"},
-		ExpireAtMs: h.now.Add(30 * time.Second).UnixMilli(),
+		ExpireAtMs:  h.now.Add(30 * time.Second).UnixMilli(),
 		EventTimeMs: h.now.Add(-time.Minute).UnixMilli(), // 更旧的事件
 	})
 	if err != nil {
@@ -596,6 +596,53 @@ func TestGetViewOnceStatus(t *testing.T) {
 	}
 	if st.OpenedAtMs == 0 || st.ExpiresAtMs == 0 {
 		t.Fatalf("timestamps missing: %+v", st)
+	}
+}
+
+// staleFirstReadStore 让第一次 GetLifecycle 返回"尚未消费"的旧快照。
+// 用来稳定复现这类窗口：调用方读到的还是未消费状态，但在它拿到 inflight 所有权之前，
+// 前一个并发请求已经完成并写入了 consumed。
+type staleFirstReadStore struct {
+	*MemoryStore
+	once sync.Once
+}
+
+func (s *staleFirstReadStore) GetLifecycle(ctx context.Context, messageID string) (*Record, error) {
+	rec, err := s.MemoryStore.GetLifecycle(ctx, messageID)
+	stale := false
+	s.once.Do(func() { stale = true })
+	if stale && rec != nil {
+		cp := *rec
+		cp.Consumed = false
+		return &cp, nil
+	}
+	return rec, err
+}
+
+// TestOpenViewOnceRechecksStateAfterAcquire 锁住"拿到 inflight 所有权后必须复检本地状态"
+// 这条不变量：否则并发窗口里会多打一次 open_view_once，白吃一次性额度。
+func TestOpenViewOnceRechecksStateAfterAcquire(t *testing.T) {
+	store := &staleFirstReadStore{MemoryStore: NewMemoryStore()}
+	remote := &fakeRemote{}
+	svc := NewService(Options{
+		Client:      remote,
+		Store:       store,
+		LoginUserID: "me",
+		NowFn:       func() time.Time { return time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC) },
+	})
+	// 底层记录已经是"已消费"，第一次读取会被替换成旧快照（未消费）。
+	if err := store.MemoryStore.UpsertLifecycle(context.Background(), &Record{
+		MessageID: "vo", ConversationID: "si_a_b", Mode: ModeViewOnce, ViewOnce: true,
+		Status: StatusActive, Consumed: true, UpdatedAtMs: 1000,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := svc.OpenViewOnce(context.Background(), "si_a_b", "vo"); !errors.Is(err, ErrAlreadyConsumed) {
+		t.Fatalf("err = %v, want ErrAlreadyConsumed", err)
+	}
+	if _, _, open := remote.counts(); open != 0 {
+		t.Fatalf("server open calls = %d, want 0 (已消费的消息不得再打服务端)", open)
 	}
 }
 

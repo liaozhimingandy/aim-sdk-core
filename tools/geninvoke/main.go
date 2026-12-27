@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"fmt"
 	"go/ast"
+	"go/format"
 	"go/parser"
 	"go/token"
 	"os"
@@ -57,7 +58,13 @@ func main() {
 	}
 	buf.WriteString("}\n")
 
-	if err := os.WriteFile(filepath.Join(pkgDir, "zz_invoke_registry.go"), buf.Bytes(), 0o644); err != nil {
+	// 生成结果直接按 gofmt 规整，避免"生成物未格式化"导致全仓库 gofmt 检查失真，
+	// 也避免每次生成后还要人工 gofmt 一次。
+	src, err := format.Source(buf.Bytes())
+	if err != nil {
+		fatal(fmt.Errorf("format generated source: %w", err))
+	}
+	if err := os.WriteFile(filepath.Join(pkgDir, "zz_invoke_registry.go"), src, 0o644); err != nil {
 		fatal(err)
 	}
 	fmt.Printf("generated %d entries\n", len(names))

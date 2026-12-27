@@ -13,15 +13,15 @@ import (
 
 // 事件类型。平台端只按 type 分流，不需要再区分「是分钟级还是秒级」之类的业务细节。
 const (
-	EventPolicyUpdated    = "policy.updated"
-	EventLifecyclePending = "lifecycle.pending"  // 已下发快照但还没开始计时（after_read 未读）
-	EventLifecycleStarted = "lifecycle.started"  // 倒计时开始（服务端给了权威 expire_at）
+	EventPolicyUpdated     = "policy.updated"
+	EventLifecyclePending  = "lifecycle.pending"  // 已下发快照但还没开始计时（after_read 未读）
+	EventLifecycleStarted  = "lifecycle.started"  // 倒计时开始（服务端给了权威 expire_at）
 	EventLifecycleExpiring = "lifecycle.expiring" // 即将过期（本地提醒用，≤10s）
-	EventLifecycleExpired = "lifecycle.expired"  // 已到期（展示层遮罩正文）
-	EventLifecyclePurged  = "lifecycle.purged"   // 服务端确认正文已清除，本地同步清除
-	EventViewOnceOpened   = "view_once.opened"   // 一次性查看授权成功
-	EventViewOnceRejected = "view_once.rejected" // 服务端拒绝（已消费 / 已过期 / 无权限）
-	EventViewOnceConsumed = "view_once.consumed" // 本地判定该消息已消费，不可再打开
+	EventLifecycleExpired  = "lifecycle.expired"  // 已到期（展示层遮罩正文）
+	EventLifecyclePurged   = "lifecycle.purged"   // 服务端确认正文已清除，本地同步清除
+	EventViewOnceOpened    = "view_once.opened"   // 一次性查看授权成功
+	EventViewOnceRejected  = "view_once.rejected" // 服务端拒绝（已消费 / 已过期 / 无权限）
+	EventViewOnceConsumed  = "view_once.consumed" // 本地判定该消息已消费，不可再打开
 )
 
 // Event 是所有生命周期事件的统一载体，序列化成 JSON 字符串后交给平台端。
@@ -103,13 +103,13 @@ type ViewOnceEntry struct {
 // 安全边界：Content 只在内存里存活于本次调用栈内，Service 不会把它写进本地消息库、
 // 日志或缓存；平台端拿到后应尽快交给播放/渲染层并丢弃引用。
 type ViewOnceOpenResult struct {
-	MessageID     string `json:"message_id"`
+	MessageID      string `json:"message_id"`
 	ConversationID string `json:"conversation_id"`
-	Content       string `json:"content"`
-	OpenedAtMs    int64  `json:"opened_at_ms"`
-	ExpiresAtMs   int64  `json:"expires_at_ms"`
-	SenderView    bool   `json:"sender_view"`
-	ServerTimeMs  int64  `json:"server_time_ms"`
+	Content        string `json:"content"`
+	OpenedAtMs     int64  `json:"opened_at_ms"`
+	ExpiresAtMs    int64  `json:"expires_at_ms"`
+	SenderView     bool   `json:"sender_view"`
+	ServerTimeMs   int64  `json:"server_time_ms"`
 }
 
 // ViewOnceStatus 是 view_once_status 的 SDK 视图。
@@ -189,7 +189,7 @@ type Service struct {
 	dueBatch      int
 	nowFn         func() time.Time
 
-	mu          sync.Mutex
+	mu           sync.Mutex
 	readReported map[string]struct{} // convID|messageID -> 已上报过首次阅读
 	readPending  map[string][]string // convID -> 待重试的 messageID
 	inflight     map[string]chan struct{}
@@ -821,6 +821,13 @@ func (s *Service) OpenViewOnce(ctx context.Context, conversationID, messageID st
 		return nil, ErrAlreadyConsumed
 	}
 	defer s.release(messageID)
+
+	// 拿到 inflight 所有权后再确认一次本地状态：从上面的检查到 acquire 成功之间，
+	// 前一个并发请求可能已经完成了服务端调用并写入 consumed。不做这次复检，
+	// 这个窗口会让同一条消息打两次 open_view_once，白吃一次性额度（并发用例可复现）。
+	if rec, _ := s.store.GetLifecycle(ctx, messageID); rec != nil && (rec.Consumed || rec.Purged) {
+		return nil, ErrAlreadyConsumed
+	}
 
 	res, err := s.client.OpenViewOnce(ctx, conversationID, messageID)
 	if err != nil {
