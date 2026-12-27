@@ -20,8 +20,8 @@ package event_listener
 import (
 	"syscall/js"
 
-	"aim/aim-sdk-core/internal/third/file"
 	"aim/aim-sdk-core/aim_sdk_callback"
+	"aim/aim-sdk-core/internal/third/file"
 	"aim/aim-sdk-core/pkg/utils"
 	"aim/aim-sdk-core/sdk_struct"
 )

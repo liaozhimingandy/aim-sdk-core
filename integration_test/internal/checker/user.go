@@ -1,9 +1,9 @@
 package checker
 
 import (
-	"context"
 	"aim/aim-sdk-core/integration_test/internal/config"
 	"aim/aim-sdk-core/integration_test/internal/vars"
+	"context"
 )
 
 func CheckLoginByRateNum(ctx context.Context) error {

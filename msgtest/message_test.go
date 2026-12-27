@@ -3,11 +3,11 @@
 package msgtest
 
 import (
-	"context"
 	"aim/aim-sdk-core/msgtest/module"
 	"aim/aim-sdk-core/msgtest/sdk_user_simulator"
 	"aim/aim-sdk-core/pkg/ccontext"
 	"aim/aim-sdk-core/pkg/utils"
+	"context"
 	"github.com/aim-im/aim-tools/log"
 	"testing"
 )

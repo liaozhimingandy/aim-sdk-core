@@ -1,8 +1,8 @@
 package utils
 
 import (
-	"context"
 	"aim/aim-sdk-core/integration_test/internal/vars"
+	"context"
 	"github.com/aim-im/aim-tools/errs"
 	"github.com/aim-im/aim-tools/log"
 	"github.com/aim-im/aim-tools/utils/datautil"

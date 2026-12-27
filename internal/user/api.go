@@ -1,12 +1,12 @@
 package user
 
 import (
-	"context"
 	"aim/aim-sdk-core/pkg/common"
 	"aim/aim-sdk-core/pkg/constant"
 	"aim/aim-sdk-core/pkg/db/model_struct"
 	"aim/aim-sdk-core/pkg/utils"
 	"aim/aim-sdk-core/sdk_struct"
+	"context"
 	"github.com/aim-im/aim-protocol/sdkws"
 	userPb "github.com/aim-im/aim-protocol/user"
 	"github.com/aim-im/aim-tools/log"

@@ -1,10 +1,10 @@
 package progress
 
 import (
+	"aim/aim-sdk-core/integration_test/internal/vars"
 	"bytes"
 	"context"
 	"fmt"
-	"aim/aim-sdk-core/integration_test/internal/vars"
 	"github.com/aim-im/aim-tools/errs"
 	"github.com/aim-im/aim-tools/log"
 	"github.com/aim-im/aim-tools/utils/datautil"

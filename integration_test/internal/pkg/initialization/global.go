@@ -1,10 +1,10 @@
 package initialization
 
 import (
-	"context"
 	"aim/aim-sdk-core/integration_test/internal/config"
 	"aim/aim-sdk-core/integration_test/internal/sdk"
 	"aim/aim-sdk-core/integration_test/internal/vars"
+	"context"
 	"math"
 	"math/rand"
 	"time"

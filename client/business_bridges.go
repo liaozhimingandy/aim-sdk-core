@@ -24,7 +24,6 @@ func emitBridgeEvent(bus *event.Bus, category event.Category, typ string, payloa
 	bus.Emit(event.Event{Category: category, Type: typ, Payload: payload})
 }
 
-
 type friendshipBridge struct {
 	bus  *event.Bus
 	user aim_sdk_callback.OnFriendshipListener

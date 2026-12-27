@@ -51,4 +51,3 @@ func (c *Config) DefaultOperationID() string {
 	}
 	return c.OperationID
 }
-

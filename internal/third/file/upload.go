@@ -15,16 +15,16 @@
 package file
 
 import (
+	"aim/aim-sdk-core/pkg/api"
+	"aim/aim-sdk-core/pkg/db/db_interface"
+	"aim/aim-sdk-core/pkg/db/model_struct"
+	"aim/aim-sdk-core/transport"
 	"context"
 	"crypto/md5"
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"aim/aim-sdk-core/pkg/api"
-	"aim/aim-sdk-core/pkg/db/db_interface"
-	"aim/aim-sdk-core/pkg/db/model_struct"
-	"aim/aim-sdk-core/transport"
 	"github.com/aim-im/aim-tools/errs"
 	"io"
 	"net/http"

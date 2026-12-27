@@ -241,4 +241,3 @@ func diffLines(want, got []string) string {
 	}
 	return b.String()
 }
-

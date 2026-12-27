@@ -4,8 +4,8 @@ import (
 	"context"
 	"sync"
 
-	"aim/aim-sdk-core/internal/user"
 	"aim/aim-sdk-core/aim_sdk_callback"
+	"aim/aim-sdk-core/internal/user"
 	"aim/aim-sdk-core/pkg/api"
 	"aim/aim-sdk-core/pkg/common"
 	"aim/aim-sdk-core/pkg/constant"

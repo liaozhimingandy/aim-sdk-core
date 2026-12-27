@@ -1,8 +1,8 @@
 package progress
 
 import (
-	"context"
 	"aim/aim-sdk-core/integration_test/internal/pkg/reerrgroup"
+	"context"
 	"github.com/aim-im/aim-tools/utils/stringutil"
 )
 

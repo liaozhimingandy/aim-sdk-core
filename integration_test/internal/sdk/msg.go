@@ -1,9 +1,9 @@
 package sdk
 
 import (
-	"context"
 	"aim/aim-sdk-core/integration_test/internal/vars"
 	"aim/aim-sdk-core/sdk_struct"
+	"context"
 )
 
 func (s *TestSDK) SendSingleMsg(ctx context.Context, msg *sdk_struct.MsgStruct, receiveID string) (*sdk_struct.MsgStruct, error) {

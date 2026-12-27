@@ -15,9 +15,9 @@
 package interaction
 
 import (
+	"aim/aim-sdk-core/pkg/utils"
 	"context"
 	"errors"
-	"aim/aim-sdk-core/pkg/utils"
 	"github.com/aim-im/aim-tools/errs"
 	"sync"
 	"time"

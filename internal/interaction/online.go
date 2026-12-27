@@ -1,8 +1,8 @@
 package interaction
 
 import (
-	"context"
 	"aim/aim-sdk-core/pkg/constant"
+	"context"
 	userPb "github.com/aim-im/aim-protocol/user"
 )
 

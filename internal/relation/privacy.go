@@ -26,7 +26,6 @@ import (
 	"github.com/aim-im/aim-tools/errs"
 )
 
-
 // GetStrangerMsgPolicy 获取当前登录用户的陌生人消息策略。
 // 返回值：0 仅好友，1 允许陌生人消息请求（限制条数），2 所有人。
 func (r *Relation) GetStrangerMsgPolicy(ctx context.Context) (int32, error) {

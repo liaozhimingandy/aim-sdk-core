@@ -186,7 +186,7 @@ func TestDecideNotificationRules(t *testing.T) {
 
 func TestDNDAllDayWhenStartEqualsEnd(t *testing.T) {
 	w := DNDWindow{Enabled: true, StartMinute: 0, EndMinute: 0}
-	for _, hm := range []int{0, 9*60 + 15, 13*60, 23*60 + 45} {
+	for _, hm := range []int{0, 9*60 + 15, 13 * 60, 23*60 + 45} {
 		if !dndActive(int64(hm)*60_000, w) {
 			t.Fatalf("全天免打扰在 %02d:%02d 应生效", hm/60, hm%60)
 		}

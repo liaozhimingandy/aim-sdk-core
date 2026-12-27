@@ -13,8 +13,9 @@ import (
 
 // 集成测试凭据一律从环境变量读取，仓库里不保存任何真实 Token、地址或账号。
 // 需要运行时：
-//   AIM_TEST_API_ADDR=... AIM_TEST_USER_ID=... AIM_TEST_USER_TOKEN=... \
-//   AIM_TEST_UPLOAD_FILE=... go test -tags integration ./internal/third/file/
+//
+//	AIM_TEST_API_ADDR=... AIM_TEST_USER_ID=... AIM_TEST_USER_TOKEN=... \
+//	AIM_TEST_UPLOAD_FILE=... go test -tags integration ./internal/third/file/
 func integrationConfig(t *testing.T) *ccontext.GlobalConfig {
 	t.Helper()
 	addr := os.Getenv("AIM_TEST_API_ADDR")

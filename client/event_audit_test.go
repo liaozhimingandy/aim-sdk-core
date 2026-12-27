@@ -108,12 +108,12 @@ func TestConnListenerReconnectAndDisconnectSequence(t *testing.T) {
 
 type recordingAdvancedMsgListener struct{ msgs []string }
 
-func (r *recordingAdvancedMsgListener) OnRecvNewMessage(v string)         { r.msgs = append(r.msgs, v) }
-func (r *recordingAdvancedMsgListener) OnRecvC2CReadReceipt(v string)     {}
-func (r *recordingAdvancedMsgListener) OnNewRecvMessageRevoked(v string)  {}
-func (r *recordingAdvancedMsgListener) OnRecvOfflineNewMessage(v string)  { r.msgs = append(r.msgs, v) }
-func (r *recordingAdvancedMsgListener) OnMsgDeleted(v string)             {}
-func (r *recordingAdvancedMsgListener) OnRecvOnlineOnlyMessage(v string)  { r.msgs = append(r.msgs, v) }
+func (r *recordingAdvancedMsgListener) OnRecvNewMessage(v string)        { r.msgs = append(r.msgs, v) }
+func (r *recordingAdvancedMsgListener) OnRecvC2CReadReceipt(v string)    {}
+func (r *recordingAdvancedMsgListener) OnNewRecvMessageRevoked(v string) {}
+func (r *recordingAdvancedMsgListener) OnRecvOfflineNewMessage(v string) { r.msgs = append(r.msgs, v) }
+func (r *recordingAdvancedMsgListener) OnMsgDeleted(v string)            {}
+func (r *recordingAdvancedMsgListener) OnRecvOnlineOnlyMessage(v string) { r.msgs = append(r.msgs, v) }
 
 type recordingBatchListener struct{ lists []string }
 

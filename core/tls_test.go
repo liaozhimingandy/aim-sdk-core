@@ -27,31 +27,39 @@ type testPKI struct {
 func newTestPKI(t *testing.T, dnsName string, notBefore, notAfter time.Time) *testPKI {
 	t.Helper()
 	caKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	caTmpl := &x509.Certificate{
-		SerialNumber: big.NewInt(1),
-		Subject: pkix.Name{CommonName: "AIM Test Root CA"},
-		NotBefore: time.Now().Add(-time.Hour),
-		NotAfter: time.Now().Add(24 * time.Hour),
-		IsCA: true,
+		SerialNumber:          big.NewInt(1),
+		Subject:               pkix.Name{CommonName: "AIM Test Root CA"},
+		NotBefore:             time.Now().Add(-time.Hour),
+		NotAfter:              time.Now().Add(24 * time.Hour),
+		IsCA:                  true,
 		BasicConstraintsValid: true,
-		KeyUsage: x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
+		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
 	}
 	caDER, err := x509.CreateCertificate(rand.Reader, caTmpl, caTmpl, &caKey.PublicKey, caKey)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	caCert, err := x509.ParseCertificate(caDER)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	caPEM := string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: caDER}))
 
 	srvKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	leafTmpl := &x509.Certificate{
 		SerialNumber: big.NewInt(2),
-		Subject: pkix.Name{CommonName: dnsName},
-		NotBefore: notBefore,
-		NotAfter: notAfter,
-		KeyUsage: x509.KeyUsageDigitalSignature,
-		ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+		Subject:      pkix.Name{CommonName: dnsName},
+		NotBefore:    notBefore,
+		NotAfter:     notAfter,
+		KeyUsage:     x509.KeyUsageDigitalSignature,
+		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
 	}
 	if net.ParseIP(dnsName) != nil {
 		leafTmpl.IPAddresses = []net.IP{net.ParseIP(dnsName)}
@@ -59,7 +67,9 @@ func newTestPKI(t *testing.T, dnsName string, notBefore, notAfter time.Time) *te
 		leafTmpl.DNSNames = []string{dnsName}
 	}
 	leafDER, err := x509.CreateCertificate(rand.Reader, leafTmpl, caCert, &srvKey.PublicKey, caKey)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	return &testPKI{
 		caPEM: caPEM, caCert: caCert, caKey: caKey,
 		serverTLS: &tls.Config{Certificates: []tls.Certificate{{Certificate: [][]byte{leafDER}, PrivateKey: srvKey}}},
@@ -102,11 +112,15 @@ func TestTLSConfigTrustDecisions(t *testing.T) {
 			defer srv.Close()
 
 			cfg, err := NewTLSConfig(pki.caPEM)
-			if err != nil { t.Fatal(err) }
+			if err != nil {
+				t.Fatal(err)
+			}
 			cli := &http.Client{Transport: &http.Transport{TLSClientConfig: cfg}, Timeout: 3 * time.Second}
 			resp, err := cli.Get(srv.URL)
 			if tc.wantOK {
-				if err != nil { t.Fatalf("expected success, got %v", err) }
+				if err != nil {
+					t.Fatalf("expected success, got %v", err)
+				}
 				resp.Body.Close()
 			} else if err == nil {
 				resp.Body.Close()
@@ -122,7 +136,9 @@ func TestTLSConfigTrustDecisions(t *testing.T) {
 		srv.StartTLS()
 		defer srv.Close()
 		cfg, err := NewTLSConfig(otherPKI.caPEM)
-		if err != nil { t.Fatal(err) }
+		if err != nil {
+			t.Fatal(err)
+		}
 		cli := &http.Client{Transport: &http.Transport{TLSClientConfig: cfg}, Timeout: 3 * time.Second}
 		if resp, err := cli.Get(srv.URL); err == nil {
 			resp.Body.Close()

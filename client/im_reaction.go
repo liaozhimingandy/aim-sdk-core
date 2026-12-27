@@ -24,13 +24,13 @@ const (
 
 // ReactionResult 是 add / remove 的返回：该消息最新的完整汇总。
 type ReactionResult struct {
-	MessageID string                     `json:"messageID"`
+	MessageID string                       `json:"messageID"`
 	Reactions []sdk_struct.ReactionSummary `json:"reactions"`
 }
 
 // ReactionListEntry 是批量查询里单条消息的汇总。
 type ReactionListEntry struct {
-	MessageID string                     `json:"messageID"`
+	MessageID string                       `json:"messageID"`
 	Reactions []sdk_struct.ReactionSummary `json:"reactions"`
 }
 

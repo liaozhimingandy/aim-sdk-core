@@ -12,15 +12,15 @@ type recordingFriendListener struct {
 	added string
 }
 
-func (r *recordingFriendListener) OnFriendApplicationAdded(v string)   { r.added = v }
-func (r *recordingFriendListener) OnFriendApplicationDeleted(string)   {}
-func (r *recordingFriendListener) OnFriendApplicationAccepted(string)  {}
-func (r *recordingFriendListener) OnFriendApplicationRejected(string)  {}
-func (r *recordingFriendListener) OnFriendAdded(string)                {}
-func (r *recordingFriendListener) OnFriendDeleted(string)              {}
-func (r *recordingFriendListener) OnFriendInfoChanged(string)          {}
-func (r *recordingFriendListener) OnBlackAdded(string)                 {}
-func (r *recordingFriendListener) OnBlackDeleted(string)               {}
+func (r *recordingFriendListener) OnFriendApplicationAdded(v string)  { r.added = v }
+func (r *recordingFriendListener) OnFriendApplicationDeleted(string)  {}
+func (r *recordingFriendListener) OnFriendApplicationAccepted(string) {}
+func (r *recordingFriendListener) OnFriendApplicationRejected(string) {}
+func (r *recordingFriendListener) OnFriendAdded(string)               {}
+func (r *recordingFriendListener) OnFriendDeleted(string)             {}
+func (r *recordingFriendListener) OnFriendInfoChanged(string)         {}
+func (r *recordingFriendListener) OnBlackAdded(string)                {}
+func (r *recordingFriendListener) OnBlackDeleted(string)              {}
 
 func TestFriendshipBridgeEmitsStructuredPayloadAndForwards(t *testing.T) {
 	bus := event.New()

@@ -18,9 +18,9 @@
 package file
 
 import (
+	"aim/aim-sdk-core/wasm/exec"
 	"bufio"
 	"errors"
-	"aim/aim-sdk-core/wasm/exec"
 	"io"
 	"syscall/js"
 )

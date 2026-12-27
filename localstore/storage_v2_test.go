@@ -266,7 +266,7 @@ func TestDownloadPauseResumeAndAtomicFinalize(t *testing.T) {
 			if partData[i] != blob[i] {
 				first = i
 				break
-				}
+			}
 		}
 		t.Fatalf("resume wait: %v (part=%d blob=%d firstdiff=%d calls=%d)", err, len(partData), len(blob), first, ff.calls)
 	}

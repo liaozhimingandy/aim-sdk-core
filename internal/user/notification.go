@@ -1,8 +1,8 @@
 package user
 
 import (
-	"context"
 	"aim/aim-sdk-core/pkg/utils"
+	"context"
 	"github.com/aim-im/aim-protocol/constant"
 	"github.com/aim-im/aim-protocol/sdkws"
 	"github.com/aim-im/aim-tools/errs"

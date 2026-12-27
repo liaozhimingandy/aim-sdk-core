@@ -61,7 +61,7 @@ type msgValue struct {
 	MsgID       string `json:"msg_id"`
 	OperationID string `json:"operation_id"`
 	sendTime    int64
-	Latency     int64  `json:"latency"`
+	Latency     int64 `json:"latency"`
 }
 type errorValue struct {
 	err         error

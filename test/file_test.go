@@ -20,8 +20,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"aim/aim-sdk-core/internal/third/file"
 	"aim/aim-sdk-core/aim_sdk"
+	"aim/aim-sdk-core/internal/third/file"
 )
 
 func TestUploadFile(t *testing.T) {

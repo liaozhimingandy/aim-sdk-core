@@ -101,7 +101,7 @@ type QRStatusResp struct {
 
 var (
 	// 设备相关：列表与事件是 GET（Server 侧对 GET/POST 都要求 Bearer），其余为 POST。
-	ListDevices = newApiGet[struct{}, DeviceListResp]("/auth/devices")
+	ListDevices  = newApiGet[struct{}, DeviceListResp]("/auth/devices")
 	DeviceEvents = newApiGet[DeviceEventsReq, DeviceEventsResp]("/auth/devices/events")
 
 	RevokeOthers = newApi[struct{}, RevokeOthersResp]("/auth/devices/revoke-others")

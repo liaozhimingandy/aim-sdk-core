@@ -1,9 +1,9 @@
 package manager
 
 import (
-	"context"
 	"aim/aim-sdk-core/integration_test/internal/config"
 	"aim/aim-sdk-core/integration_test/internal/pkg/decorator"
+	"context"
 	"github.com/aim-im/aim-tools/errs"
 	"os"
 )

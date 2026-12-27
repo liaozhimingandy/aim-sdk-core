@@ -1,11 +1,11 @@
 package statistics
 
 import (
-	"context"
-	"fmt"
 	"aim/aim-sdk-core/integration_test/internal/config"
 	"aim/aim-sdk-core/integration_test/internal/pkg/decorator"
 	"aim/aim-sdk-core/integration_test/internal/vars"
+	"context"
+	"fmt"
 	"github.com/aim-im/aim-tools/log"
 	"strings"
 	"time"

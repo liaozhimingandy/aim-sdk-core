@@ -9,12 +9,12 @@ import (
 	"sync"
 	"time"
 
+	"aim/aim-sdk-core/aim_sdk_callback"
 	"aim/aim-sdk-core/internal/group"
 	"aim/aim-sdk-core/internal/interaction"
 	"aim/aim-sdk-core/internal/relation"
 	"aim/aim-sdk-core/internal/third/file"
 	"aim/aim-sdk-core/internal/user"
-	"aim/aim-sdk-core/aim_sdk_callback"
 	"aim/aim-sdk-core/pkg/api"
 	"aim/aim-sdk-core/pkg/cache"
 	"aim/aim-sdk-core/pkg/ccontext"

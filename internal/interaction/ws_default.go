@@ -34,7 +34,10 @@ type Default struct {
 // SetTLSConfig installs an optional TLS configuration used for wss dials.
 // A nil config keeps the default system root pool and hostname verification.
 func (d *Default) SetTLSConfig(cfg *tls.Config) {
-	if cfg == nil { d.tlsConfig = nil; return }
+	if cfg == nil {
+		d.tlsConfig = nil
+		return
+	}
 	d.tlsConfig = cfg.Clone()
 }
 

@@ -131,7 +131,7 @@ func New(cfg Config) *Client {
 	})
 	// Uploads use per-request context deadlines instead of a global client timeout.
 	raw := NewStdHTTPClient(StdOptions{
-		TLSCAPem:              cfg.TLSCAPem,
+		TLSCAPem:            cfg.TLSCAPem,
 		Timeout:             0,
 		MaxIdleConns:        50,
 		MaxIdleConnsPerHost: 10,
@@ -402,4 +402,3 @@ func (c *Client) RefreshToken(ctx context.Context, failed string) (string, error
 	}
 	return c.token.Refresh(ctx, failed)
 }
-

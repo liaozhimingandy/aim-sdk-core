@@ -1,10 +1,10 @@
 package module
 
 import (
-	"context"
-	"fmt"
 	"aim/aim-sdk-core/pkg/api"
 	"aim/aim-sdk-core/pkg/constant"
+	"context"
+	"fmt"
 	"time"
 
 	"github.com/aim-im/aim-protocol/group"

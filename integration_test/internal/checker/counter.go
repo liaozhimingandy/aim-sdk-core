@@ -1,13 +1,13 @@
 package checker
 
 import (
-	"context"
-	"fmt"
 	"aim/aim-sdk-core/integration_test/internal/config"
 	"aim/aim-sdk-core/integration_test/internal/pkg/decorator"
 	"aim/aim-sdk-core/integration_test/internal/pkg/progress"
 	"aim/aim-sdk-core/integration_test/internal/pkg/reerrgroup"
 	"aim/aim-sdk-core/integration_test/internal/sdk"
+	"context"
+	"fmt"
 	"github.com/aim-im/aim-tools/errs"
 	"github.com/aim-im/aim-tools/log"
 	"github.com/aim-im/aim-tools/utils/stringutil"

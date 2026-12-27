@@ -28,10 +28,10 @@ import (
 // Config 是统一初始化配置。IM 与 RTC 共用 API 地址；RTC 不单独配置 LiveKit 地址，
 // LiveKit 连接信息一律由 AIM Server 在通话时下发。
 type Config struct {
-	SystemType          string
-	PlatformID          int32
-	APIURL              string
-	WSURL               string
+	SystemType string
+	PlatformID int32
+	APIURL     string
+	WSURL      string
 	// TLSCAPem is an optional PEM root CA bundle appended to the system pool.
 	TLSCAPem            string
 	DataDir             string
