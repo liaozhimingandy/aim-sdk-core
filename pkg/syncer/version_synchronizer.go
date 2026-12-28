@@ -88,6 +88,16 @@ func (o *VersionSynchronizer[V, R]) IncrementalSync() error {
 
 	if len(delIDs) == 0 && len(changes) == 0 && len(insert) == 0 && !o.Full(resp) && extraData == nil {
 		log.ZDebug(o.Ctx, "no data to sync", "table", o.TableName, "entityID", o.EntityID)
+		// 服务端版本可能已经前进，但本窗口内的实体已不存在或被过滤为空。
+		// 此时仍要推进本地游标，否则客户端会永远停留旧版本、每次重复拉取空变更。
+		if lvs != nil {
+			versionID, version := o.Version(resp)
+			if versionID != "" && (lvs.VersionID != versionID || lvs.Version < version) {
+				if err := o.updateVersionInfo(lvs, resp); err != nil {
+					return err
+				}
+			}
+		}
 		return nil
 	}
 

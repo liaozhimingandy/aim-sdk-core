@@ -182,6 +182,12 @@ func (d *DataBase) initDB(ctx context.Context, logLevel int) error {
 		return err
 	}
 
+	// 好友申请表不依赖版本迁移，老版本库也必须在每次打开时补齐，
+	// 否则好友申请列表查询会直接报 no such table。
+	if err = db.AutoMigrate(&model_struct.LocalFriendRequest{}); err != nil {
+		return errs.WrapMsg(err, "migrate im_friend_request failed")
+	}
+
 	//if err := db.Table(constant.SuperGroupTableName).AutoMigrate(superGroup); err != nil {
 	//	return err
 	//}
@@ -205,6 +211,7 @@ func (d *DataBase) versionDataMigrate(ctx context.Context) error {
 			&model_struct.LocalChatLogReactionExtensions{},
 			&model_struct.LocalUpload{},
 			&model_struct.LocalStranger{},
+			&model_struct.LocalFriendRequest{},
 			&model_struct.LocalSendingMessages{},
 			&model_struct.LocalUserCommand{},
 			&model_struct.LocalVersionSync{},
