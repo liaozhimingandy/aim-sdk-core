@@ -117,3 +117,21 @@ Windows 使用 `scripts\build-capi.ps1` 生成 `aim_sdk.dll`。
 
 协议兼容性（字段编号、握手、心跳、错误码、兼容矩阵）统一维护在服务端仓库 `aim-server/docs/protocol/SDK_SERVER_COMPATIBILITY.md`，本仓库不再保留副本。
 
+
+---
+
+## 文档入口（2026-12-28 新增）
+
+本项目全部工程文档已统一到 `D:\temp\im\docs`，请从这里开始：
+
+- 统一入口：[`docs/README.md`](../../docs/README.md)
+- 全量索引：[`docs/DOCUMENTATION_INDEX.md`](../../docs/DOCUMENTATION_INDEX.md)
+- 文档标准与治理：[`docs/DOCUMENTATION_STANDARDS.md`](../../docs/DOCUMENTATION_STANDARDS.md)
+- 架构：[`docs/architecture/SYSTEM_ARCHITECTURE.md`](../../docs/architecture/SYSTEM_ARCHITECTURE.md)
+- 接口：[`docs/api/API_OVERVIEW.md`](../../docs/api/API_OVERVIEW.md) / [`docs/api/WEBSOCKET_PROTOCOL.md`](../../docs/api/WEBSOCKET_PROTOCOL.md)
+- 数据库：[`docs/database/DATABASE_SCHEMA.md`](../../docs/database/DATABASE_SCHEMA.md)
+- SDK：[`docs/sdk/SDK_API_REFERENCE.md`](../../docs/sdk/SDK_API_REFERENCE.md)
+- 部署：[`docs/deployment/DEPLOYMENT_OVERVIEW.md`](../../docs/deployment/DEPLOYMENT_OVERVIEW.md)
+- 排障：[`docs/operations/OPERATIONS_AND_TROUBLESHOOTING.md`](../../docs/operations/OPERATIONS_AND_TROUBLESHOOTING.md)
+
+> 本仓库 `docs/` 内的既有文档保持原位；与统一文档冲突时，以统一文档 + 代码为准（差异见 `docs/audit/DOCUMENTATION_AUDIT_REPORT.md`）。
