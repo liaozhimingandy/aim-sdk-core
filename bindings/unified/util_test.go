@@ -153,6 +153,11 @@ func TestDecideNotificationRules(t *testing.T) {
 			notify: false, badge: "number", reason: "foreground_conversation",
 		},
 		{
+			name:   "background with stale foreground conversation still notifies",
+			req:    NotificationRequest{ConversationID: "c1", ForegroundConversation: "c1", AppInForeground: false, NowMS: now},
+			notify: true, badge: "number", reason: "background",
+		},
+		{
 			name:   "muted shows dot only",
 			req:    NotificationRequest{ConversationID: "c1", RecvMsgOpt: 2, AppInForeground: true, NowMS: now},
 			notify: false, badge: "dot", reason: "muted",

@@ -273,7 +273,8 @@ type NotificationDecision struct {
 //
 // 规则：
 //   - recvMsgOpt==1（不接收）：不提醒、无角标；
-//   - 正在看这个会话：不弹通知，但角标照常（number）；
+//   - 应用在前台且正在看这个会话：不弹通知，但角标照常（number）；
+//   - 应用退到后台时，即使端上残留了上次前台会话，仍按后台正常提醒；
 //   - recvMsgOpt==2（免打扰）：默认不提醒、角标退化为 dot；被 @ 时仍提醒（微信行为）；
 //   - 免打扰时段内：不提醒、不响铃，角标保留 number；被 @ 时恢复提醒与响铃；
 //   - 其余：正常提醒。
@@ -285,7 +286,7 @@ func DecideNotification(req NotificationRequest) NotificationDecision {
 	if req.RecvMsgOpt == 1 {
 		return NotificationDecision{Notify: false, Sound: false, Vibrate: false, BadgeMode: "none", Reason: "receive_opt_rejected"}
 	}
-	if req.ConversationID != "" && req.ConversationID == req.ForegroundConversation {
+	if req.AppInForeground && req.ConversationID != "" && req.ConversationID == req.ForegroundConversation {
 		return NotificationDecision{Notify: false, Sound: false, Vibrate: false, BadgeMode: "number", Reason: "foreground_conversation"}
 	}
 	mentioned := req.GroupAtType > 0
