@@ -496,9 +496,13 @@ func (c *Conversation) sendMessage(ctx context.Context, s *sdk_struct.MsgStruct,
 	case constant.Merger:
 		s.Content = utils.StructToJsonString(s.MergeElem)
 	case constant.Quote:
+		if s.QuoteElem == nil || s.QuoteElem.QuoteMessage == nil {
+			return nil, sdkerrs.ErrArgs.WrapMsg("quote message is required")
+		}
 		quoteMessage, err := c.db.GetMessage(ctx, lc.ConversationID, s.QuoteElem.QuoteMessage.ClientMsgID)
-		if err != nil {
+		if err != nil || quoteMessage == nil {
 			log.ZWarn(ctx, "quote message not found", err)
+			return nil, errs.ErrRecordNotFound.WrapMsg("quote message not found", "clientMsgID", s.QuoteElem.QuoteMessage.ClientMsgID)
 		}
 		s.QuoteElem.QuoteMessage.Seq = quoteMessage.Seq
 		s.Content = utils.StructToJsonString(s.QuoteElem)
@@ -666,8 +670,8 @@ func (c *Conversation) sendMessageToServer(ctx context.Context, s *sdk_struct.Ms
 	if err != nil {
 		//if send message network timeout need to double-check message has received by db.
 		if sdkerrs.ErrNetworkTimeOut.Is(err) && !isOnlineOnly {
-			oldMessage, _ := c.db.GetMessage(ctx, lc.ConversationID, s.ClientMsgID)
-			if oldMessage.Status == constant.MsgStatusSendSuccess {
+			oldMessage, dbErr := c.db.GetMessage(ctx, lc.ConversationID, s.ClientMsgID)
+			if dbErr == nil && oldMessage != nil && oldMessage.Status == constant.MsgStatusSendSuccess {
 				sendMsgResp.SendTime = oldMessage.SendTime
 				sendMsgResp.ClientMsgID = oldMessage.ClientMsgID
 				sendMsgResp.ServerMsgID = oldMessage.ServerMsgID

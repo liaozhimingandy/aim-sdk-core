@@ -180,29 +180,42 @@ func (c *Conversation) getMaxAndMinHaveSeqList(messages []*model_struct.LocalCha
 }
 
 func getLostSeqListWithLimitLength(minSeq, maxSeq int64, haveSeqList []int64, isReverse bool) []int64 {
-	var lostSeqList []int64
+	if minSeq > maxSeq {
+		return nil
+	}
 	haveSeqSet := datautil.SliceSetAny(haveSeqList, func(e int64) int64 {
 		return e
 	})
-
-	for i := minSeq; i <= maxSeq; i++ {
+	limit := constant.PullMsgNumForReadDiffusion
+	if limit <= 0 {
+		return nil
+	}
+	// 不要在找到前就展开整个 [minSeq, maxSeq] 区间：大间隙或异常 Seq 会先分配
+	// 巨大切片再裁剪，直接把 SDK 内存打满。这里按方向只保留需要的 <= limit 条缺失 Seq。
+	lostSeqList := make([]int64, 0, limit)
+	if isReverse {
+		for i := minSeq; i <= maxSeq && len(lostSeqList) < limit; i++ {
+			if _, found := haveSeqSet[i]; !found {
+				lostSeqList = append(lostSeqList, i)
+			}
+			if i == maxSeq {
+				break
+			}
+		}
+		return lostSeqList
+	}
+	// 非反向取区间尾部（seq 最大的一段），先降序收集再反转恢复升序。
+	for i := maxSeq; i >= minSeq && len(lostSeqList) < limit; i-- {
 		if _, found := haveSeqSet[i]; !found {
 			lostSeqList = append(lostSeqList, i)
 		}
-	}
-
-	// If the lostSeqList exceeds the max limit, trim the list
-	if len(lostSeqList) > constant.PullMsgNumForReadDiffusion {
-		if isReverse {
-			// If isReverse is true, take the first constant.PullMsgNumForReadDiffusion sequences
-			return lostSeqList[:constant.PullMsgNumForReadDiffusion]
-		} else {
-			// If isReverse is false, take the last constant.PullMsgNumForReadDiffusion sequences
-			return lostSeqList[len(lostSeqList)-constant.PullMsgNumForReadDiffusion:]
+		if i == minSeq {
+			break
 		}
 	}
-
-	// Return the entire lostSeqList if it's within the limit
+	for l, r := 0, len(lostSeqList)-1; l < r; l, r = l+1, r-1 {
+		lostSeqList[l], lostSeqList[r] = lostSeqList[r], lostSeqList[l]
+	}
 	return lostSeqList
 }
 

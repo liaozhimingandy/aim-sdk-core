@@ -119,6 +119,12 @@ func (c *Conversation) SyncAllConversationHashReadSeqs(ctx context.Context) erro
 		err = c.db.BatchInsertConversationList(ctx, conversationsOnServer)
 		if err != nil {
 			log.ZWarn(ctx, "BatchInsertConversationList err", err, "conversationsOnServer", conversationsOnServer)
+		} else {
+			// 补拉回来的新会话必须进入变更列表，否则只写本地库、不通知 UI 刷新，
+			// 会话列表与未读总数会停留在旧状态直到下一次全量同步。
+			for _, conversation := range conversationsOnServer {
+				conversationChangedIDs = append(conversationChangedIDs, conversation.ConversationID)
+			}
 		}
 		log.ZDebug(ctx, "BatchInsertConversationList completed", "duration", time.Since(stepStartTime).String())
 	}
