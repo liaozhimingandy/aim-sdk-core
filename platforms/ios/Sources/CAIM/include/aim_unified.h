@@ -18,6 +18,9 @@ typedef void (*aim_unified_event_cb)(const char *event_json, void *user_data);
 /* 媒体命令回调：平台用 LiveKit SDK 执行，然后 aim_unified_engine_reply 回灌。 */
 typedef void (*aim_unified_engine_cb)(int cmd_id, const char *method, const char *params_json, void *user_data);
 
+/* SDK Core 版本号（如 v27.1.0-beta），调用方用 free() 释放。 */
+char *aim_sdk_version(void);
+
 void aim_unified_set_event_callback(aim_unified_event_cb cb, void *user_data);
 void aim_unified_set_engine_callback(aim_unified_engine_cb cb, void *user_data);
 

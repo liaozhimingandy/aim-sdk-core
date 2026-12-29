@@ -24,4 +24,9 @@ final class AIMProtocolTests: XCTestCase {
         XCTAssertEqual(err.code, 4005)
         XCTAssertEqual(err.kind, "unknown_method")
     }
+
+    func testVersionMethodReportsLinksCoreVersion() {
+        XCTAssertEqual(AIMProtocol.sdkVersion, "27.1.0-beta")
+        XCTAssertEqual(AIMClient.version(), "v27.1.0-beta")
+    }
 }

@@ -69,6 +69,26 @@ for (const target of targets) {
   if (missingEvents.length) failures.push(`${target.name}: missing events ${missingEvents.slice(0, 6).join(", ")}${missingEvents.length > 6 ? " ..." : ""}`);
 }
 
+// 移动端产品版本：version/version 是唯一真源，根 AIM_VERSION、Android AAR 元数据与
+// Android/iOS 版本兜底常量必须一致，避免 27.0.0-beta 与运行时版本再次漂移。
+const productVersion = readFileSync(join(root, "version/version"), "utf8").trim().replace(/^v/, "");
+const escapedVersion = productVersion.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const mobileVersionTargets = [
+  ["AIM_VERSION", join(root, "AIM_VERSION"), new RegExp(`^${escapedVersion}\\s*$`)],
+  ["android gradle", join(root, "platforms/android/aim-sdk/build.gradle.kts"), new RegExp(`^version\\s*=\\s*"${escapedVersion}"`, "m")],
+  ["android protocol", join(root, "platforms/android/aim-sdk/src/main/java/im/aim/sdk/AIMProtocol.kt"), new RegExp(`const val SDK_VERSION = "${escapedVersion}"`)],
+  ["ios protocol", join(root, "platforms/ios/Sources/AIMSDK/AIMProtocol.swift"), new RegExp(`static let sdkVersion = "${escapedVersion}"`)],
+];
+for (const [name, path, pattern] of mobileVersionTargets) {
+  if (!existsSync(path)) {
+    failures.push(`version: missing ${name} (${path.slice(root.length + 1)})`);
+    continue;
+  }
+  const text = readFileSync(path, "utf8");
+  if (!pattern.test(text)) failures.push(`version: ${name} does not match version/version (${productVersion})`);
+}
+results.push({ name: "mobile-ver", methods: productVersion, codes: `${mobileVersionTargets.length}/${mobileVersionTargets.length}`, events: "n/a" });
+
 // 文档能力矩阵：14 项能力 × 5 个平台。
 const matrixPath = join(root, "docs/platform/AIM_PLATFORM_SUPPORT_MATRIX.md");
 if (!existsSync(matrixPath)) {

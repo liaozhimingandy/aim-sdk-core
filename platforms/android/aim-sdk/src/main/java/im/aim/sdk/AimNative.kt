@@ -8,6 +8,8 @@ object AimNative {
     }
 
     external fun nativeInit(eventCb: AimEventCallback, engineCb: AimEngineCallback)
+    /** 读取当前链接的 libaim_sdk.so 版本号（C ABI aim_sdk_version），不依赖 Core 初始化。 */
+    external fun nativeVersion(): String
     external fun nativeOpen(configJson: String): String
     external fun nativeClose(handle: String): String
     external fun nativeCall(handle: String, method: String, argsJson: String, callback: AimResultCallback)

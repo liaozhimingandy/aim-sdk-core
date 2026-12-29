@@ -1,3 +1,4 @@
+import CAIM
 import Foundation
 
 /// 会话条目：只声明稳定字段，其余由服务端返回的字段保留在 raw 里。
@@ -68,6 +69,17 @@ public final class AIMClient: @unchecked Sendable {
         self.media = MediaNamespace(core: core)
         self.qr = QRNamespace(core: core)
         self.util = UtilNamespace(core: core)
+    }
+
+    /// SDK Core 版本号（例如 `v27.1.0-beta`），直接读取当前链接的静态库，
+    /// 不依赖 Client 初始化、登录或网络，可在集成启动时或关于页直接调用。
+    public static func version() -> String {
+        if let raw = aim_sdk_version() {
+            defer { free(raw) }
+            let value = String(cString: raw).trimmingCharacters(in: .whitespacesAndNewlines)
+            if !value.isEmpty { return value }
+        }
+        return "v\(AIMProtocol.sdkVersion)"
     }
 
     // MARK: 生命周期

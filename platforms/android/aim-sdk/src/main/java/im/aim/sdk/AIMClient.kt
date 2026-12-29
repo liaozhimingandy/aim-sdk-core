@@ -71,6 +71,16 @@ class AIMClient private constructor(val core: AIMCore) {
     }
 
     companion object {
+        /**
+         * SDK Core 版本号（例如 `v27.1.0-beta`），直接读取当前链接的 native 库，
+         * 不依赖客户端初始化、登录或网络，可在集成启动时或关于页直接调用。
+         */
+        @JvmStatic
+        fun version(): String {
+            val native = runCatching { AimNative.nativeVersion().trim() }.getOrNull().orEmpty()
+            return native.ifEmpty { "v${AIMProtocol.SDK_VERSION}" }
+        }
+
         /** 创建 Client（open 内部包含 Go 侧 Start，最长 30s）。 */
         suspend fun create(config: AIMConfig): AIMClient =
             withTimeout(60_000) { AIMClient(AIMCore.open(config)) }

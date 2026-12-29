@@ -199,6 +199,15 @@ Java_im_aim_sdk_AimNative_nativeInit(JNIEnv *env, jclass cls, jobject eventCb, j
 }
 
 JNIEXPORT jstring JNICALL
+Java_im_aim_sdk_AimNative_nativeVersion(JNIEnv *env, jclass cls) {
+    (void)cls;
+    char *v = aim_sdk_version();
+    jstring result = new_string(env, v != NULL ? v : "");
+    free_cstr(v);
+    return result;
+}
+
+JNIEXPORT jstring JNICALL
 Java_im_aim_sdk_AimNative_nativeOpen(JNIEnv *env, jclass cls, jstring configJson) {
     (void)cls;
     char *cfg = jstring_to_cstr(env, configJson);
