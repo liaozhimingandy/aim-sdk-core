@@ -508,8 +508,14 @@ func (u *LoginMgr) logout(ctx context.Context, isTokenValid bool) error {
 	return nil
 }
 
+func (u *LoginMgr) SetBackgroundStatus(isBackground bool) {
+	if u.longConnMgr != nil {
+		u.longConnMgr.SetBackground(isBackground)
+	}
+}
+
 func (u *LoginMgr) setAppBackgroundStatus(ctx context.Context, isBackground bool) error {
-	u.longConnMgr.SetBackground(isBackground)
+	u.SetBackgroundStatus(isBackground)
 	if !isBackground {
 		// Wake-up sync must not depend on the best-effort WS notification
 		// succeeding. If the socket is down, the connection sync will reconcile

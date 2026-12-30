@@ -29,7 +29,7 @@ func TestMethodNamesStable(t *testing.T) {
 		seen[n] = true
 	}
 	required := []string{
-		"client.status", "auth.login", "auth.logout", "client.close",
+		"client.status", "client.setBackgroundStatus", "auth.login", "auth.logout", "client.close",
 		"user.getUsersInfo", "user.updateSelfInfo",
 		"user.getUserName", "user.setUserName", "user.checkUserName", "user.searchByUserName",
 		"im.sendText", "im.history", "im.conversations", "im.friends", "im.groups",

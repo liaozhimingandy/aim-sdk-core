@@ -336,7 +336,7 @@ jobs:
       # 与 Android AAR 同理：Actions artifact 下载要登录，公开仓库的 release 资产可匿名拉取，
       # 这样 chat-ios 之类客户端仓库能直接用固定 URL vendor 最新 XCFramework。
       - name: publish iOS xcframework to sdk-latest release
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -346,7 +346,7 @@ jobs:
           if ! gh release view sdk-latest >/dev/null 2>&1; then
             gh release create sdk-latest \
               --title "SDK 最新构建（Android AAR / iOS XCFramework）" \
-              --notes "main 分支每次成功构建后自动更新，仅供客户端联调取用。" || true
+              --notes "main 分支与 v* 发布标签构建成功后自动更新，仅供客户端联调与发版取用。" || true
           fi
           cp "$src" aim-sdk-ios-xcframework.zip
           printf '%s\n' "ios_version=${VERSION}" "ios_sha=${GITHUB_SHA}" "ios_built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" > aim-sdk-ios-xcframework.txt
@@ -495,7 +495,7 @@ jobs:
       # artifact 下载需要登录；把 AAR 同步到固定的 sdk-latest release，
       # 便于客户端仓库用固定 URL 直接拉取（公开仓库资产无需认证）。
       - name: publish AAR to sdk-latest release
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ env.VERSION }}
@@ -506,7 +506,7 @@ jobs:
           if ! gh release view sdk-latest >/dev/null 2>&1; then
             gh release create sdk-latest \
               --title "SDK 最新构建（Android AAR）" \
-              --notes "main 分支每次成功构建后自动更新，仅供客户端联调取用。"
+              --notes "main 分支与 v* 发布标签构建成功后自动更新，仅供客户端联调与发版取用。"
           fi
           cp "$src" aim-sdk-release.aar
           printf '%s\n' "version=${VERSION}" "sha=${GITHUB_SHA}" "built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" > aim-sdk-release.txt

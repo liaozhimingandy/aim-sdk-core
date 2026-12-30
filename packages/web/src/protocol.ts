@@ -50,6 +50,7 @@ export type ErrorCodeValue = (typeof ErrorCode)[keyof typeof ErrorCode];
 /** 协议方法名。跨平台必须保持同一集合。 */
 export const METHODS = [
   "client.status",
+  "client.setBackgroundStatus",
   "auth.login",
   "auth.logout",
   "auth.setToken",

@@ -3,6 +3,7 @@ export const PROTOCOL_VERSION = "aim.v1";
 
 export const METHODS = [
   "client.status",
+  "client.setBackgroundStatus",
   "auth.login",
   "auth.logout",
   "auth.setToken",

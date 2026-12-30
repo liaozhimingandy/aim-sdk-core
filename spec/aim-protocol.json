@@ -2,6 +2,7 @@
   "protocol": "aim.v1",
   "methods": [
     "client.status",
+    "client.setBackgroundStatus",
     "auth.login",
     "auth.logout",
     "auth.setToken",

@@ -1,4 +1,4 @@
-version = "27.1.0-beta"
+version = "27.1.2-beta"
 
 plugins {
     id("com.android.library") version "9.5.3"

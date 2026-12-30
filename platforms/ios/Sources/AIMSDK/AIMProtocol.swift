@@ -7,11 +7,12 @@ import Foundation
 public enum AIMProtocol {
     public static let version = "aim.v1"
     /// SDK Core 产品版本兜底常量；集成方应优先调用 `AIMClient.version()` 读取实际链接的静态库版本。
-    public static let sdkVersion = "27.1.0-beta"
+    public static let sdkVersion = "27.1.2-beta"
 
     /// 全部协议方法，顺序与 Go `MethodNames()` 一致。
     public static let methods: [String] = [
         "client.status",
+        "client.setBackgroundStatus",
         "auth.login",
         "auth.logout",
         "auth.setToken",

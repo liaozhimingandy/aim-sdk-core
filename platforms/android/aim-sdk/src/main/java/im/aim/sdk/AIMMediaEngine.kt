@@ -1,7 +1,9 @@
 package im.aim.sdk
 
 import android.content.Context
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.os.Build
 import io.livekit.android.LiveKit
 import io.livekit.android.room.Room
 import io.livekit.android.room.participant.Participant
@@ -162,8 +164,28 @@ class AIMMediaEngine(private val context: Context) {
     }
 
     private fun setSpeaker(enabled: Boolean): String {
-        audioManager.mode = if (enabled) AudioManager.MODE_IN_COMMUNICATION else AudioManager.MODE_NORMAL
-        audioManager.isSpeakerphoneOn = enabled
+        // 通话期间必须保持 MODE_IN_COMMUNICATION；不能把 mode 改回 MODE_NORMAL，
+        // 否则系统会回落到听筒/外部路由，直到再次切换才恢复。
+        if (audioManager.mode != AudioManager.MODE_IN_COMMUNICATION) {
+            audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val devices = audioManager.availableCommunicationDevices
+            val target = if (enabled) {
+                devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+            } else {
+                devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_WIRED_HEADSET }
+                    ?: devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES }
+                    ?: devices.firstOrNull {
+                        it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || it.type == AudioDeviceInfo.TYPE_BLE_HEADSET
+                    }
+                    ?: devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE }
+            }
+            if (target != null) audioManager.setCommunicationDevice(target)
+        } else {
+            @Suppress("DEPRECATION")
+            audioManager.isSpeakerphoneOn = enabled
+        }
         return "{}"
     }
 
@@ -178,8 +200,13 @@ class AIMMediaEngine(private val context: Context) {
     private fun abandonAudioFocus() {
         @Suppress("DEPRECATION")
         audioManager.abandonAudioFocus(null)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            audioManager.clearCommunicationDevice()
+        } else {
+            @Suppress("DEPRECATION")
+            audioManager.isSpeakerphoneOn = false
+        }
         audioManager.mode = previousAudioMode
-        audioManager.isSpeakerphoneOn = false
     }
 
     private fun emit(kind: String, participant: JSONObject? = null, trackSID: String? = null, reason: String? = null) {

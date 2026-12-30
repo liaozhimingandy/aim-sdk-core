@@ -25,9 +25,20 @@ class AIMClient private constructor(val core: AIMCore) {
 
     /** 挂载 LiveKit 媒体引擎；null 表示卸载。 */
     fun setMediaEngine(engine: AIMMediaEngine?) {
-        engine?.attach(core.handle)
-        mediaEngine = engine
-        AimRuntime.mediaEngine = engine
+        synchronized(mediaEngineLock) {
+            if (engine != null) {
+                engine.attach(core.handle)
+                mediaEngine = engine
+                AimRuntime.mediaEngine = engine
+            } else {
+                val owned = mediaEngine
+                mediaEngine = null
+                // 只卸载本客户端挂载的引擎，不能误清新客户端已挂载的全局引擎。
+                if (owned != null && AimRuntime.mediaEngine === owned) {
+                    AimRuntime.mediaEngine = null
+                }
+            }
+        }
     }
 
     internal fun mediaEngineOrNull(): AIMMediaEngine? = mediaEngine
@@ -61,16 +72,33 @@ class AIMClient private constructor(val core: AIMCore) {
         )
     }
 
+    /**
+     * 通知 SDK 应用前后台状态：
+     * 前台固定 120s 心跳；后台保持 10 分钟 120s 后按 120→180→240→300s 自适应探测。
+     */
+    suspend fun setBackgroundStatus(isBackground: Boolean) {
+        core.callRaw("client.setBackgroundStatus", JSONObject().put("isBackground", isBackground))
+    }
+
     fun events(): Flow<AIMEvent> = core.events()
 
     /** 关闭：先停 Core，再释放媒体与音频焦点。 */
     suspend fun close() {
         runCatching { core.callRaw("client.close") }
-        setMediaEngine(null)
+        synchronized(mediaEngineLock) {
+            val owned = mediaEngine
+            mediaEngine = null
+            // 旧客户端在后台异步关闭时可能晚于新客户端创建；仅当全局引擎仍属于本客户端时才清空。
+            if (owned != null && AimRuntime.mediaEngine === owned) {
+                AimRuntime.mediaEngine = null
+            }
+        }
         core.close()
     }
 
     companion object {
+        /** 串行化全局媒体引擎挂载/卸载，避免旧客户端关闭与重建客户端并发时互相覆盖。 */
+        private val mediaEngineLock = Any()
         /**
          * SDK Core 版本号（例如 `v27.1.0-beta`），直接读取当前链接的 native 库，
          * 不依赖客户端初始化、登录或网络，可在集成启动时或关于页直接调用。

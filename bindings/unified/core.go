@@ -310,6 +310,18 @@ func (c *Core) dispatch(ctx context.Context, inst *instance, method, argsJSON st
 			"initialized": string(cli.State()) != string(core.StateCreated) && string(cli.State()) != string(core.StateClosed),
 		})
 
+	case "client.setBackgroundStatus":
+		var in struct {
+			IsBackground bool `json:"isBackground"`
+		}
+		if err := json.Unmarshal([]byte(argsJSON), &in); err != nil {
+			return "", newError(CodeInvalidArgument, "invalid_argument", "client.setBackgroundStatus args: "+err.Error())
+		}
+		if err := cli.SetBackgroundStatus(ctx, in.IsBackground); err != nil {
+			return "", err
+		}
+		return marshal(map[string]interface{}{"isBackground": in.IsBackground})
+
 	case "auth.login":
 		var in struct {
 			UserID string `json:"userID"`

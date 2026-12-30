@@ -104,6 +104,13 @@ public final class AIMClient: @unchecked Sendable {
         try await core.call("client.status", as: AIMStatus.self)
     }
 
+    /// 通知 SDK 应用前后台状态：前台固定 120s 心跳，后台自适应拉长到 180/240/300s。
+    public func setBackgroundStatus(_ isBackground: Bool) async throws {
+        let _: [String: Bool] = try await core.call(
+            "client.setBackgroundStatus", args: ["isBackground": isBackground], as: [String: Bool].self
+        )
+    }
+
     /// 关闭：释放 Core、停止 IM 连接、结束进行中的通话并清理媒体。
     public func close() async {
         lock.lock()

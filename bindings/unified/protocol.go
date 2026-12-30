@@ -172,6 +172,7 @@ func asError(err error) *Error {
 func MethodNames() []string {
 	return []string{
 		"client.status",
+		"client.setBackgroundStatus",
 		"auth.login",
 		"auth.logout",
 		"auth.setToken",

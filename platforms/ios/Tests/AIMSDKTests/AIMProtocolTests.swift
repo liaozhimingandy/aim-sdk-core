@@ -5,7 +5,7 @@ final class AIMProtocolTests: XCTestCase {
     func testMethodTableMatchesGoProtocol() {
         // 与 Go 侧 bindings/unified/protocol.go 的 MethodNames() 逐项对齐：
         // 数量、首项、末项、去重后数量。新增统一协议方法时两边必须同时更新。
-        XCTAssertEqual(AIMProtocol.methods.count, 98)
+        XCTAssertEqual(AIMProtocol.methods.count, 99)
         XCTAssertEqual(AIMProtocol.methods.first, "client.status")
         XCTAssertEqual(AIMProtocol.methods.last, "rtc.group.mediaState")
         XCTAssertEqual(Set(AIMProtocol.methods).count, AIMProtocol.methods.count)
@@ -26,7 +26,7 @@ final class AIMProtocolTests: XCTestCase {
     }
 
     func testVersionMethodReportsLinksCoreVersion() {
-        XCTAssertEqual(AIMProtocol.sdkVersion, "27.1.0-beta")
-        XCTAssertEqual(AIMClient.version(), "v27.1.0-beta")
+        XCTAssertEqual(AIMProtocol.sdkVersion, "27.1.2-beta")
+        XCTAssertEqual(AIMClient.version(), "v27.1.2-beta")
     }
 }

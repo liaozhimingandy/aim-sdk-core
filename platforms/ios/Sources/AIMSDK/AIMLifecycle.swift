@@ -55,12 +55,18 @@ public final class AIMLifecycle: @unchecked Sendable {
     private var mediaEngine: AIMMediaEngine? { client?.mediaEngine }
 
     private func enterBackground() {
+        if let client {
+            Task { try? await client.setBackgroundStatus(true) }
+        }
         guard let engine = mediaEngine, engine.room != nil else { return }
         cameraWasOn = true
         Task { try? await client?.media.camera(enabled: false) }
     }
 
     private func enterForeground() {
+        if let client {
+            Task { try? await client.setBackgroundStatus(false) }
+        }
         guard cameraWasOn else { return }
         cameraWasOn = false
         Task { try? await client?.media.camera(enabled: true) }

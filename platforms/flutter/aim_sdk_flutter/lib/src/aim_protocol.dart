@@ -5,6 +5,7 @@ const String aimProtocolVersion = 'aim.v1';
 
 const List<String> aimMethods = <String>[
   'client.status',
+  'client.setBackgroundStatus',
   'auth.login',
   'auth.logout',
   'auth.setToken',

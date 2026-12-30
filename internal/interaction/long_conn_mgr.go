@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/rand"
 	"net/url"
 	"runtime"
 	"runtime/debug"
@@ -50,11 +51,20 @@ const (
 	// Time allowed to write a message to the peer.
 	writeWait = 10 * time.Second
 
-	// Time allowed to read the next pong message from the peer.
-	pongWait = 30 * time.Second
+	// 客户端心跳：前台固定 120s；后台保持 10 分钟 120s 后，
+	// 每档连续成功 3 次按 120→180→240→300s 逐级探测，失败或重连立即回退到 120s。
+	heartbeatBaseInterval     = 120 * time.Second
+	heartbeatBackgroundGrace  = 10 * time.Minute
+	heartbeatStepDuration     = 60 * time.Second
+	heartbeatMaxInterval      = 300 * time.Second
+	heartbeatSuccessToUpgrade = 3
+	heartbeatJitterPercent    = 10
+	// 发出 Ping 后等待服务端 Pong 的上限；超时视为心跳失败并触发重连。
+	heartbeatAckTimeout = 20 * time.Second
 
-	// Send pings to peer with this period. Must be less than pongWait.
-	pingPeriod = (pongWait * 8) / 10
+	// 客户端读超时。必须覆盖最大心跳间隔（300s × 1.1 抖动 = 330s）并留余量；
+	// 服务端 msggateway 的原生端读超时与此保持一致（360s）。
+	pongWait = 360 * time.Second
 
 	// Maximum message size allowed from peer.
 	maxMessageSize = 1024 * 1024
@@ -111,8 +121,13 @@ type LongConnMgr struct {
 	compressor         Compressor
 	reconnectStrategy  ReconnectStrategy
 
-	mutex        sync.Mutex
-	IsBackground bool
+	mutex           sync.Mutex
+	IsBackground    bool
+	backgroundSince time.Time
+	heartbeatLevel  int
+	heartbeatOK     int
+	pongCh          chan struct{}
+	heartbeatWake   chan struct{}
 	// write conn lock
 	connWrite *sync.Mutex
 
@@ -156,6 +171,8 @@ func NewLongConnMgr(ctx context.Context, listener aim_sdk_callback.OnConnListene
 		compressor:         NewGzipCompressor(),
 		reconnectStrategy:  NewExponentialRetry(),
 		sub:                newSubscription(),
+		pongCh:             make(chan struct{}, 1),
+		heartbeatWake:      make(chan struct{}, 1),
 	}
 	l.send = make(chan Message, 10)
 	l.sendClosed = make(chan struct{})
@@ -530,50 +547,206 @@ func (c *LongConnMgr) notifyMessageResp(message Message, cause error) {
 }
 
 func (c *LongConnMgr) heartbeat(ctx context.Context) {
+	// Supervise the heartbeat loop: a recovered panic must not leave the
+	// connection without heartbeats until the process restarts.
+	for {
+		if ctx.Err() != nil {
+			return
+		}
+		c.heartbeatLoop(ctx)
+		if ctx.Err() != nil {
+			return
+		}
+		log.ZWarn(ctx, "heartbeat restarting after unexpected exit", nil)
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Second):
+		}
+	}
+}
+
+func (c *LongConnMgr) heartbeatLoop(ctx context.Context) {
 	defer func() {
 		if r := recover(); r != nil {
 			err := fmt.Sprintf("panic: %+v\n%s", r, debug.Stack())
-
 			log.ZWarn(ctx, "heartbeat panic", nil, "panic info", err)
 		}
 	}()
 
 	log.ZDebug(ctx, "heartbeat start", "goroutine ID:", getGoroutineID())
-	ticker := time.NewTicker(pingPeriod)
+	timer := time.NewTimer(c.nextHeartbeatDelay())
 	defer func() {
-		ticker.Stop()
+		timer.Stop()
 		log.ZWarn(c.ctx, "heartbeat closed", nil, "heartbeat", "heartbeat done sdk logout.....")
 	}()
+
 	for {
 		select {
 		case <-ctx.Done():
 			log.ZInfo(ctx, "heartbeat done sdk logout.....")
 			return
-		case <-ticker.C:
-			log.ZInfo(ctx, "sendPingMessage", "goroutine ID:", getGoroutineID())
-			c.sendPingMessage(ctx)
+		case <-c.heartbeatWake:
+			// 切前后台、重连成功时重置定时器；若连接已就绪立即补发一次心跳，
+			// 让回前台/亮屏后的链路尽快得到确认并触发后续同步。
+			resetHeartbeatTimer(timer, c.nextHeartbeatDelay())
+			if c.IsConnected() {
+				c.heartbeatOnce(ctx)
+				resetHeartbeatTimer(timer, c.nextHeartbeatDelay())
+			}
+		case <-timer.C:
+			c.heartbeatOnce(ctx)
+			resetHeartbeatTimer(timer, c.nextHeartbeatDelay())
 		}
 	}
-
 }
 
-func (c *LongConnMgr) sendPingMessage(ctx context.Context) {
+func (c *LongConnMgr) heartbeatOnce(ctx context.Context) {
+	if !c.IsConnected() {
+		return
+	}
+	c.drainPong()
+	interval := c.currentHeartbeatInterval()
+	log.ZInfo(ctx, "sendPingMessage", "goroutine ID:", getGoroutineID(), "interval", interval.String())
+	if err := c.sendPingMessage(ctx); err != nil {
+		c.onHeartbeatFailure()
+		return
+	}
+	timer := time.NewTimer(heartbeatAckTimeout)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return
+	case <-c.pongCh:
+		c.onHeartbeatSuccess(ctx)
+	case <-timer.C:
+		log.ZWarn(ctx, "heartbeat pong timeout", nil, "timeout", heartbeatAckTimeout.String(), "interval", interval.String())
+		c.onHeartbeatFailure()
+		_ = c.close()
+	}
+}
+
+func (c *LongConnMgr) sendPingMessage(ctx context.Context) error {
 	c.connWrite.Lock()
 	defer c.connWrite.Unlock()
 	opid := utils.OperationIDGenerator()
 	log.ZDebug(ctx, "ping Message Started", "goroutine ID:", getGoroutineID(), "opid", opid)
-	if c.IsConnected() {
-		log.ZDebug(ctx, "ping Message Started isConnected", "goroutine ID:", getGoroutineID(), "opid", opid)
-		c.conn.SetWriteDeadline(writeWait)
-		if err := c.conn.WriteMessage(PingMessage, []byte(opid)); err != nil {
-			log.ZWarn(ctx, "ping Message failed", err, "goroutine ID:", getGoroutineID(), "opid", opid)
-			c.setClosedErr(err)
-			_ = c.close()
+	if !c.IsConnected() {
+		log.ZDebug(ctx, "ping Message skipped, connection", "connStatus", c.GetConnectionStatus(), "goroutine ID:", getGoroutineID(), "opid", opid)
+		return nil
+	}
+	if err := c.conn.SetWriteDeadline(writeWait); err != nil {
+		log.ZWarn(ctx, "ping Message set deadline failed", err, "goroutine ID:", getGoroutineID(), "opid", opid)
+		c.setClosedErr(err)
+		_ = c.close()
+		return err
+	}
+	if err := c.conn.WriteMessage(PingMessage, []byte(opid)); err != nil {
+		log.ZWarn(ctx, "ping Message failed", err, "goroutine ID:", getGoroutineID(), "opid", opid)
+		c.setClosedErr(err)
+		_ = c.close()
+		return err
+	}
+	return nil
+}
+
+func (c *LongConnMgr) drainPong() {
+	for {
+		select {
+		case <-c.pongCh:
+			continue
+		default:
 			return
 		}
-	} else {
-		log.ZDebug(ctx, "ping Message failed, connection", "connStatus", c.GetConnectionStatus(), "goroutine ID:", getGoroutineID(), "opid", opid)
 	}
+}
+
+func (c *LongConnMgr) signalHeartbeatWake() {
+	select {
+	case c.heartbeatWake <- struct{}{}:
+	default:
+	}
+}
+
+func resetHeartbeatTimer(timer *time.Timer, delay time.Duration) {
+	if !timer.Stop() {
+		select {
+		case <-timer.C:
+		default:
+		}
+	}
+	timer.Reset(delay)
+}
+
+func (c *LongConnMgr) heartbeatBaseIntervalLocked(now time.Time) time.Duration {
+	if !c.IsBackground || c.backgroundSince.IsZero() || now.Sub(c.backgroundSince) < heartbeatBackgroundGrace {
+		return heartbeatBaseInterval
+	}
+	interval := heartbeatBaseInterval + time.Duration(c.heartbeatLevel)*heartbeatStepDuration
+	if interval > heartbeatMaxInterval {
+		return heartbeatMaxInterval
+	}
+	return interval
+}
+
+func (c *LongConnMgr) currentHeartbeatInterval() time.Duration {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	return c.heartbeatBaseIntervalLocked(time.Now())
+}
+
+func (c *LongConnMgr) nextHeartbeatDelay() time.Duration {
+	base := c.currentHeartbeatInterval()
+	jitter := (rand.Float64()*2 - 1) * (float64(heartbeatJitterPercent) / 100.0)
+	delay := time.Duration(float64(base) * (1 + jitter))
+	if delay <= 0 {
+		return base
+	}
+	return delay
+}
+
+func (c *LongConnMgr) onHeartbeatSuccess(ctx context.Context) {
+	c.mutex.Lock()
+	now := time.Now()
+	level := c.heartbeatLevel
+	if !c.IsBackground || c.backgroundSince.IsZero() || now.Sub(c.backgroundSince) < heartbeatBackgroundGrace {
+		c.heartbeatLevel = 0
+		c.heartbeatOK = 0
+		level = 0
+	} else {
+		c.heartbeatOK++
+		if c.heartbeatOK >= heartbeatSuccessToUpgrade {
+			c.heartbeatOK = 0
+			if c.heartbeatLevel < int((heartbeatMaxInterval-heartbeatBaseInterval)/heartbeatStepDuration) {
+				c.heartbeatLevel++
+				level = c.heartbeatLevel
+			}
+		}
+	}
+	interval := c.heartbeatBaseIntervalLocked(now)
+	c.mutex.Unlock()
+	log.ZInfo(ctx, "heartbeat pong received", "level", level, "nextInterval", interval.String())
+}
+
+func (c *LongConnMgr) onHeartbeatFailure() {
+	c.mutex.Lock()
+	c.heartbeatLevel = 0
+	c.heartbeatOK = 0
+	if c.IsBackground {
+		c.backgroundSince = time.Now()
+	}
+	c.mutex.Unlock()
+}
+
+func (c *LongConnMgr) onConnectionEstablished() {
+	c.mutex.Lock()
+	c.heartbeatLevel = 0
+	c.heartbeatOK = 0
+	if c.IsBackground {
+		c.backgroundSince = time.Now()
+	}
+	c.mutex.Unlock()
+	c.signalHeartbeatWake()
 }
 
 func (l *laneState) stopTimer() {
@@ -1012,6 +1185,7 @@ func (c *LongConnMgr) reConn(ctx context.Context, num *int) (needRecon bool, err
 	*num++
 	log.ZInfo(c.ctx, "long conn establish success", "localAddr", c.conn.LocalAddr(), "connNum", *num)
 	c.reconnectStrategy.Reset()
+	c.onConnectionEstablished()
 	_ = common.TriggerCmdConnected(ctx, c.pushMsgAndMaxSeqCh)
 	return true, nil
 }
@@ -1085,8 +1259,27 @@ func (c *LongConnMgr) GetBackground() bool {
 }
 func (c *LongConnMgr) SetBackground(isBackground bool) {
 	c.mutex.Lock()
-	defer c.mutex.Unlock()
+	changed := c.IsBackground != isBackground
 	c.IsBackground = isBackground
+	if changed {
+		c.heartbeatLevel = 0
+		c.heartbeatOK = 0
+		if isBackground {
+			c.backgroundSince = time.Now()
+		} else {
+			c.backgroundSince = time.Time{}
+		}
+	}
+	interval := c.heartbeatBaseIntervalLocked(time.Now())
+	c.mutex.Unlock()
+	if changed {
+		ctx := c.ctx
+		if ctx == nil {
+			ctx = context.Background()
+		}
+		log.ZInfo(ctx, "app background status changed", "isBackground", isBackground, "heartbeatInterval", interval.String())
+		c.signalHeartbeatWake()
+	}
 }
 
 // receive ping and send pong.
@@ -1103,6 +1296,10 @@ func (c *LongConnMgr) pongHandler(appData string) error {
 	log.ZDebug(c.ctx, "server Pong Message Received", "appData", appData)
 	if err := c.conn.SetReadDeadline(pongWait); err != nil {
 		return err
+	}
+	select {
+	case c.pongCh <- struct{}{}:
+	default:
 	}
 	return nil
 }

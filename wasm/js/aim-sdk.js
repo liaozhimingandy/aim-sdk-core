@@ -158,6 +158,113 @@
     return state.options;
   }
 
+  /* ---------------- wasm 二进制浏览器缓存 ---------------- */
+
+  // aim.wasm 约 37MB，且静态站点（GitHub Pages/CDN）无法为单文件配置 Cache-Control。
+  // 这里用 Cache Storage 做一层持久缓存：首次下载并校验 wasm 魔数后写入；
+  // 后续页面加载直接命中缓存，不再重复下载。缓存按 URL（含 ?v= 构建版本/内容哈希）区分，
+  // 新版本写入后清理同路径旧版本，避免同源缓存无限增长。无 Cache API / 配额不足时自动回退网络。
+  var WASM_CACHE_NAME = 'aim-wasm-cache-v1';
+  var wasmCacheWarned = false;
+
+  function warnWasmCache(error) {
+    if (wasmCacheWarned) return;
+    wasmCacheWarned = true;
+    if (global.console && console.warn) {
+      console.warn('[aim-sdk] wasm 浏览器缓存不可用，已回退网络加载', error && error.message ? error.message : error);
+    }
+  }
+
+  function isWasmBinary(bytes) {
+    var view = new Uint8Array(bytes);
+    return view.length >= 8 && view[0] === 0 && view[1] === 97 && view[2] === 115 && view[3] === 109;
+  }
+
+  function normalizeCacheURL(url) {
+    try {
+      if (typeof URL === 'function' && global.location && global.location.href) {
+        return new URL(url, global.location.href).href;
+      }
+    } catch { /* ignore */ }
+    return url;
+  }
+
+  function openWasmCache() {
+    if (!global.caches || typeof global.caches.open !== 'function') return Promise.resolve(null);
+    try {
+      return global.caches.open(WASM_CACHE_NAME).catch(function (error) {
+        warnWasmCache(error);
+        return null;
+      });
+    } catch (error) {
+      warnWasmCache(error);
+      return Promise.resolve(null);
+    }
+  }
+
+  function cleanupStaleWasmCache(cache, currentKey, wasmUrl) {
+    if (!cache || typeof cache.keys !== 'function') return Promise.resolve();
+    var currentPath = wasmUrl.split('?')[0];
+    try { currentPath = new URL(currentKey).pathname; } catch { /* ignore */ }
+    return cache.keys().then(function (keys) {
+      return Promise.all(keys.map(function (item) {
+        var key = typeof item === 'string' ? item : item && item.url;
+        if (!key || key === currentKey) return null;
+        var path = key.split('?')[0];
+        try { path = new URL(key).pathname; } catch { /* ignore */ }
+        // 只清理同一路径的旧版本 wasm 缓存，避免误删同站点其它缓存
+        if (path === currentPath) return cache.delete(item);
+        return null;
+      }));
+    }).catch(function (error) {
+      warnWasmCache(error);
+    });
+  }
+
+  function readCachedWasm(cache, key) {
+    if (!cache) return Promise.resolve(null);
+    return cache.match(key).then(function (cached) {
+      if (!cached) return null;
+      return cached.arrayBuffer().then(function (bytes) {
+        if (isWasmBinary(bytes)) return bytes;
+        // 缓存损坏或被 HTML 404 页面污染：删除后回退网络重新下载
+        return cache.delete(key).catch(function () { return false; }).then(function () { return null; });
+      });
+    }).catch(function (error) {
+      warnWasmCache(error);
+      return null;
+    });
+  }
+
+  function loadWasmBytes(wasmUrl) {
+    var key = normalizeCacheURL(wasmUrl);
+    var cacheRef = null;
+    return openWasmCache().then(function (cache) {
+      cacheRef = cache;
+      return readCachedWasm(cache, key);
+    }).then(function (cachedBytes) {
+      if (cachedBytes) return cachedBytes;
+      return fetch(wasmUrl).then(function (resp) {
+        if (!resp.ok) throw new Error('下载 ' + wasmUrl + ' 失败：HTTP ' + resp.status + '（请确认 public/sdk 下四个文件齐全，且服务端静态目录没漏拷）');
+        return resp.arrayBuffer();
+      }).then(function (bytes) {
+        if (!isWasmBinary(bytes)) {
+          throw new Error('下载 ' + wasmUrl + ' 失败：返回内容不是有效的 wasm 二进制（可能被静态站点 404 页面替代）');
+        }
+        if (!cacheRef || typeof global.Response !== 'function') return bytes;
+        var response = new global.Response(bytes, {
+          status: 200,
+          headers: { 'Content-Type': 'application/wasm', 'Content-Length': String(bytes.byteLength) }
+        });
+        return cacheRef.put(key, response).then(function () {
+          return cleanupStaleWasmCache(cacheRef, key, wasmUrl);
+        }).catch(function (error) {
+          warnWasmCache(error);
+        }).then(function () { return bytes; });
+      });
+    });
+  }
+
   function boot() {
     var opts = ensureOptions();
     global.AIMDB_DEBUG = !!opts.debug;
@@ -170,10 +277,7 @@
       })
       .then(function () {
         var wasmUrl = joinUrl(opts.assetBase, opts.wasmFile);
-        return fetch(wasmUrl).then(function (resp) {
-          if (!resp.ok) throw new Error('下载 ' + wasmUrl + ' 失败：HTTP ' + resp.status + '（请确认 public/sdk 下四个文件齐全，且服务端静态目录没漏拷）');
-          return resp.arrayBuffer();
-        });
+        return loadWasmBytes(wasmUrl);
       })
       .then(function (bytes) {
         var go = new global.Go();
