@@ -59,13 +59,22 @@ jobs:
             --expect-platform ios-simulator --expect-arch arm64,x86_64 --min-ios 16.0
       - name: compile-check the dist package for iOS simulator
         run: |
-          set -o pipefail
+          set +e
           cd "dist/aim-sdk-ios-27.1.2-beta"
           xcodebuild -list 2>&1 | head -n 40
           xcodebuild -scheme AIMSDK -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/dd" \
             BUILD_LIBRARY_FOR_DISTRIBUTION=YES \
-            build 2>&1 | tee /tmp/dist-compile.log | tail -n 120
+            build > /tmp/dist-compile.log 2>&1
+          code=$?
+          tail -n 100 /tmp/dist-compile.log
+          if [ $code -ne 0 ]; then
+            tail -n 12 /tmp/dist-compile.log | while IFS= read -r line; do
+              esc=$(printf '%s' "$line" | sed -e 's/%/%25/g' -e 's/\r//g' | cut -c1-900)
+              echo "::error::${esc}"
+            done
+          fi
+          exit $code
       - name: package iOS artifacts
         run: |
           mkdir -p artifact-ios-xcframework
