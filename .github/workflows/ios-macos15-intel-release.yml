@@ -1,0 +1,100 @@
+name: Temporary iOS SDK Release (macos-15-intel)
+
+on:
+  push:
+
+permissions:
+  contents: write
+
+jobs:
+  ios-intel:
+    runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macos-15-intel
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27.x"
+          cache: true
+      - name: show toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          clang --version | head -n 2
+          go version
+      - name: build iOS xcframework + dist package
+        env:
+          IOS_MIN: "16.0"
+          VERSION: "27.1.2-beta"
+        run: |
+          set +e
+          bash scripts/build-ios-xcframework.sh "$VERSION" > /tmp/ios-build.log 2>&1
+          code=$?
+          cp /tmp/ios-build.log ios-xcframework-build.log 2>/dev/null || true
+          if [ $code -ne 0 ]; then
+            echo "::error::iOS 构建失败，退出码 $code"
+            tail -n 9 /tmp/ios-build.log | while IFS= read -r line; do
+              esc=$(printf '%s' "$line" | sed -e 's/%/%25/g' -e 's/\r//g' | cut -c1-900)
+              echo "::error::${esc}"
+            done
+            {
+              echo "## iOS 构建失败（退出码 ${code}）"
+              echo '```text'
+              tail -n 120 /tmp/ios-build.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit $code
+          fi
+          echo "build ok"
+      - name: verify artifact platform / arch / minos
+        run: |
+          python3 scripts/ci/verify-apple-staticlib.py build/AIMCore.xcframework --min-ios 16.0
+          python3 scripts/ci/verify-apple-staticlib.py build/ios-static/ios-device/libaim_sdk.a \
+            --expect-platform ios --expect-arch arm64 --min-ios 16.0
+          python3 scripts/ci/verify-apple-staticlib.py build/ios-static/ios-sim/libaim_sdk.a \
+            --expect-platform ios-simulator --expect-arch arm64,x86_64 --min-ios 16.0
+      - name: compile-check the dist package for iOS simulator
+        run: |
+          set -o pipefail
+          cd "dist/aim-sdk-ios-27.1.2-beta"
+          xcodebuild -list 2>&1 | head -n 40
+          xcodebuild -scheme AIMSDK -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            BUILD_LIBRARY_FOR_DISTRIBUTION=YES \
+            build 2>&1 | tee /tmp/dist-compile.log | tail -n 120
+      - name: package iOS artifacts
+        run: |
+          mkdir -p artifact-ios-xcframework
+          cp "dist/aim-sdk-ios-27.1.2-beta.zip" "dist/aim-sdk-ios-27.1.2-beta.zip.sha256" artifact-ios-xcframework/
+          ditto -c -k --sequesterRsrc --keepParent build/AIMCore.xcframework \
+            "artifact-ios-xcframework/AIMCore-27.1.2-beta.xcframework.zip"
+      - name: upload iOS SDK artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: aim-sdk-ios-xcframework-intel
+          path: artifact-ios-xcframework
+          retention-days: 14
+          if-no-files-found: error
+      - name: publish iOS xcframework to sdk-latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cp "dist/aim-sdk-ios-27.1.2-beta.zip" aim-sdk-ios-xcframework.zip
+          printf '%s\n' "ios_version=27.1.2-beta" "ios_sha=a837fdf5de64f21bcd2ba5816b884f24e9db5a9a" "ios_built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" > aim-sdk-ios-xcframework.txt
+          gh release upload sdk-latest aim-sdk-ios-xcframework.zip aim-sdk-ios-xcframework.txt --clobber
+      - name: upload failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-xcframework-diagnostics-intel
+          path: |
+            ios-xcframework-build.log
+            build/ios-static/**
+            dist/**
+          retention-days: 7
+          if-no-files-found: ignore
