@@ -29,10 +29,10 @@ jobs:
       - name: build iOS xcframework + dist package
         env:
           IOS_MIN: "16.0"
-          VERSION: "27.1.2-beta"
         run: |
+          echo "VERSION=27.1.2-beta" >> "$GITHUB_ENV"
           set +e
-          bash scripts/build-ios-xcframework.sh "$VERSION" > /tmp/ios-build.log 2>&1
+          bash scripts/build-ios-xcframework.sh "27.1.2-beta" > /tmp/ios-build.log 2>&1
           code=$?
           cp /tmp/ios-build.log ios-xcframework-build.log 2>/dev/null || true
           if [ $code -ne 0 ]; then
